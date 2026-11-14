@@ -1,17 +1,40 @@
 import { trunc } from "./bits";
 import { library } from "./library";
-import type { Circuit, ComponentDef, Port, PortType, Values, Wire } from "./types";
+import type { Circuit, ComponentDef, Port, PortType, Values, Wire, ComponentInstance } from "./types";
 
+/**
+ * 
+ */
 export class Simulator {
-    cycle = 0
+
     private defs = new Map<string, ComponentDef>();
     private state = new Map<string, any>();
     private ports = new Map<string, {port: Port, type: PortType}>()
-    // private outPorts = new Map<string, Port>()
     private values = new Map<string, number>();
     private driver = new Map<string, string>();
     private order: string[]
 
+    /**
+     * 
+     * @param {Circuit} circuit A JS object comprised of a {@link ComponentInstance} array, representing
+     * the internal components, and a {@link Wire} array, connection the input / output ports of the components.
+     * @example
+     * <caption>// example adder ComponentDef
+     * const progCounter: Circuit = {
+     *  version: 1,
+     *  components: [
+     *      { id: 'pc', type: 'Register' },
+     *      { id: 'four', type: 'Constant', params: { value: 4 } },
+     *      { id: 'add', type: 'Adder' } ],
+     *  wires: [
+     *      { from: 'pc.q', to: 'add.a' },
+     *      { id: 'four.out', to: 'add.b' },
+     *      { from: 'add.sum', to: 'pc.d' } ]
+     * }</caption>
+     * @see {@link Circuit}
+     * @see {@link ComponentInstance}
+     * @see {@link Wire}
+     */
     constructor(circuit: Circuit) {
         this.instantiate(circuit)
         this.connect(circuit)
@@ -20,37 +43,55 @@ export class Simulator {
 
     }
 
+    /**
+     * Defines each component described in the provided {@link Circuit} object. 
+     * Uses {@link library} to pair each {@link ComponentInstance} with the library value
+     * corresponding the the `ComponentInstance` `type` value. If found, the library will
+     * return a method that constructs a {@link ComponentDef} which defines the inner logic
+     * of this component. 
+     * Both component objects are used as needed to:
+     * 1. Define a new component, with an `id` and `def`
+     * 2. Define the input / output `ports` of each component in this object's `port` list
+     * 3. Validates the component interactions requested are possible and not same-cycle circular
+     * @param circuit the circuit provided during construction
+     */
     private instantiate(circuit: Circuit) {
         const { components } = circuit
-            for (const {id, type, params} of components) {
-                if (this.validateID(id)) {
-                    const factory = library[type]
-                    if (!factory) { throw new Error(`Unknown component type: ${type}`) }
-                    const def = library[type](params)
-                    this.defs.set(id, def)
-                    this.state.set(id, def.initState?.())
+        for (const {id, type, params} of components) {
+            if (this.validateID(id)) {
+                const factory = library[type]
+                if (!factory) { throw new Error(`Unknown component type: ${type}`) }
+                const def = library[type](params)
+                this.defs.set(id, def)
+                this.state.set(id, def.initState?.())
 
-                    for (const inPort of def.inputs) {
-                        const portName = `${id}.${inPort.name}`
-                        this.ports.set(portName, {port: inPort, type: "input"})
-                    }
+                for (const inPort of def.inputs) {
+                    const portName = `${id}.${inPort.name}`
+                    this.ports.set(portName, {port: inPort, type: "input"})
+                }
 
-                    for (const outPort of def.outputs) {
-                        const portName = `${id}.${outPort.name}`
-                        this.ports.set(portName, {port: outPort, type: "output"})
-                    }
+                for (const outPort of def.outputs) {
+                    const portName = `${id}.${outPort.name}`
+                    this.ports.set(portName, {port: outPort, type: "output"})
+                }
 
-                    // confirm all combInputs are valid input ports
-                    for (const combIn of def.combInputs) {
-                        if (!def.inputs.some((port) => port.name === combIn )) {
-                            throw new Error(`${type} "${id}" combInputs lists "${combIn}", which isn't an input`)
-                        }
+                // confirm all combInputs are valid input ports
+                for (const combIn of def.combInputs) {
+                    if (!def.inputs.some((port) => port.name === combIn )) {
+                        throw new Error(`${type} "${id}" combInputs lists "${combIn}", which isn't an input`)
                     }
-                }    
-            }
+                }
+            }    
         }
+    }
 
-    connect(circuit: Circuit) {
+    /**
+     * Adds each wire defined in `circuit` to the object's `driver`. The `driver` is responsible for
+     * simulating the wires transferring data. It sends component outputs to component inputs during the
+     * `settle` steps.
+     * @param circuit 
+     */
+    private connect(circuit: Circuit) {
         for (const wire of circuit.wires) {
             const {path, from, to} = this.parseWire(wire)
             if (this.driver.has(to))
@@ -59,6 +100,12 @@ export class Simulator {
         }
     }
 
+    /**
+     * Tests an `id` string for any illegal `.` characters. These characters are used for
+     * `component.port` delimitting. Also confirms the id is uniquely named from other ids.
+     * @param id the string to be tested for id compatibility
+     * @returns `true` if `id` is properly formatted and unique
+     */
     private validateID(id: string): boolean {
         if (id.includes(".")) {
             throw new Error(`Component id "${id}" can't contain "."`)
@@ -69,6 +116,13 @@ export class Simulator {
         return true
     }
 
+    /**
+     * Creates a string representation of the wire path, and parses out the endpoints for
+     * easier access in code. Also confirms that the endpoints exist for the wire to connect
+     * to.
+     * @param wire A {@link Wire} object that defined a `from` port and `to` port. 
+     * @returns A parse object containing `path`, `from`, and `to` strings in order.
+     */
     private parseWire({from, to}: Wire): {path: string, from: string, to: string} {
         const path = `wire[${from} -> ${to}]`
             
@@ -135,7 +189,11 @@ export class Simulator {
         return order
     }
 
-    // TODO: run and construct
+    /**
+     * 
+     * @param id the component `id` of which to query inputs for.
+     * @returns A `Record` of key:values collected for the components inputs. Each key matches a parameter in the component's `evalute` method, mapping to the input value from some port that cycle. 
+     */
     private readInputs(id: string): Values {
         const vals: Values = {}
         for (const p of this.defs.get(id)!.inputs) {
@@ -145,7 +203,12 @@ export class Simulator {
         return vals
     }
 
-    settle() {
+    /**
+     * Iterates through each component in topological order, evaluating them with the simulator's stored values
+     * and states requested by each component. Updates the values corresponding to the component's `output` attribute
+     * in the local `values` record.
+     */
+    private settle() {
         for (const id of this.order) {
             const def = this.defs.get(id)!
             const out = def.evaluate(this.readInputs(id), this.state.get(id))
@@ -154,6 +217,9 @@ export class Simulator {
         }
     }
 
+    /**
+     * 
+     */
     step() {
         const next = new Map<string, any>()
         for (const [id, def] of this.defs) {
@@ -166,7 +232,7 @@ export class Simulator {
         this.cycle++
     }
 
-    get(port: string) {
+    private get(port: string) {
         return this.values.get(port) ?? 0
     }
 
