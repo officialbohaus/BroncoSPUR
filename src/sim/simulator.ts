@@ -41,7 +41,7 @@ export class Simulator {
      */
     private order: string[]
 
-    private cycle: number
+    cycle: number
 
     /**
      * 
@@ -267,7 +267,7 @@ export class Simulator {
      * @param port 
      * @returns 
      */
-    private get(port: string) {
+    get(port: string) {
         return this.values.get(port) ?? 0
     }
 
