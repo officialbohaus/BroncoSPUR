@@ -7,12 +7,41 @@ import type { Circuit, ComponentDef, Port, PortType, Values, Wire, ComponentInst
  */
 export class Simulator {
 
+    /**
+     * Contains all component definitions in this circuit. `ComponentDef`s are accessible 
+     * by using `defs.get(id)`, where `id` is the `string` id of the requested component.
+     */
     private defs = new Map<string, ComponentDef>();
+    /**
+     * Manages known states at current stage of simulator. Similar to `defs`, referencing
+     * `state.get(id)` will return the current state of the `id` component if it has state.
+     */
     private state = new Map<string, any>();
+    /**
+     * Manages all ports of components within this circuit. Because ports exist only on components, 
+     * ports are accessed with the `id` of the component, and the `name` of the port to be accessed.
+     * As such, port information is retrieved through `ports.get('id.portname')`.
+     * @returns object {port: {@link Port}, type: {@link PortType}}
+     */
     private ports = new Map<string, {port: Port, type: PortType}>()
+    /**
+     * Stores active value of component outputs. Value is accessed via `values.get('id.portname')`
+     */
     private values = new Map<string, number>();
+    /**
+     * The map relating destination ports to source ports. Calling `driver.get('id.portname')` will return the 
+     * `id.portname` that "drives", or provides input value-- if any. A port may only have 1 or 0 drivers.
+     */
     private driver = new Map<string, string>();
+    /**
+     * The simulation order of circuits. Simulation constraints require sequential execution of circuit components,
+     * meaning if we're waiting for input from a component that will be evaluated later, we will either wait forever
+     * or read an invalid value. To circumvent this, the components are topologically sorted and then simulated.
+     * With this, preceding components are computed before proceding ones and in-cycle hazards are avoided. 
+     */
     private order: string[]
+
+    private cycle: number
 
     /**
      * 
@@ -40,6 +69,7 @@ export class Simulator {
         this.connect(circuit)
         this.order = this.topoSort()
         this.settle()
+        this.cycle = 0
 
     }
 
@@ -225,13 +255,18 @@ export class Simulator {
         for (const [id, def] of this.defs) {
             if (def.clock)
                 next.set(id, def.clock(this.readInputs(id), this.state.get(id)))
-        for (const [id, s] of next)
-            this.state.set(id, s)
-        this.settle()
+            for (const [id, s] of next)
+                this.state.set(id, s)
+            this.settle()
         }
         this.cycle++
     }
 
+    /**
+     * Returns the value held by some output port
+     * @param port 
+     * @returns 
+     */
     private get(port: string) {
         return this.values.get(port) ?? 0
     }
