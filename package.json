@@ -33,6 +33,6 @@
   "imports": {
     "#root/*": "./*",
     "#src/*": "./src/*",
-    "#sim/*": ".src/sim/*"
+    "#sim/*": "./src/sim/*"
   }
 }
