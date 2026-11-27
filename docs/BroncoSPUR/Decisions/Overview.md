@@ -11,3 +11,6 @@ step forward and back one cycle at a time
 Keep the instruction set pluggable. Put instruction decoding and control-unit logic in its own module. Then adding a multi-cycle or pipelined version, or RISC-V (which many courses are moving to), later is a contained change.
 
 For a one-semester scope, a realistic order is: (1) a simulator core with tests, (2) the editor with a handful of components (register, ALU, mux, memory, adder, sign-extend, control), (3) the MIPS single-cycle preset, (4) the visualization features. Building your own datapaths from scratch, a pipelined datapath, and saving can all come after this semester.
+
+---
+**Settled 2026-11-27:** [[Abstraction Level]] · [[Simulation Semantics]] · [[Control Signals]] · [[Datamodel]] · [[Sharing]] · [[Tech Stack]] — see also [[Scope]] and [[Checkpoints]].
