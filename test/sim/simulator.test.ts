@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { Simulator } from "#src/sim/simulator.ts"
 import type { Circuit } from '#src/sim/types.ts'
-import { FUNC_BITS } from '#src/sim/bits.ts'
+import { FUNC_BITS } from '#src/sim/components/basic.ts'
 
 const pcCounter = (): Circuit => ({
     version: 1,

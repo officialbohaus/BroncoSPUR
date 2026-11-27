@@ -1,6 +1,6 @@
 import { trunc } from "./bits";
 import { library } from "./library";
-import type { Circuit, ComponentDef, Port, PortType, Values, Wire, ComponentInstance } from "./types";
+import type { Circuit, ComponentDef, Port, PortType, Values, Wire } from "./types";
 
 /**
  * 
