@@ -193,7 +193,225 @@ describe('back', () => {
         sim.step()                       // must swap again from the restored state
         expect([sim.get('a.q'), sim.get('b.q')]).toEqual([2, 1])
     })
+})
 
-    // Simulation Semantics: history is capped at about 1000 cycles.
-    test.todo('history is capped, so canBack turns false after ~1000 backs')
+describe('reset', () => {
+    test('returns to cycle 0 with the initial values', () => {
+        const sim = new Simulator(pcCounter())
+        for (let i = 0; i < 10; i++) sim.step()
+        sim.reset()
+        expect(sim.cycle).toBe(0)
+        expect(sim.get('pc.q')).toBe(0)
+        expect(sim.get('add.sum')).toBe(4)
+    })
+
+    test('clears the history, so back is unavailable afterwards', () => {
+        const sim = new Simulator(pcCounter())
+        sim.step(); sim.step()
+        sim.reset()
+        expect(sim.canBack).toBe(false)
+        expect(() => sim.back()).toThrow()
+    })
+
+    test('restores the state of every register, not just their outputs', () => {
+        const sim = new Simulator(registerSwap())
+        sim.step(); sim.step(); sim.step()  // a=2, b=1
+        sim.reset()
+        expect([sim.get('a.q'), sim.get('b.q')]).toEqual([1, 2])
+        sim.step()                          // must swap from the restored state
+        expect([sim.get('a.q'), sim.get('b.q')]).toEqual([2, 1])
+    })
+
+    test('stepping after reset matches a freshly built simulator', () => {
+        const sim = new Simulator(shiftChain())
+        const fresh = new Simulator(shiftChain())
+        const regs = (s: Simulator) => [s.get('r1.q'), s.get('r2.q'), s.get('r3.q')]
+        sim.step(); sim.step(); sim.step()
+        sim.reset()
+        for (let i = 0; i < 4; i++) {
+            expect(regs(sim)).toEqual(regs(fresh))
+            expect(sim.cycle).toBe(fresh.cycle)
+            sim.step(); fresh.step()
+        }
+    })
+
+    test('works repeatedly, with back still working between resets', () => {
+        const sim = new Simulator(pcCounter())
+        sim.step(); sim.step()
+        sim.reset()
+        sim.step(); sim.step(); sim.step()
+        sim.back()
+        expect(sim.get('pc.q')).toBe(8)
+        sim.reset()
+        expect(sim.cycle).toBe(0)
+        expect(sim.get('pc.q')).toBe(0)
+    })
+
+    // Reset is a harmless button press at cycle 0 (fresh sim, or after backing
+    // all the way), so the UI shouldn't have to disable it. Flip to toThrow()
+    // if reset() is meant to throw here like back() does.
+    test('is a no-op at cycle 0', () => {
+        const sim = new Simulator(pcCounter())
+        expect(() => sim.reset()).not.toThrow()
+        expect(sim.cycle).toBe(0)
+        expect(sim.get('pc.q')).toBe(0)
+
+        sim.step()
+        sim.back()
+        expect(() => sim.reset()).not.toThrow()
+        expect(sim.get('pc.q')).toBe(0)
+    })
+})
+
+// pcCounter's PC is 4 * cycle, so every cycle has a distinct, predictable value.
+// That lets these tests tell a correct history entry apart from one left over
+// from an earlier lap of the history buffer. A small buffer keeps the cycle
+// counts readable; one test checks the default size.
+describe('history cap', () => {
+    const CAP = 10
+    const capped = (circuit: Circuit, cap = CAP) => new Simulator(circuit, cap)
+    const stepN = (sim: Simulator, n: number) => { for (let i = 0; i < n; i++) sim.step() }
+
+    // Backs once per cycle from the current cycle down to `to`, checking each one.
+    const backTo = (sim: Simulator, to: number) => {
+        for (let c = sim.cycle - 1; c >= to; c--) {
+            expect(sim.canBack).toBe(true)
+            sim.back()
+            expect(sim.cycle).toBe(c)
+            expect(sim.get('pc.q')).toBe(c * 4)
+            expect(sim.get('add.sum')).toBe((c + 1) * 4)
+        }
+    }
+
+    test('the default buffer holds 1000 cycles', () => {
+        const sim = new Simulator(pcCounter())
+        expect(sim.HISTORY_SIZE).toBe(1000)
+        stepN(sim, 1005)
+        backTo(sim, 5)
+        expect(sim.canBack).toBe(false)
+    })
+
+    test('exactly CAP steps can all be undone back to cycle 0', () => {
+        const sim = capped(pcCounter())
+        stepN(sim, CAP)
+        backTo(sim, 0)
+        expect(sim.canBack).toBe(false)
+    })
+
+    test('past the cap, only the last CAP cycles can be undone', () => {
+        const sim = capped(pcCounter())
+        stepN(sim, CAP + 5)
+        backTo(sim, 5)
+        expect(sim.canBack).toBe(false)
+    })
+
+    test('back throws at the cap and leaves the simulator unchanged', () => {
+        const sim = capped(pcCounter())
+        stepN(sim, CAP + 5)
+        backTo(sim, 5)
+        expect(() => sim.back()).toThrow()
+        expect(sim.cycle).toBe(5)
+        expect(sim.get('pc.q')).toBe(20)
+        // still steps forward normally from there
+        sim.step()
+        expect(sim.cycle).toBe(6)
+        expect(sim.get('pc.q')).toBe(24)
+    })
+
+    test('a buffer of 1 allows exactly one back', () => {
+        const sim = capped(pcCounter(), 1)
+        stepN(sim, 5)
+        backTo(sim, 4)
+        expect(sim.canBack).toBe(false)
+        expect(() => sim.back()).toThrow()
+    })
+
+    test('after wrapping the buffer (3x the cap), back serves the most recent cycles, not the first lap', () => {
+        const sim = capped(pcCounter())
+        stepN(sim, 3 * CAP)
+        // cycles 29 down to 20; a stale earlier-lap entry would show pc < 4 * 2 * CAP
+        backTo(sim, 2 * CAP)
+        expect(sim.get('pc.q')).toBe(4 * 2 * CAP)
+        expect(sim.canBack).toBe(false)
+        expect(() => sim.back()).toThrow()
+    })
+
+    test('stepping forward after some backs earns undo budget back, up to the cap', () => {
+        const sim = capped(pcCounter())
+        stepN(sim, 25)            // can undo down to cycle 15
+        backTo(sim, 23)           // 2 used, 8 left
+        stepN(sim, 1)             // cycle 24, 9 left
+        expect(sim.cycle).toBe(24)
+        backTo(sim, 24 - 9)       // down to 15
+        expect(sim.canBack).toBe(false)
+
+        stepN(sim, 2 * CAP)       // plenty of steps: budget refills to exactly the cap
+        const top = sim.cycle
+        backTo(sim, top - CAP)
+        expect(sim.canBack).toBe(false)
+    })
+
+    test('buffer slots reused after a back hold the new state, not the undone one', () => {
+        const sim = capped(registerSwap())
+        const regs = () => [sim.get('a.q'), sim.get('b.q')]
+        stepN(sim, CAP + 1)       // odd cycle: a=2, b=1
+        expect(regs()).toEqual([2, 1])
+        sim.back()                // even cycle
+        expect(regs()).toEqual([1, 2])
+        sim.step()
+        expect(regs()).toEqual([2, 1])
+        sim.back()
+        expect(regs()).toEqual([1, 2])
+    })
+
+    describe('reset beyond the cap', () => {
+        test('returns to the true initial state after more steps than the cap', () => {
+            const sim = capped(pcCounter())
+            stepN(sim, 3 * CAP)
+            sim.reset()
+            expect(sim.cycle).toBe(0)
+            expect(sim.get('pc.q')).toBe(0)
+            expect(sim.get('add.sum')).toBe(4)
+            expect(sim.canBack).toBe(false)
+        })
+
+        test('works after backing all the way to the cap', () => {
+            const sim = capped(pcCounter())
+            stepN(sim, CAP + 5)
+            backTo(sim, 5)
+            sim.reset()
+            expect(sim.cycle).toBe(0)
+            expect(sim.get('pc.q')).toBe(0)
+            expect(sim.canBack).toBe(false)
+        })
+
+        test('restores register state after the cap, so the circuit behaves like new', () => {
+            const sim = capped(registerSwap())
+            stepN(sim, 2 * CAP + 1)   // a=2, b=1
+            sim.reset()
+            expect([sim.get('a.q'), sim.get('b.q')]).toEqual([1, 2])
+            sim.step()
+            expect([sim.get('a.q'), sim.get('b.q')]).toEqual([2, 1])
+        })
+
+        test('gives a full, correct history again after reset', () => {
+            const sim = capped(pcCounter())
+            stepN(sim, 3 * CAP)
+            sim.reset()
+            stepN(sim, CAP + 5)
+            backTo(sim, 5)
+            expect(sim.canBack).toBe(false)
+        })
+
+        test('a reset in the middle of backing does not leave old history usable', () => {
+            const sim = capped(pcCounter())
+            stepN(sim, 15)
+            backTo(sim, 12)
+            sim.reset()
+            stepN(sim, 3)
+            backTo(sim, 0)
+            expect(sim.canBack).toBe(false)
+            expect(() => sim.back()).toThrow()
+        })
+    })
 })
