@@ -44,10 +44,10 @@ The constructor builds and settles the circuit, and sets `cycle` to 0. It throws
 | Member | Returns | Status | What it does |
 |---|---|---|---|
 | `sim.step()` | `void` | ✅ (the commit fix is open) | Advances one clock edge. Every stateful component computes its next state from the current values, all states commit at once, then everything settles once. `cycle` goes up by 1. |
-| `sim.back()` | `boolean` | 🔨 Sun | Restores the previous cycle's state and settles again. `cycle` goes down by 1. Returns `false` and does nothing at cycle 0 or when the history (~1000 cycles) runs out. The UI uses this to disable Back. |
+| `sim.back()` | `void` | 🔨 Sun (written; fixes pending) | Restores the previous cycle's state and values. `cycle` goes down by 1. **Throws** if `canBack` is false: the UI must check `canBack` first, so reaching that point is a bug. |
 | `sim.reset()` | `void` | 🔨 Sat | Restores the initial state, which reloads the program, clears the history and sets `cycle` to 0. |
 | `sim.cycle` | `number` | ✅ | The current cycle. Read-only for the UI. |
-| `sim.canBack` | `boolean` | ❓ | Whether `back()` would succeed, so Back's disabled state can be shown without calling it. |
+| `sim.canBack` | `boolean` | 🔨 Sun (written) | A read-only getter: whether `back()` would succeed. False at cycle 0, after `reset()`, or once the history (~1000 cycles) runs out. The UI disables Back based on it. |
 | `sim.get(port)` | `number` | ✅ | The value on an **output** port, e.g. `get("alu.out")`. For an input port, find its driving wire and call `get(wire.from)`. **Pitfall:** an unknown port currently returns `0` instead of throwing. |
 | `sim.inspect(id)` | see below | 🔨 Sat | A read-only copy of a component's state. Returns `undefined` for stateless components. |
 
@@ -126,9 +126,9 @@ These are deliberately **not** sim features:
 These need both of you to agree before Sat evening:
 1. **How programs are loaded.** The proposal is that the program lives in `InstrMem`'s params (`{ words: number[], base: 0x00400000 }`) and that switching programs means building a new `Simulator` from a copy of the preset with different params. That needs no new API, and `reset()` reloads the program automatically. The alternative is `sim.load(words)`.
 2. **`describe` / `libraryTypes`** vs. the UI importing `library` directly. The proposal is the wrapper, so `ComponentDef` stays free to change.
-3. **`canBack`**, or have the UI track the cycle number and history depth itself. The proposal is `canBack`, which costs one line.
-4. **Should `get()` on an unknown port throw?** The proposal is yes, so typos in the preset or layout show up immediately.
+3. **Should `get()` on an unknown port throw?** The proposal is yes, so typos in the preset or layout show up immediately.
 
 ## Change log
 
 - 2026-11-28: First version.
+- 2026-11-28: `back()` throws instead of returning `false`, and `canBack` is a getter. Brad decided; the open item on whether to have `canBack` at all is closed.

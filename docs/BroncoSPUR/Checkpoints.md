@@ -53,3 +53,4 @@ These items aren't scheduled yet. The order follows the original plan:
 4. JSON export/import plus localStorage autosave
 5. CI (lint, test and build on each PR) and auto-deploy to GitHub Pages from `main`
 6. Usability session with 2–3 classmates, then fix the worst problem found
+7. Online project docs: publish the API contract and decision notes as shareable web pages

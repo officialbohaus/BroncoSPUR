@@ -63,6 +63,7 @@ Everything in the decision notes, including:
 - JSON export/import plus localStorage autosave
 - CI and GitHub Pages
 - The full usability session
+- Online project docs: publish the API contract and decision notes as shareable web pages (the [[API Contract]] already has a private draft page)
 
 **Still deferred:** custom component design, custom ASM, decode-table editing, benchmarking, share-by-link, active-path dimming, and multi-cycle, pipelined or RISC-V variants.
 
