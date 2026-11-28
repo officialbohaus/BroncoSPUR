@@ -1,6 +1,7 @@
 import * as c from "./components/basic";
 import * as g from "./components/gates";
-import type { ComponentDef } from "./types";
+import * as m from "./components/memory";
+import type { ComponentDef, Port } from "./types";
 
 export const library: Record<string, (params?: any) => ComponentDef> = {
     Adder: c.adder,
@@ -8,6 +9,7 @@ export const library: Record<string, (params?: any) => ComponentDef> = {
     Register: c.register,
     Mux2: c.mux2,
     Alu: c.alu,
+    InstrMem: m.instrMem,
 
     And: g.and,
     Or: g.or,
@@ -17,3 +19,22 @@ export const library: Record<string, (params?: any) => ComponentDef> = {
     Xnor: g.xnor,
     Not: g.not,
 }
+
+/**
+ * The ports of a component type, read from its library definition, so ports are
+ * only ever defined in one place. Params matter: e.g. `describe("Constant", { width: 3 })`
+ * reports a 3-bit output.
+ * @throws if `type` isn't in the library
+ */
+export function describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs: Port[] } {
+    const factory = library[type]
+    if (!factory) throw new Error(`Unknown component type: ${type}`)
+    const def = factory(params)
+    return {
+        inputs: def.inputs.map(p => ({ ...p })),
+        outputs: def.outputs.map(p => ({ ...p })),
+    }
+}
+
+/** Every valid component `type`. */
+export const libraryTypes = (): string[] => Object.keys(library)

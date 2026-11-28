@@ -1,5 +1,5 @@
 import type { CircuitFile } from '#src/sim/types.ts'
-import { FUNC_BITS } from '#src/sim/components/basic.ts'
+import { ALU_OP } from '#src/sim/components/basic.ts'
 
 /*
           ┌──────── four (4) ────────┐
@@ -8,7 +8,7 @@ pc ──┬──► pcAdd (pc + 4) ───────► mux.a
      │                               mux ──► pc.d
      └──► alu (pc + eight) ──────► mux.b
             ▲      ▲                 ▲
-          eight  aluOp (3-bit)      sel (1-bit)
+          eight  aluOp (4-bit)      sel (1-bit)
 
 */
 export const stub: CircuitFile = {
@@ -17,7 +17,7 @@ export const stub: CircuitFile = {
         { id: 'pc',    type: 'Register' },
         { id: 'four',  type: 'Constant', params: { value: 4 } },
         { id: 'eight', type: 'Constant', params: { value: 8 } },
-        { id: 'aluOp', type: 'Constant', params: { value: FUNC_BITS.add, width: 3 } },
+        { id: 'aluOp', type: 'Constant', params: { value: ALU_OP.add, width: 4 } },
         { id: 'sel',   type: 'Constant', params: { value: 0, width: 1 } },
         { id: 'pcAdd', type: 'Adder' },
         { id: 'alu',   type: 'Alu' },
@@ -30,7 +30,7 @@ export const stub: CircuitFile = {
         // next PC on the sel = 1 path: pc + 8 through the ALU
         { from: 'pc.q',      to: 'alu.a' },
         { from: 'eight.out', to: 'alu.b' },
-        { from: 'aluOp.out', to: 'alu.func' },
+        { from: 'aluOp.out', to: 'alu.op' },
         // choose between them and loop back into the PC
         { from: 'pcAdd.sum', to: 'mux.a' },
         { from: 'alu.out',   to: 'mux.b' },

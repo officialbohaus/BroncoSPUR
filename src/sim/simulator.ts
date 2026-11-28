@@ -246,7 +246,9 @@ export class Simulator {
         const vals: Values = {}
         for (const p of this.defs.get(id)!.inputs) {
             const src = this.driver.get(refStr(id, p))
-            vals[p.name] = src ? this.get(src) : 0
+            // read values directly: on the first settle, a non-combinational input (e.g. a
+            // register's d) can be read before its driver has run, which isn't an error
+            vals[p.name] = src ? (this.values.get(src) ?? 0) : 0
         }
         return vals
     }
@@ -293,8 +295,58 @@ export class Simulator {
      * @param port 
      * @returns 
      */
-    get(port: string) {
-        return this.values.get(port) ?? 0
+    /**
+     * Returns the value on an output port, e.g. `get("alu.out")`.
+     * @throws if `port` doesn't exist, or names an input port. To read an input,
+     * call `get()` on the output that drives it.
+     */
+    get(port: string): number {
+        const value = this.values.get(port)
+        if (value !== undefined) return value
+        if (this.ports.get(port)?.type === 'input')
+            throw new Error(`get("${port}"): "${port}" is an input port; read the output that drives it`)
+        throw new Error(`get("${port}"): no such port`)
+    }
+
+    /**
+     * Returns a copy of a component's state: e.g. a number for a Register, a
+     * Map of byte address -> word for InstrMem. Changing the copy doesn't affect the sim.
+     * @returns `undefined` for stateless components
+     * @throws if `id` isn't a component in this circuit
+     */
+    inspect<T = unknown>(id: string): T | undefined {
+        if (!this.defs.has(id)) throw new Error(`inspect("${id}"): no such component`)
+        return structuredClone(this.state.get(id))
+    }
+
+    /**
+     * Loads a program into the circuit's program-holding component (one whose definition
+     * has a `load` hook, e.g. InstrMem), then resets to cycle 0 with an empty history.
+     * The loaded program becomes part of the initial state, so `reset()` keeps it.
+     * @param words 32-bit instruction words, stored at consecutive word addresses
+     * @param base byte address of the first word (must be word-aligned)
+     * @throws if `base` isn't word-aligned, or the circuit doesn't have exactly one
+     * component that accepts a program
+     */
+    load(words: number[], base: number = 0) {
+        if (base % 4 !== 0)
+            throw new Error(`load(): base address 0x${base.toString(16)} isn't word-aligned`)
+        const targets = [...this.defs].filter(([, def]) => def.load)
+        if (targets.length === 0)
+            throw new Error('load(): this circuit has no component that accepts a program (e.g. InstrMem)')
+        if (targets.length > 1)
+            throw new Error(`load(): more than one component accepts a program: ${targets.map(([id]) => id).join(", ")}`)
+        const [id, def] = targets[0]
+
+        const state = structuredClone(this.initSimState.state)
+        state.set(id, def.load!(words, base))
+        this.state = state
+        this.values = new Map()
+        this.settle()
+        this.cycle = 0
+        this.history = []
+        this.historyBalance = this.HISTORY_SIZE
+        this.initSimState = this.getSimState()
     }
 
     get canBack(): boolean {

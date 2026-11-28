@@ -17,6 +17,10 @@ export interface ComponentDef<S = any> {
 
     // return on next edge
     clock?(inputs: Values, state: S): S;
+
+    // for components that hold a program (e.g. InstrMem): build the state that
+    // holds `words`, starting at byte address `base`. Used by Simulator.load().
+    load?(words: number[], base: number): S;
 }
 
 export type ComponentInstance = { id: string; type: string; params?: Record<string, any> };

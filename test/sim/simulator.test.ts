@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { Simulator } from "#src/sim/simulator.ts"
 import type { Circuit } from '#src/sim/types.ts'
-import { FUNC_BITS } from '#src/sim/components/basic.ts'
+import { ALU_OP } from '#src/sim/components/basic.ts'
 
 const pcCounter = (): Circuit => ({
     version: 1,
@@ -22,14 +22,14 @@ const pcCounterALU = (): Circuit => ({
     components: [
         { id: 'pc', type: 'Register' },
         { id: 'four', type: 'Constant', params: { value: 4} },
-        { id: 'func_add', type: 'Constant', params: { value: FUNC_BITS.add, width: 3}},
+        { id: 'op_add', type: 'Constant', params: { value: ALU_OP.add, width: 4}},
         { id: 'alu', type: 'Alu' },
     ],
     wires: [
         { from: 'pc.q', to: 'alu.a'},
         { from: 'four.out', to: 'alu.b'},
         { from: 'alu.out', to: 'pc.d'},
-        { from: 'func_add.out', to: 'alu.func'},
+        { from: 'op_add.out', to: 'alu.op'},
     ],
 })
 
@@ -413,5 +413,69 @@ describe('history cap', () => {
             expect(sim.canBack).toBe(false)
             expect(() => sim.back()).toThrow()
         })
+    })
+})
+
+describe('get', () => {
+    test('returns the value on an output port', () => {
+        const sim = new Simulator(pcCounter())
+        expect(sim.get('add.sum')).toBe(4)
+    })
+
+    test('throws on a port that does not exist', () => {
+        const sim = new Simulator(pcCounter())
+        expect(() => sim.get('add.total')).toThrow(/no such port/)
+        expect(() => sim.get('nope.out')).toThrow(/no such port/)
+    })
+
+    test('throws on an input port, pointing at its driver instead', () => {
+        const sim = new Simulator(pcCounter())
+        expect(() => sim.get('add.a')).toThrow(/is an input port/)
+    })
+
+    test('a register fed by a later component still builds (first settle reads undriven values as 0)', () => {
+        // pc.d is driven by add.sum, which settles after pc on the very first pass
+        expect(() => new Simulator(pcCounter())).not.toThrow()
+    })
+})
+
+describe('inspect', () => {
+    test('returns a register\'s state, following steps and backs', () => {
+        const sim = new Simulator(pcCounter())
+        expect(sim.inspect('pc')).toBe(0)
+        sim.step(); sim.step()
+        expect(sim.inspect('pc')).toBe(8)
+        sim.back()
+        expect(sim.inspect('pc')).toBe(4)
+        sim.reset()
+        expect(sim.inspect('pc')).toBe(0)
+    })
+
+    test('returns undefined for stateless components', () => {
+        const sim = new Simulator(pcCounter())
+        expect(sim.inspect('add')).toBeUndefined()
+        expect(sim.inspect('four')).toBeUndefined()
+    })
+
+    test('throws on an unknown component id', () => {
+        const sim = new Simulator(pcCounter())
+        expect(() => sim.inspect('nope')).toThrow(/no such component/)
+    })
+
+    test('returns a copy: changing it does not affect the simulator', () => {
+        const sim = new Simulator({
+            version: 1,
+            components: [
+                { id: 'zero', type: 'Constant', params: { value: 0 } },
+                { id: 'imem', type: 'InstrMem' },
+            ],
+            wires: [{ from: 'zero.out', to: 'imem.addr' }],
+        })
+        sim.load([0xAAAA])
+        const mem = sim.inspect<Map<number, number>>('imem')!
+        expect(mem).toEqual(new Map([[0, 0xAAAA]]))
+        mem.set(0, 0xBBBB)
+        expect(sim.inspect<Map<number, number>>('imem')!.get(0)).toBe(0xAAAA)
+        expect(sim.get('imem.instr')).toBe(0xAAAA)
     })
 })

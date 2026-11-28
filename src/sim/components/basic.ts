@@ -1,4 +1,4 @@
-import { trunc } from "#src/sim/bits.ts"
+import { trunc, toSigned } from "#src/sim/bits.ts"
 import type { ComponentDef } from "#src/sim/types.ts"
 
 // How component factories work (params objects, defaults, the ComponentDef
@@ -77,40 +77,34 @@ export const mux2 = ({ width = 32 } = {}): ComponentDef => ({
     evaluate: ({a, b, sel}) => ({out: sel ? b : a })
 })
 
-// ALU operation encoding. Placeholder: being replaced by the P&H 4-bit
-// ALU-control codes (see docs/BroncoSPUR/Decisions/Abstraction Level.md).
-export type funcType = "add" | "sub" | "and" | "or"
-export type funcBits = 0b000 | 0b001 | 0b010 | 0b011
+// P&H 4-bit ALU-control codes (see docs/BroncoSPUR/Decisions/Abstraction Level.md).
+export type AluOpName = 'and' | 'or' | 'add' | 'sub' | 'slt'
 
-export const FUNC: Record<funcType, (a: number, b: number) => number> = {
-    add: (a, b) => a + b,
-    sub: (a, b) => a - b,
-    and: (a, b) => a & b,
-     or: (a, b) => a | b,
+export const ALU_OP: Record<AluOpName, number> = {
+    and: 0b0000,
+    or:  0b0001,
+    add: 0b0010,
+    sub: 0b0110,
+    slt: 0b0111,
 }
 
-export const BITS_FUNC: Record<funcBits, funcType> = {
-    0b000: 'add',
-    0b001: 'sub',
-    0b010: 'and',
-    0b011: 'or',
+// op code -> operation. `width` is needed for slt, which compares as signed.
+const ALU_FN: Record<number, (a: number, b: number, width: number) => number> = {
+    [ALU_OP.and]: (a, b) => a & b,
+    [ALU_OP.or]:  (a, b) => a | b,
+    [ALU_OP.add]: (a, b) => a + b,
+    [ALU_OP.sub]: (a, b) => a - b,
+    [ALU_OP.slt]: (a, b, w) => toSigned(a, w) < toSigned(b, w) ? 1 : 0,
 }
 
-export const FUNC_BITS: Record<funcType, funcBits> = {
-    add: 0b000,
-    sub: 0b001,
-    mod: 0b010,
-}
-
-export const alu = ({ width = 32} = {}): ComponentDef => ({
-    inputs: [{ name: 'a', width}, {name: 'b', width}, {name: 'func', width: 3}],
-    outputs: [{name: 'out', width}, {name: 'zero', width}],
-    combInputs: [ 'a', 'b', 'func' ],
-    evaluate: ({a, b, func}) => ({ out: aluLogic(a, b, func) })
+export const alu = ({ width = 32 } = {}): ComponentDef => ({
+    inputs: [{ name: 'a', width }, { name: 'b', width }, { name: 'op', width: 4 }],
+    outputs: [{ name: 'out', width }, { name: 'zero', width: 1 }],
+    combInputs: ['a', 'b', 'op'],
+    evaluate: ({ a, b, op }) => {
+        const fn = ALU_FN[op]
+        if (!fn) throw new Error(`Alu: unknown op 0b${op.toString(2).padStart(4, '0')}`)
+        const out = trunc(fn(a, b, width), width)
+        return { out, zero: out === 0 ? 1 : 0 }
+    },
 })
-
-function aluLogic(a: number, b: number, fBits: number): number {
-    if (!(fBits in BITS_FUNC)) { throw new Error(`Unrecognized functions bits: ${fBits}`) }
-    const op = BITS_FUNC[fBits as funcBits]
-    return FUNC[op](a, b)
-}
