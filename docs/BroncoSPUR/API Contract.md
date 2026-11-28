@@ -62,8 +62,9 @@ The constructor builds and settles the circuit, and sets `cycle` to 0. It throws
 | `sim.reset()` | `void` | ✅ | Restores the initial state, clears the history and sets `cycle` to 0. **Does nothing at cycle 0**, so the UI never needs to disable Reset. It works at any cycle count, including past the history cap. |
 | `sim.cycle` | `number` | ✅ | The current cycle. Read-only for the UI. |
 | `sim.HISTORY_SIZE` | `number` | ✅ | The history buffer length the sim was built with. Read-only. |
-| `sim.get(port)` | `number` | ✅ | The value on an **output** port, e.g. `get("alu.out")`. For an input port, find its driving wire and call `get(wire.from)`. **Pitfall:** an unknown port currently returns `0` instead of throwing. |
-| `sim.inspect(id)` | see below | 🔨 Sat | A read-only copy of a component's state. Returns `undefined` for stateless components. |
+| `sim.get(port)` | `number` | ✅ | The value on an **output** port, e.g. `get("alu.out")`. **Throws** on a port that doesn't exist, and on an input port. To read an input, find its driving wire and call `get(wire.from)`. |
+| `sim.load(words, base = 0)` | `void` | ✅ | Loads a program: `words[i]` goes to byte address `base + 4i` in the circuit's program-holding component (`InstrMem`). Then it resets to cycle 0 with an empty history. The program becomes part of the initial state, so `reset()` keeps it, and loading again replaces it. **Throws** if `base` isn't word-aligned, or the circuit doesn't have exactly one component that accepts a program. |
+| `sim.inspect<T>(id)` | `T \| undefined` | ✅ | A copy of a component's state (changing it doesn't affect the sim). Returns `undefined` for stateless components. **Throws** on an unknown component id. The type parameter is only a cast for convenience, e.g. `inspect<Map<number, number>>("imem")`. |
 
 ### `inspect(id)` return shapes
 
@@ -85,8 +86,8 @@ libraryTypes(): string[]     // every valid `type`, used by the registry-coverag
 
 | Function | Status | Notes |
 |---|---|---|
-| `describe` | ❓ Sat | Hides `ComponentDef`'s internals (`evaluate`, `clock`, `combInputs`) from the UI. Throws on an unknown type. |
-| `libraryTypes` | ❓ Sat | The same as `Object.keys(library)`. |
+| `describe` | ✅ | Calls the type's own library factory and returns copies of its ports, so ports are defined only once, in the component. Params apply (`describe("Constant", { width: 3 })` gives a 3-bit output). Hides `ComponentDef`'s internals (`evaluate`, `clock`, `combInputs`, `load`). Throws on an unknown type. |
+| `libraryTypes` | ✅ | The same as `Object.keys(library)`. |
 
 ### Port names the UI can rely on
 
@@ -96,9 +97,10 @@ libraryTypes(): string[]     // every valid `type`, used by the registry-coverag
 | `Adder` | `a`, `b` | `sum` | ✅ |
 | `Constant` | — | `out` | ✅ |
 | `Mux2` | `a`, `b`, `sel` (1 bit; 0→`a`) | `out` | ✅ |
-| `Alu` | `a`, `b`, `op` (4 bits, P&H codes) | `out`, `zero` (1 bit) | 🔨 Sat. Today the input is still named `func` (3 bits) and `zero` isn't computed. |
+| `Alu` | `a`, `b`, `op` (4 bits, P&H codes) | `out`, `zero` (1 bit) | ✅ `ALU_OP` in `components/basic.ts`: `and 0000`, `or 0001`, `add 0010`, `sub 0110`, `slt 0111` (signed). `zero` is 1 when `out` is 0. Throws on an unknown op. |
 | `And`, `Or`, `Xor`, `Nand`, `Nor`, `Xnor`, `Not` | see `gates.ts` | `out` | ✅ |
-| `RegFile`, `InstrMem`, `DataMem`, `SignExtend`, `ShiftLeft2`, `Slice`, `Control`, `AluControl` | added to this table when each lands | | 🔨 Sat |
+| `InstrMem` | `addr` (32, word-aligned) | `instr` (32) | ✅ Reads `0` at unloaded addresses and throws on a misaligned address. Filled by `sim.load()`. |
+| `RegFile`, `DataMem`, `SignExtend`, `ShiftLeft2`, `Slice`, `Control`, `AluControl` | added to this table when each lands | | 🔨 Sat |
 
 **Control outputs** are every output of `Control` and `AluControl`. The UI styles any wire from them as a control wire. See "Arbitrary control sources" in [[Decisions/UI]] for what changes once other sources exist.
 
@@ -113,7 +115,7 @@ disassemble(word: number): string        // e.g. 0x8D090004 → "lw $t1, 4($t0)"
 | `disassemble` (`#sim/tools/disassembler`) | 🔨 Sun | A pure function. Covers `add sub and or slt lw sw beq addi`, and returns `"unknown 0x…"` for anything else instead of throwing. |
 | Current instruction | UI | `disassemble(inspect("imem").get(get("pc.q")))` |
 | End of program | UI | Step is disabled when `get("pc.q") > max(inspect("imem").keys())`. |
-| Program loading | ❓ | See open item 1. |
+| Program loading | ✅ | `sim.load(words)`. Switching programs in the UI means calling `load()` again on the same `Simulator`. |
 
 ## Presets
 
@@ -124,7 +126,7 @@ import { mips } from "#src/presets/mips"     // CircuitFile: single-cycle MIPS, 
 
 | Item | Status | Notes |
 |---|---|---|
-| `stub` | ✅ | 8 components and 9 wires. With `sel = 0` it counts by 4 through `pcAdd`; with `sel = 1` it counts by 8 through `alu`. It covers fan-out (`pc.q`), a stateful node (`pc`), narrow wires (`aluOp` 3-bit, `sel` 1-bit) and a feedback loop. **It has no control wires**, because there's no `Control` yet. When the ALU moves to P&H codes, `aluOp` becomes 4 bits and its wire goes to `alu.op`. |
+| `stub` | ✅ | 8 components and 9 wires. With `sel = 0` it counts by 4 through `pcAdd`; with `sel = 1` it counts by 8 through `alu`. It covers fan-out (`pc.q`), a stateful node (`pc`), narrow wires (`aluOp` 4-bit, `sel` 1-bit) and a feedback loop. **It has no control wires**, because there's no `Control` yet. |
 | `mips` | 🔨 Sun, with its layout on Mon | |
 
 ## Who does what (UI side)
@@ -137,10 +139,7 @@ These are deliberately **not** sim features:
 
 ## Open items
 
-Decide these before the canvas work that needs them:
-1. **How programs are loaded.** The proposal is that the program lives in `InstrMem`'s params (`{ words: number[], base: 0x00400000 }`) and that switching programs means building a new `Simulator` from a copy of the preset with different params. That needs no new API, and `reset()` restores the loaded program automatically. The alternative is `sim.load(words)`.
-2. **`describe` / `libraryTypes`** vs. the UI importing `library` directly. The proposal is the wrapper, so `ComponentDef` stays free to change. The canvas needs this to draw port handles.
-3. **Should `get()` on an unknown port throw?** The proposal is yes, so typos in the preset or layout show up immediately.
+None. All three were decided on 2026-11-28 (see the change log).
 
 ## Change log
 
@@ -149,3 +148,10 @@ Decide these before the canvas work that needs them:
 - 2026-11-28: History implemented. The constructor takes an optional history buffer length (default 1000), exposed as `HISTORY_SIZE`. `canBack` goes false once the buffer is used up. `reset()` does nothing at cycle 0 and works past the cap.
 - 2026-11-28: `Layout` reshaped to `{ nodes, wires? }` so wire bend points can be added later without breaking the UI. `ComponentPos.rotation` is optional. Layout rules added. `stub` delivered.
 - 2026-11-28: Brad takes over the UI from Piper for now. The open items are Brad's to decide.
+- 2026-11-28: Open items decided:
+  1. Programs load with `sim.load(words, base = 0)`, not through `InstrMem` params. A component opts in with an optional `load` hook on its `ComponentDef`.
+  2. `describe` and `libraryTypes` are added and read the library directly.
+  3. `get()` throws on unknown and input ports.
+
+  `InstrMem` is added.
+- 2026-11-28: `inspect()` implemented. It throws on an unknown id. The ALU moves to P&H 4-bit codes: input `func` is renamed to `op`, `zero` is a computed 1-bit output, and `slt` is added. The stub's `aluOp` is now 4 bits.
