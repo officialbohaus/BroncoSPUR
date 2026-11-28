@@ -36,17 +36,17 @@ describe('stub preset', () => {
     describe('layout', () => {
         test('every component has exactly one layout entry, and nothing else does', () => {
             const ids = stub.components.map(c => c.id).sort()
-            expect(Object.keys(stub.layout).sort()).toEqual(ids)
+            expect(Object.keys(stub.layout.nodes).sort()).toEqual(ids)
         })
 
         test("each entry's id matches its key", () => {
-            for (const [key, pos] of Object.entries(stub.layout))
+            for (const [key, pos] of Object.entries(stub.layout.nodes))
                 expect(pos.id).toBe(key)
         })
 
         test('positions are finite and no two components share one', () => {
             const seen = new Set<string>()
-            for (const { x, y } of Object.values(stub.layout)) {
+            for (const { x, y } of Object.values(stub.layout.nodes)) {
                 expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true)
                 const spot = `${x},${y}`
                 expect(seen.has(spot)).toBe(false)

@@ -24,10 +24,17 @@ export type Wire = { from: string; to: string };
 export type Circuit = { version: 1; components: ComponentInstance[]; wires: Wire[]; };
 export type CircuitFile = Circuit & { layout: Layout; }; // eqv. to Circuit, but also holds layout data
 
-// export type WireCoord = {x: number, y: number, cap: 'flat' | 'round', end: 'flat' | 'round'}
-// wires: {wire: string, coords: WireCoord[]}, 
 export type ComponentPos = { id: string, x: number, y: number, rotation?: 0 | 90 | 180 | 270, };
-export type Layout = Record<string, ComponentPos>; // keyed w/ component id
+
+// A bend point along a wire, in the same coordinates as ComponentPos (Horizon 2).
+export type WirePoint = { x: number, y: number };
+
+export type Layout = {
+    nodes: Record<string, ComponentPos>;  // keyed by component id
+    // Wire bend points (Horizon 2), keyed by the wire's destination port ("id.port").
+    // An input has exactly one driver, so its `to` port identifies the wire.
+    wires?: Record<string, WirePoint[]>;
+};
 
 
 

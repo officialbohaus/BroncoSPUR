@@ -38,13 +38,15 @@ export const stub: CircuitFile = {
         { from: 'mux.out',   to: 'pc.d' },
     ],
     layout: {
-        pc:    { id: 'pc',    x: 0,   y: 240, rotation: 0 },
-        four:  { id: 'four',  x: 240, y: 0,   rotation: 0 },
-        pcAdd: { id: 'pcAdd', x: 240, y: 160, rotation: 0 },
-        eight: { id: 'eight', x: 0,   y: 440, rotation: 0 },
-        alu:   { id: 'alu',   x: 240, y: 400, rotation: 0 },
-        aluOp: { id: 'aluOp', x: 240, y: 560, rotation: 0 },
-        sel:   { id: 'sel',   x: 480, y: 120, rotation: 0 },
-        mux:   { id: 'mux',   x: 480, y: 280, rotation: 0 },
+        nodes: {
+            pc:    { id: 'pc',    x: 0,   y: 240, rotation: 0 },
+            four:  { id: 'four',  x: 240, y: 0,   rotation: 0 },
+            pcAdd: { id: 'pcAdd', x: 240, y: 160, rotation: 0 },
+            eight: { id: 'eight', x: 0,   y: 440, rotation: 0 },
+            alu:   { id: 'alu',   x: 240, y: 400, rotation: 0 },
+            aluOp: { id: 'aluOp', x: 240, y: 560, rotation: 0 },
+            sel:   { id: 'sel',   x: 480, y: 120, rotation: 0 },
+            mux:   { id: 'mux',   x: 480, y: 280, rotation: 0 },
+        },
     },
 }
