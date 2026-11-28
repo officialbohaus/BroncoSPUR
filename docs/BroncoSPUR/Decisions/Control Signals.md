@@ -12,7 +12,8 @@ Settled 2026-11-27.
 ## How is control rendered?
 
 - Control wires are drawn thinner and in a separate color, like P&H's blue control lines.
-- Each control wire has a permanent value label (e.g. `RegDst=1`), shown at all times, not just on hover.
+- Each control wire has a permanent value label (e.g. `RegDst=1`), shown at all times, not just on hover. Labels with value 0 are dimmed, not hidden, and the color is amber (see [[UI]]).
+- For now, a wire counts as control if its source is a `Control` or `AluControl` component. The switch bank will break that rule. [[UI]] lists what has to change on the UI side.
 - A read-only side panel shows the decode table.
 
 ## How is control edited?

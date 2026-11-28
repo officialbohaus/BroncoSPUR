@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Figma Make export (visual reference only, see docs/BroncoSPUR/Decisions/UI.md)
+Datapath Simulator Canvas/

@@ -30,9 +30,12 @@ Before each `step()`, a snapshot of the `state` map is saved with `structuredClo
 
 ## Displaying values
 
-- Data wires show hex, plus signed decimal for 32- and 16-bit values.
-- Wires of 5 bits or fewer show binary.
-- There is no format toggle.
+*Revised 2026-11-28. This replaces "no format toggle." Full rules are in [[UI]].*
+
+- Wires of 5 bits or fewer default to binary, and wider wires default to hex.
+- Every wire wider than 1 bit has a toggle that cycles hex → binary → decimal. The choice is stored per driving port.
+- Binary is grouped in 4s. Decimal is signed for 32- and 16-bit values.
+- The Registers and Data memory panels each have one toggle, defaulting to hex plus signed decimal.
 
 ## Rebuilding
 

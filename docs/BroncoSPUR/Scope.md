@@ -20,10 +20,12 @@ The presentation deadline is **Wed Dec 2**, with refinement possibly continuing 
 **What's shown:** a fixed MIPS single-cycle preset on a React Flow canvas that you can step through but not edit.
 
 **In:**
-- Step, Back and Reset
-- Wire values on hover (format rule in [[Decisions/Simulation Semantics]])
-- Control wires drawn thin and in a separate color, each with a value label
-- A side panel showing registers, PC and the current (disassembled) instruction, with changes from the last step highlighted
+- Step, Back and Reset (on-screen buttons only, with Step stopping at the end of the program)
+- Wire values on hover, which can be pinned by clicking, with a per-port hex/binary/decimal toggle (format rule in [[Decisions/Simulation Semantics]])
+- Control wires drawn thin and in a separate color, each with a value label (dimmed at 0)
+- A side panel with collapsible sections: an Inspector for the selected node (port values and state), PC and the current (disassembled) instruction, registers, and touched data memory. Changes from the last step are highlighted.
+- A program selector and an interface text-size control (Compact / Default / Projector)
+- Screen layout and visual rules: [[Decisions/UI]]
 - Instruction subset: `add sub and or slt lw sw beq addi`
 - 1–2 bundled demo programs as hex words, plus the disassembler
 
