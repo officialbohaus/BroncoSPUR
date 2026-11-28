@@ -2,9 +2,6 @@ import { trunc } from "./bits";
 import { library } from "./library";
 import type { Circuit, ComponentDef, Port, PortType, Values, Wire } from "./types";
 
-/**
- * 
- */
 export class Simulator {
 
     /**
@@ -268,9 +265,6 @@ export class Simulator {
         }
     }
 
-    /**
-     * 
-     */
     step() {
         // store old sim state before changing
         this.history[this.currCycleIndex] = this.getSimState()
@@ -290,11 +284,6 @@ export class Simulator {
         this.cycle++
     }
 
-    /**
-     * Returns the value held by some output port
-     * @param port 
-     * @returns 
-     */
     /**
      * Returns the value on an output port, e.g. `get("alu.out")`.
      * @throws if `port` doesn't exist, or names an input port. To read an input,
