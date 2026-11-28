@@ -4,12 +4,55 @@ import type { ComponentDef } from "#src/sim/types.ts"
 // How component factories work (params objects, defaults, the ComponentDef
 // fields): docs/BroncoSPUR/Concepts/Components.md
 
+// myAdder = new adder()
+
+
+
+
+/*
+
+myObj = { a:1, b:2, c:3 }
+
+function myFunc(a=0): { 1 - a == 1 }
+
+
+myFunc();
+
+
+
+
+
+public Adder(int width) {
+    this.inputs = new PortList()
+    inputs.add(new Port('a', width=32))
+    input.add(new Port('b', width=32))
+} 
+
+ addrFac => JSON OBJ
+
+myAddr = {
+    inputs: {
+    
+    },
+    outputs: {
+    
+    },
+    ...
+    evaluate: ({ a, b }) => { sum: ___, }
+}
+
+*/
+
+
+
 export const adder = ({ width = 32 } = {}): ComponentDef => ({
     inputs: [{ name: 'a', width}, {name: 'b', width }],
     outputs: [{ name: 'sum', width }],
     combInputs: ['a', 'b'],
     evaluate: ({ a, b }) => ({ sum: trunc(a + b, width)})
 })
+
+
 
 export const constant = ({ value = 0, width = 32 } = {}): ComponentDef => ({
     inputs: [],
