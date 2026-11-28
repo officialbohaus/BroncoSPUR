@@ -27,6 +27,8 @@ The Inspector stays, because it's what the demo uses to point at one component.
 
 ### UI-facing API (frozen until Dec 2)
 
+The full contract, with types, return shapes and status, is in [[API Contract]].
+
 ```ts
 new Simulator(circuit)
 sim.step(); sim.back(); sim.reset()

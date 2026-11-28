@@ -259,9 +259,9 @@ export class Simulator {
             if (def.clock)
                 // store next state for component as fxn of its clock method
                 next.set(id, def.clock(this.readInputs(id), this.state.get(id)))
-            for (const [id, s] of next)
-                this.state.set(id, s)
         }
+        for (const [id, s] of next)
+            this.state.set(id, s)
         this.settle()   
         this.cycle++
     }
