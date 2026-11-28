@@ -251,14 +251,18 @@ export class Simulator {
      * 
      */
     step() {
+        // create temp map for iterative value calculation
         const next = new Map<string, any>()
+        // for each [id and ComponentDef] of each component
         for (const [id, def] of this.defs) {
+            // if ComponentDef has clock specified, evaluate next state
             if (def.clock)
+                // store next state for component as fxn of its clock method
                 next.set(id, def.clock(this.readInputs(id), this.state.get(id)))
             for (const [id, s] of next)
                 this.state.set(id, s)
-            this.settle()
         }
+        this.settle()   
         this.cycle++
     }
 
