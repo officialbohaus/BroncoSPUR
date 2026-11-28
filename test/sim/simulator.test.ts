@@ -113,3 +113,87 @@ describe('step', () => {
         expect(regs()).toEqual([7, 7, 7])
     })
 })
+
+describe('back', () => {
+    test('canBack is false on a freshly built simulator', () => {
+        const sim = new Simulator(pcCounter())
+        expect(sim.canBack).toBe(false)
+    })
+
+    test('canBack is true after a step', () => {
+        const sim = new Simulator(pcCounter())
+        sim.step()
+        expect(sim.canBack).toBe(true)
+    })
+
+    test('one step then back returns to the initial cycle', () => {
+        const sim = new Simulator(pcCounter())
+        sim.step()
+        sim.back()
+        expect(sim.cycle).toBe(0)
+        expect(sim.get('pc.q')).toBe(0)
+        // combinational outputs come back too, not just register state
+        expect(sim.get('add.sum')).toBe(4)
+        expect(sim.canBack).toBe(false)
+    })
+
+    test('back walks through every earlier cycle in order', () => {
+        const sim = new Simulator(pcCounter())
+        for (let i = 0; i < 10; i++) sim.step()
+        for (let i = 9; i >= 0; i--) {
+            sim.back()
+            expect(sim.cycle).toBe(i)
+            expect(sim.get('pc.q')).toBe(i * 4)
+            expect(sim.get('add.sum')).toBe((i + 1) * 4)
+        }
+        expect(sim.canBack).toBe(false)
+    })
+
+    test('back throws at cycle 0 and leaves the simulator unchanged', () => {
+        const sim = new Simulator(pcCounter())
+        expect(() => sim.back()).toThrow()
+        expect(sim.cycle).toBe(0)
+        expect(sim.get('pc.q')).toBe(0)
+        // still usable afterwards
+        sim.step()
+        expect(sim.get('pc.q')).toBe(4)
+    })
+
+    test('stepping after back recomputes the same future', () => {
+        const sim = new Simulator(shiftChain())
+        const regs = () => [sim.get('r1.q'), sim.get('r2.q'), sim.get('r3.q')]
+        sim.step(); sim.step(); sim.step()
+        sim.back(); sim.back()
+        expect(sim.cycle).toBe(1)
+        expect(regs()).toEqual([7, 0, 0])
+        sim.step()
+        expect(sim.cycle).toBe(2)
+        expect(regs()).toEqual([7, 7, 0])
+    })
+
+    test('history stays consistent after stepping back and forth', () => {
+        // back to 1, forward to 3, then all the way back: every cycle must match
+        const sim = new Simulator(pcCounter())
+        sim.step(); sim.step(); sim.step()
+        sim.back(); sim.back()
+        sim.step(); sim.step()
+        for (let i = 2; i >= 0; i--) {
+            sim.back()
+            expect(sim.cycle).toBe(i)
+            expect(sim.get('pc.q')).toBe(i * 4)
+        }
+        expect(sim.canBack).toBe(false)
+    })
+
+    test('back restores the state of every register together', () => {
+        const sim = new Simulator(registerSwap())
+        sim.step()                       // a=2, b=1
+        sim.back()                       // a=1, b=2
+        expect([sim.get('a.q'), sim.get('b.q')]).toEqual([1, 2])
+        sim.step()                       // must swap again from the restored state
+        expect([sim.get('a.q'), sim.get('b.q')]).toEqual([2, 1])
+    })
+
+    // Simulation Semantics: history is capped at about 1000 cycles.
+    test.todo('history is capped, so canBack turns false after ~1000 backs')
+})

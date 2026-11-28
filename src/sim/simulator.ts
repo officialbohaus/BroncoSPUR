@@ -41,6 +41,16 @@ export class Simulator {
      */
     private order: string[]
 
+    /**
+     * History of the execution within this simulator. The top of the stack is the second most recently
+     * executed `settle()`
+     */
+    private history: SimState[] = []
+
+    // private currState: SimState
+
+    
+
     cycle: number
 
     /**
@@ -70,7 +80,7 @@ export class Simulator {
         this.order = this.topoSort()
         this.settle()
         this.cycle = 0
-
+        // this.initSimState = this.getSimState()
     }
 
     /**
@@ -239,6 +249,7 @@ export class Simulator {
      * in the local `values` record.
      */
     private settle() {
+        
         for (const id of this.order) {
             const def = this.defs.get(id)!
             const out = def.evaluate(this.readInputs(id), this.state.get(id))
@@ -251,6 +262,8 @@ export class Simulator {
      * 
      */
     step() {
+        // store old sim state before changing
+        this.history.push(this.getSimState())
         // create temp map for iterative value calculation
         const next = new Map<string, any>()
         // for each [id and ComponentDef] of each component
@@ -262,7 +275,7 @@ export class Simulator {
         }
         for (const [id, s] of next)
             this.state.set(id, s)
-        this.settle()   
+        this.settle()
         this.cycle++
     }
 
@@ -275,7 +288,40 @@ export class Simulator {
         return this.values.get(port) ?? 0
     }
 
-    
+    get canBack(): boolean {
+        return this.history.length > 0
+    }
+
+    back() {
+        if (!this.canBack) throw new Error('Cannot call "back()" with a empty history!')
+        const h = this.history.pop()
+        if (h === undefined) throw new Error('Called "back()" while simulator had no valid history!')
+        const {state, values} = h
+        this.state = state
+        this.values = values
+        this.cycle -= 1
+    }
+
+    reset() {
+        if (!this.canBack) throw new Error('Cannot call "reset()" on a Simulator that hasn\'t started!')
+        const h = this.history[0]
+        if (h === undefined) throw new Error('Unknown initial state, cannot reset!')
+        const { state, values } = h
+        this.state = state
+        this.values = values
+        this.cycle = 0
+        this.history = []
+    }
+
+    private getSimState(): SimState {
+        return {
+            // using structuredClone instead of a simple shallow
+            // copy in case state stores non-primitive
+            state: structuredClone(this.state),
+            values: new Map(this.values)
+        }
+    }
+
 }
 
 function parseRef(ref: string): [string, string] {
@@ -287,5 +333,10 @@ function parseRef(ref: string): [string, string] {
 
 function refStr(id: string, port: Port) {
     return `${id}.${port.name}`
+}
+
+type SimState = {
+    state: Map<string, any>;
+    values: Map<string, number>;
 }
 
