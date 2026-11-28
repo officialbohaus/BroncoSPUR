@@ -36,19 +36,21 @@ export const mux2 = ({ width = 32 } = {}): ComponentDef => ({
 
 // ALU operation encoding. Placeholder: being replaced by the P&H 4-bit
 // ALU-control codes (see docs/BroncoSPUR/Decisions/Abstraction Level.md).
-export type funcType = "add" | "sub" | "mod"
-export type funcBits = 0b000 | 0b001 | 0b010
+export type funcType = "add" | "sub" | "and" | "or"
+export type funcBits = 0b000 | 0b001 | 0b010 | 0b011
 
 export const FUNC: Record<funcType, (a: number, b: number) => number> = {
     add: (a, b) => a + b,
     sub: (a, b) => a - b,
-    mod: (a, b) => a % b,
+    and: (a, b) => a & b,
+     or: (a, b) => a | b,
 }
 
 export const BITS_FUNC: Record<funcBits, funcType> = {
     0b000: 'add',
     0b001: 'sub',
-    0b010: 'mod',
+    0b010: 'and',
+    0b011: 'or',
 }
 
 export const FUNC_BITS: Record<funcType, funcBits> = {
@@ -59,7 +61,7 @@ export const FUNC_BITS: Record<funcType, funcBits> = {
 
 export const alu = ({ width = 32} = {}): ComponentDef => ({
     inputs: [{ name: 'a', width}, {name: 'b', width}, {name: 'func', width: 3}],
-    outputs: [{ name: 'out', width}],
+    outputs: [{name: 'out', width}, {name: 'zero', width}],
     combInputs: [ 'a', 'b', 'func' ],
     evaluate: ({a, b, func}) => ({ out: aluLogic(a, b, func) })
 })
