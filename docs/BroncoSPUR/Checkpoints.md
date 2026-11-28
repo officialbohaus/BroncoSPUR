@@ -4,7 +4,7 @@ See [[Scope]] for what each horizon contains.
 
 ## Horizon 1: Dec 2 presentation
 
-| Day | Brad (sim) | Piper (UI) |
+| Day | Sim | UI (Brad, taken over from Piper on 11/28) |
 |---|---|---|
 | **Fri 11/27** | Fix the `step()` bug and add a two-register swap test. Fix the `#sim/*` alias typo in `package.json`. Move the ALU to P&H codes and add a `zero` output. Freeze the UI-facing API (below). Hand Piper the stub preset. | React Flow setup. Render `Circuit` + `layout` as boxes with port handles and edges. |
 | **Sat 11/28** | RegFile, InstrMem, DataMem, SignExtend, ShiftLeft2, Slice, Control, AluControl, each with unit tests | Carry over Fri's canvas work. Visual registry with the two node tiers. Theme tokens from the mockup, in `rem`. Connect Step and Reset to the sim. Hover values with click-to-pin. Control-wire styling and labels (amber, dimmed at 0). |
@@ -40,9 +40,9 @@ disassemble(word): string       // separate pure function
 
 The UI works out the current instruction as `disassemble(inspect("imem")[pc])`.
 
-### Stub preset (handed to Piper on Fri 11/27)
+### Stub preset (delivered Sat 11/28)
 
-The existing PC + adder + ALU test circuit, as `Circuit` + `layout` JSON. Piper builds against it until the full preset replaces it on Monday.
+`src/presets/stub.ts`: a PC, a +4 adder, a +8 ALU and a mux, as a `CircuitFile`. The UI builds against it until the full preset replaces it on Monday. Details are in [[API Contract]].
 
 ## Horizon 2: Refinement after Dec 2
 
