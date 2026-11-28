@@ -80,6 +80,4 @@ For Dec 2, (1) and (2) apply to everything shipped, and (3) is cut down to a sin
 - **Brad:** sim core, components, `circuitBuilder`, the preset, assembler/disassembler.
 - **Piper:** editor and canvas, the visual registry, panels and visualization.
 
-**Update 2026-11-28:** Brad has taken over Piper's UI work for now, so Brad currently owns both sides.
-
-The contract between the two is the `Circuit` JSON (plus `layout`), spelled out in [[API Contract]]. While one person owns both sides, changes are just recorded there with a date. If the work is split again, changing it requires both to agree. Everything else about how the editor feels is the UI owner's call, starting from React Flow defaults.
+The contract between the two is the `Circuit` JSON (plus `layout`), spelled out in [[API Contract]]. Changing it requires both to agree. Everything else about how the editor feels is Piper's call, starting from React Flow defaults.

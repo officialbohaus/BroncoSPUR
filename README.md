@@ -1,75 +1,65 @@
-# React + TypeScript + Vite
+# BroncoSPUR
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser-based datapath simulator for computer architecture courses. You step a MIPS single-cycle datapath one clock edge at a time and watch the values on every wire, the control signals, the registers and memory change, in the style of Patterson & Hennessy's diagrams.
 
-Currently, two official plugins are available:
+It's a frontend-only app built with React, TypeScript and Vite. There's no backend.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Status
 
-## React Compiler
+**Target: a live demo on Wed Dec 2, 2026.** The demo is a fixed MIPS single-cycle preset that you can step forward and back through, but not edit. The instruction subset is `add sub and or slt lw sw beq addi`. An editor for building your own datapaths, an assembler and the other planned features come after Dec 2. See [Scope](docs/BroncoSPUR/Scope.md) and [Checkpoints](docs/BroncoSPUR/Checkpoints.md).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting started
 
-## Expanding the ESLint configuration
+Requires a current Node.js LTS release (Vite 8 doesn't support older ones).
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm install
+npm run dev        # start the app at http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the dev server with hot reload |
+| `npm test` | Runs the Vitest suite in watch mode (`npx vitest run` runs it once) |
+| `npm run build` | Type-checks and builds to `dist/` |
+| `npm run lint` | Runs ESLint |
+| `npm run preview` | Serves the production build |
+| `npm run docs:site` | Builds the project docs into one browsable page in `docs-site/` |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## How it fits together
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+The **simulator** and the **UI** are separate, and they meet at a small, written contract.
+
+- **Circuits are plain JSON.** A circuit is `{ version, components, wires, layout }`: components by id and type, wires from an output port to an input port (`"pc.q" → "add.a"`), and node positions for the canvas. The simulator ignores `layout`.
+- **The simulator** (`src/sim/`) builds a circuit from that JSON and settles it in dependency order. `step()` advances one clock edge, with every register committing at once. It keeps a history so `back()` can undo a step. The UI reads values with `get("alu.out")` and component state with `inspect("pc")`.
+- **Components** are small factories (`src/sim/components/`) that declare their ports and an `evaluate` function, plus `clock` if they hold state. The `library` maps each type name to its factory.
+- **The UI** renders the circuit with React Flow and drives the simulator through the API in [API Contract](docs/BroncoSPUR/API%20Contract.md).
 
 ```
+src/
+  sim/            simulator, components, bit helpers, types
+  presets/        circuits with layout (currently a stub; the MIPS preset is next)
+test/             Vitest tests, mirroring src/
+docs/BroncoSPUR/  scope, schedule, API contract, decision notes (an Obsidian vault)
+scripts/          docs site generator
+```
+
+## Documentation
+
+The project docs live in [`docs/BroncoSPUR`](docs/BroncoSPUR). Good places to start:
+
+- [Scope](docs/BroncoSPUR/Scope.md): what's in the Dec 2 demo and what comes later
+- [API Contract](docs/BroncoSPUR/API%20Contract.md): the interface between the simulator and the UI
+- [Decisions](docs/BroncoSPUR/Decisions/Overview.md): the settled design decisions, with the reasoning behind each
+- [Components](docs/BroncoSPUR/Concepts/Components.md): how a component is defined and simulated
+
+`npm run docs:site` turns the whole folder into one page with working links between notes.
+
+## Team
+
+- **Brad Borgholthaus:** simulator core, components, presets, assembler and disassembler
+- **Piper:** UI, including the canvas, panels and visualization
+
+## License
+
+[MIT](LICENSE)

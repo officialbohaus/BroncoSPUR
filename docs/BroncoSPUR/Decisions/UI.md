@@ -83,7 +83,7 @@ Control signals will later come from sources other than `Control`/`AluControl`, 
 
 1. **Classification.** "The source type is `Control`/`AluControl`" stops working. There are two options:
    - A per-port `kind: "control"` flag in the visual registry. The contract stays the same.
-   - Port or wire metadata in the `Circuit` JSON. This changes the contract (see [[API Contract]]).
+   - Port or wire metadata in the `Circuit` JSON. This changes the contract (see [[API Contract]]), so Brad and Piper both have to agree.
 2. **Dimming rule.** "Dim at 0" assumes 0 is the resting value. Arbitrary signals may need their own inactive value, or a split between enables (where 0 means off) and selects (where 0 is a real choice).
 3. **Don't-cares.** `X` simulates as 0 (see [[Control Signals]]), so the canvas can't show `X` or dim it differently from a real 0. That needs the sim to expose don't-care-ness, which changes the API.
 4. **Label text.** Labels now use the Control output's port name. Other sources may need a name taken from the destination port, or a custom name.

@@ -1,8 +1,8 @@
 # API Contract
 
-The interface between the sim and the UI. **As of 2026-11-28, Brad owns both sides**, having taken over the UI from Piper for now. The contract still applies: the UI uses only what's listed here, so the seam stays clean if the work is split again. **Frozen until Dec 2:** any change is recorded here with a date, and needs both people's agreement if the work is split again. This page expands the short list in [[Checkpoints]]. The rules behind it are in [[Decisions/Datamodel]], [[Decisions/Simulation Semantics]] and [[Decisions/UI]].
+The interface between the sim (Brad) and the UI (Piper). **Frozen until Dec 2:** any change needs both of you to agree, and is recorded here with a date. This page expands the short list in [[Checkpoints]]. The rules behind it are in [[Decisions/Datamodel]], [[Decisions/Simulation Semantics]] and [[Decisions/UI]].
 
-The **Status** columns describe the code as of 2026-11-28. ✅ means it exists and is tested, 🔨 means it's planned for the day shown, and ❓ means it's a proposal that hasn't been decided yet (see [Open items](#open-items)).
+The **Status** columns describe the code as of 2026-11-28. ✅ means it exists and is tested, 🔨 means it's planned for the day shown, and ❓ means it's a proposal that hasn't been agreed yet (see [Open items](#open-items)).
 
 ## Rules that apply everywhere
 
@@ -147,7 +147,6 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-11-28: `back()` throws instead of returning `false`, and `canBack` is a getter.
 - 2026-11-28: History implemented. The constructor takes an optional history buffer length (default 1000), exposed as `HISTORY_SIZE`. `canBack` goes false once the buffer is used up. `reset()` does nothing at cycle 0 and works past the cap.
 - 2026-11-28: `Layout` reshaped to `{ nodes, wires? }` so wire bend points can be added later without breaking the UI. `ComponentPos.rotation` is optional. Layout rules added. `stub` delivered.
-- 2026-11-28: Brad takes over the UI from Piper for now. The open items are Brad's to decide.
 - 2026-11-28: Open items decided:
   1. Programs load with `sim.load(words, base = 0)`, not through `InstrMem` params. A component opts in with an optional `load` hook on its `ComponentDef`.
   2. `describe` and `libraryTypes` are added and read the library directly.
