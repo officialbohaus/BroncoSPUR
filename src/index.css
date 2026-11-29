@@ -1,27 +1,455 @@
+/* Theme tokens copied by hand from the Figma mockup (docs/BroncoSPUR/mockups).
+   Interface text and spacing are in rem so the A−/A+ control can scale them by
+   changing the root font size; the canvas scales with its own zoom, in px.
+   Colour roles (Decisions/UI): lime = changed / primary action, amber = control,
+   neutral gray = data wires. */
+
 :root {
-  --text: #1f1d24;
-  --bg: #ffffff;
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --bg: #0d0f12;
+  --bg-header: #111318;
+  --bg-panel: #121419;
+  --bg-canvas: #0b0d10;
+  --bg-raised: #17191e;
+  --bg-input: #0c0e12;
+  --card-from: #181b21;
+  --card-to: #14171b;
+  --card-icon: #20242b;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.2);
+
+  --text: #d9dde3;
+  --text-strong: #e8eaee;
+  --text-muted: #747b86;
+  --text-faint: #565d68;
+
+  --lime: #b6f09c;
+  --lime-hover: #c9f8b5;
+  --on-lime: #10150e;
+  --amber: #f2b84b;
+  --amber-dim: rgba(242, 184, 75, 0.38);
+
+  --wire: #4b535f;
+  --wire-hot: #c4cad2;
+  --control: var(--amber);
+  --control-dim: var(--amber-dim);
+  --grid-dot: rgba(255, 255, 255, 0.09);
+
+  --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'DM Mono', ui-monospace, Consolas, monospace;
+
+  --panel-width: 18rem;
+  --header-height: 3.5rem;
+  --radius: 0.375rem;
 
   font: 16px/1.45 var(--sans);
-  color-scheme: light dark;
+  color-scheme: dark;
   color: var(--text);
   background: var(--bg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #ecebef;
-    --bg: #16151a;
-  }
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
+  overflow: hidden;
   background: var(--bg);
 }
 
-main {
-  padding: 16px;
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
+
+button:disabled { cursor: default; }
+
+/* ---------- Layout ---------- */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--panel-width) 1fr;
+  grid-template-rows: var(--header-height) 1fr;
+  height: 100vh;
+  min-width: 1280px;
+}
+
+.header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-header);
+}
+
+.brand { display: flex; align-items: center; gap: 0.75rem; width: calc(var(--panel-width) - 2.25rem); }
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius);
+  background: var(--lime);
+  color: var(--on-lime);
+}
+
+.brand-name { display: block; font-size: 0.875rem; font-weight: 600; line-height: 1; color: #fff; }
+
+.brand-sub {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.header-divider { width: 1px; height: 1.25rem; background: var(--border); }
+
+.header-circuit { font-size: 0.8125rem; font-weight: 500; color: #c1c6ce; }
+
+/* ---------- Left panel ---------- */
+
+.panel {
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--bg-panel);
+  padding: 0.5rem 0;
+}
+
+.section + .section { border-top: 1px solid var(--border); }
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 0;
+  background: none;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.section-head:hover { color: var(--text); }
+
+.section-chevron { display: grid; transition: transform 150ms; }
+.section-chevron.closed { transform: rotate(-90deg); }
+
+.section-body { padding: 0 1rem 1rem; }
+
+.panel-empty, .muted { color: var(--text-muted); font-size: 0.8125rem; }
+.panel-empty { margin: 0; }
+
+.inspector-head { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem; }
+.inspector-title { font-size: 0.9375rem; font-weight: 600; color: var(--text-strong); }
+.inspector-id { font-family: var(--mono); font-size: 0.8125rem; color: var(--text-muted); }
+
+.value-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.value-table + .value-table { margin-top: 0.5rem; }
+
+.value-table th {
+  padding: 0.1875rem 0;
+  font-family: var(--mono);
+  font-weight: 400;
+  text-align: left;
+  color: var(--text);
+}
+
+.value-table td { padding: 0.1875rem 0; font-family: var(--mono); text-align: right; }
+
+.table-group td {
+  padding-top: 0.625rem;
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--text-faint);
+}
+
+.port-width { margin-left: 0.375rem; font-size: 0.6875rem; color: var(--text-faint); }
+
+.value-button {
+  padding: 0.0625rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: none;
+  font-family: var(--mono);
+}
+
+.value-button:not(:disabled):hover { border-color: var(--border-strong); }
+
+/* ---------- Canvas and overlays ---------- */
+
+.canvas { position: relative; overflow: hidden; background: var(--bg-canvas); }
+
+.react-flow {
+  --xy-background-color: var(--bg-canvas);
+  --xy-controls-button-background-color: var(--bg-raised);
+  --xy-controls-button-background-color-hover: #22262d;
+  --xy-controls-button-color: #9ba2ac;
+  --xy-controls-button-border-color: var(--border);
+}
+
+.chip, .toolbar {
+  position: absolute;
+  z-index: 10;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(23, 25, 30, 0.95);
+  box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.35);
+}
+
+.toolbar { top: 1rem; right: 1.25rem; display: flex; gap: 0.25rem; padding: 0.375rem; }
+
+/* React Flow positions this panel; it gets the toolbar's look. */
+.react-flow__panel.layout-panel {
+  margin: 1rem;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(23, 25, 30, 0.95);
+  box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.35);
+}
+
+.react-flow__node { cursor: grab; }
+.react-flow__node.dragging { cursor: grabbing; }
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.3125rem;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #9ba2ac;
+  transition: background 150ms, color 150ms;
+}
+
+.tool:not(:disabled):hover { background: rgba(255, 255, 255, 0.06); color: #e0e3e7; }
+.tool:disabled { opacity: 0.35; }
+
+.tool-primary { background: var(--lime); color: var(--on-lime); font-weight: 600; }
+.tool-primary:not(:disabled):hover { background: var(--lime-hover); color: var(--on-lime); }
+
+.cycle-chip {
+  bottom: 1rem;
+  left: 1rem;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.cycle-chip strong { font-family: var(--mono); color: #d5d9df; }
+
+/* ---------- Nodes (canvas px, scaled by zoom) ---------- */
+
+.node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: linear-gradient(145deg, var(--card-from), var(--card-to));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), inset 0 1px rgba(255, 255, 255, 0.025);
+  transition: border-color 140ms, box-shadow 140ms;
+}
+
+.node:hover { border-color: rgba(255, 255, 255, 0.21); }
+
+.node-selected, .node-selected:hover {
+  border-color: rgba(182, 240, 156, 0.68);
+  box-shadow: 0 0 0 1px rgba(182, 240, 156, 0.12), 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.node-card { border-radius: 7px; }
+.node-pill { justify-content: center; border-radius: 10px; }
+
+.node-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card-icon);
+  color: #aeb5bf;
+}
+
+.node-text { min-width: 0; display: flex; flex-direction: column; }
+.node-pill .node-text { align-items: center; }
+
+.node-title { font-size: 12px; font-weight: 600; color: var(--text-strong); white-space: nowrap; }
+.node-pill .node-title { font-size: 11px; }
+.node-summary { font-family: var(--mono); font-weight: 400; color: var(--lime); }
+.node-id { margin-top: 2px; font-family: var(--mono); font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+
+.react-flow__handle {
+  width: 7px;
+  height: 7px;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #69727d;
+  background: var(--card-to);
+  cursor: default;
+  z-index: 1;
+}
+
+.node-selected .react-flow__handle { border-color: var(--lime); background: var(--lime); }
+
+/* Port chips: each port drawn as a tab sticking 8px out of its node's edge (OUT in
+   ComponentNode.tsx), with the handle at its tip. Output chips read `name | value`;
+   the name collapses the value, the value cycles format.
+   The chip itself has no padding: each part pads itself, so the value window (or the
+   collapsed hatch) can run all the way to the chip's edge. */
+.port-chip {
+  position: absolute;
+  display: flex;
+  align-items: stretch;
+  min-height: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+  background: #22272e;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.port-chip-left { left: -8px; transform: translateY(-50%); }
+.port-chip-right { right: -8px; transform: translateY(-50%); }
+.port-chip-top { top: -8px; transform: translateX(-50%); }
+.port-chip-bottom { bottom: -8px; transform: translateX(-50%); }
+
+.node-selected .port-chip { border-color: rgba(182, 240, 156, 0.4); }
+
+.port-name, .port-value, .port-value-peek {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 5px;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+.port-name { color: var(--text-muted); }
+button.port-name:hover { color: var(--text-strong); }
+
+.port-value, .port-value-peek { border-left: 1px solid rgba(255, 255, 255, 0.16); }
+.port-value { color: var(--text-strong); }
+/* Lime means "changed on the last clock edge", so hover is an underline instead. */
+.port-value:not(:disabled):hover { text-decoration: underline dotted; text-underline-offset: 2px; }
+.port-value:disabled { cursor: default; }
+
+/* A collapsed value leaves a sliver of its window showing, so it's clear a value is
+   folded away there; clicking it expands the value again. */
+.port-value-peek {
+  width: 14px;
+  padding: 0;
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 3px);
+}
+
+/* Changed on the last clock edge (Decisions/UI, "Color"). */
+.port-value.changed, .wire-label-value.changed, .value-button.changed { color: var(--lime); }
+.port-value-peek.changed { background: repeating-linear-gradient(-45deg, rgba(182, 240, 156, 0.55) 0 1px, transparent 1px 3px); }
+
+.port-value-peek:hover { background: repeating-linear-gradient(-45deg, rgba(182, 240, 156, 0.5) 0 1px, transparent 1px 3px); }
+
+/* The handle dot sits on the chip's outer edge and covers part of it, so the part
+   next to it gets 4px more padding to keep its text visually centred (CHIP_PAD in
+   ComponentNode). The hatch has no text, so it just runs under the dot. */
+.port-chip-left > :first-child:not(.port-value-peek) { padding-left: 9px; }
+.port-chip-right > :last-child:not(.port-value-peek) { padding-right: 9px; }
+.port-chip-top > * { padding-top: 2px; }
+.port-chip-bottom > * { padding-bottom: 2px; }
+
+/* Values split onto right-aligned lines (formatStacked): long hex and binary get
+   smaller text so chips stay close to one size across formats. Sizes match FONT in measure.ts.
+   */
+.value-text {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+  padding: 1px 0;
+}
+
+.value-normal { font-size: 10px; }
+.value-hex { font-size: 8.5px; }
+.value-bin { font-size: 7.5px; letter-spacing: 0.02em; }
+
+/* Fan-out junction dots (routing/useWireRoutes). */
+.junction {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wire-hot);
+  pointer-events: none;
+}
+
+.junction-control { background: var(--control); }
+.junction-lit { width: 9px; height: 9px; }
+
+/* ---------- Wire labels ---------- */
+
+.wire-label {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: #1b1e24;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-strong);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.wire-label-pinned { border-color: rgba(182, 240, 156, 0.55); pointer-events: all; }
+
+.wire-label-control {
+  border-color: transparent;
+  background: rgba(11, 13, 16, 0.85);
+  color: var(--amber);
+}
+
+.wire-label-dim { color: var(--amber-dim); }
+.wire-label-name { font-family: var(--sans); }
+
+.format-toggle {
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: none;
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.format-toggle:hover { color: var(--lime); border-color: rgba(182, 240, 156, 0.55); }

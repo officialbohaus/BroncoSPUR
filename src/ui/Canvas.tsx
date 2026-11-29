@@ -1,0 +1,108 @@
+import { Background, BackgroundVariant, Controls, Panel, ReactFlow, useNodesState, useReactFlow, ViewportPortal } from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
+import { useMemo, useState } from 'react'
+import { ComponentNode } from './ComponentNode.tsx'
+import { layoutSource } from './layoutSource.ts'
+import { useSim } from './SimContext.ts'
+import { toFlow, type ComponentNode as ComponentNodeType } from './toFlow.ts'
+import { WireEdge } from './WireEdge.tsx'
+import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWireRoutes.ts'
+
+const nodeTypes = { component: ComponentNode }
+const edgeTypes = { wire: WireEdge }
+const GRID = 16   // matches the background dots
+
+/**
+ * The datapath canvas. Wires are routed around nodes by libavoid (see routing/). Nodes can be dragged to rearrange the layout (snapped to the
+ * grid), but nothing can be connected or deleted. Clicking a node selects it (for the
+ * Inspector); clicking a wire pins its value; clicking empty canvas clears both.
+ */
+export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
+    const { circuit, setPinned, setHovered } = useSim()
+    const flow = useMemo(() => toFlow(circuit), [circuit])
+    const [nodes, setNodes, onNodesChange] = useNodesState(flow.nodes)
+    const edges = useMemo(() => flow.edges.map(e => ({ ...e, selectable: false })), [flow])
+    const routing = useWireRoutes(flow.edges)
+
+    return (
+        <RoutesContext value={routing}>
+        <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            colorMode="dark"
+            fitView
+            fitViewOptions={{ padding: 0.15 }}
+            minZoom={0.2}
+            snapToGrid
+            snapGrid={[GRID, GRID]}
+            nodeDragThreshold={4}
+            nodesConnectable={false}
+            edgesFocusable={false}
+            deleteKeyCode={null}
+            selectionKeyCode={null}
+            multiSelectionKeyCode={null}
+            onSelectionChange={({ nodes }) => onSelect(nodes[0]?.id ?? null)}
+            onEdgeClick={(_, edge) => setPinned(edge.id)}
+            onEdgeMouseEnter={(_, edge) => setHovered(edge.id)}
+            onEdgeMouseLeave={() => setHovered(null)}
+            onPaneClick={() => setPinned(null)}
+            proOptions={{ hideAttribution: true }}
+        >
+            <Background variant={BackgroundVariant.Dots} gap={GRID} size={1} color="var(--grid-dot)" />
+            <Controls showInteractive={false} position="bottom-right" />
+            <LayoutPanel onReset={() => setNodes(flow.nodes)} />
+            <JunctionDots dots={routing.dots} />
+        </ReactFlow>
+        </RoutesContext>
+    )
+}
+
+/** Dots where fan-out wires from one output split apart, as on a schematic. */
+function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
+    const { hoveredPort } = useSim()
+    return (
+        <ViewportPortal>
+            {dots.map(d => (
+                <span key={`${d.x},${d.y}`}
+                    className={`junction${d.control ? ' junction-control' : ''}${hoveredPort === d.source ? ' junction-lit' : ''}`}
+                    style={{ transform: `translate(${d.x}px, ${d.y}px) translate(-50%, -50%)` }} />
+            ))}
+        </ViewportPortal>
+    )
+}
+
+/**
+ * Copy layout: puts the current arrangement on the clipboard as a preset's `layout`
+ * block, ready to paste into src/presets/. Reset layout: back to the preset's positions.
+ * Dragged positions aren't saved anywhere else; a reload restores the preset's.
+ */
+function LayoutPanel({ onReset }: { onReset(): void }) {
+    const { circuit } = useSim()
+    const { getNodes } = useReactFlow<ComponentNodeType>()
+    const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
+
+    const copy = async () => {
+        const positions = Object.fromEntries(getNodes().map(n => [n.id, n.position]))
+        try {
+            await navigator.clipboard.writeText(layoutSource(circuit, positions))
+            setStatus('copied')
+        } catch {
+            setStatus('failed')
+        }
+        setTimeout(() => setStatus('idle'), 1600)
+    }
+
+    return (
+        <Panel position="top-left" className="layout-panel">
+            <button className="tool" onClick={copy} title="Copy the current node positions as a preset layout block">
+                {status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : 'Copy layout'}
+            </button>
+            <button className="tool" onClick={onReset} title="Move every node back to the preset's position">
+                Reset layout
+            </button>
+        </Panel>
+    )
+}

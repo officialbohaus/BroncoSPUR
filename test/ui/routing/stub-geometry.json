@@ -1,0 +1,249 @@
+{
+ "nodes": [
+  {
+   "id": "pc",
+   "x": 0,
+   "y": 240,
+   "width": 204,
+   "height": 72,
+   "ports": [
+    {
+     "name": "q",
+     "side": "right",
+     "x": 211.296875,
+     "y": 276
+    },
+    {
+     "name": "d",
+     "side": "left",
+     "x": -7,
+     "y": 276
+    }
+   ]
+  },
+  {
+   "id": "four",
+   "x": 240,
+   "y": 0,
+   "width": 89,
+   "height": 40,
+   "ports": [
+    {
+     "name": "out",
+     "side": "right",
+     "x": 327.6877573661645,
+     "y": 20.0000419976238
+    }
+   ]
+  },
+  {
+   "id": "eight",
+   "x": 0,
+   "y": 440,
+   "width": 89,
+   "height": 40,
+   "ports": [
+    {
+     "name": "out",
+     "side": "right",
+     "x": 87.68770747353024,
+     "y": 460.0000669439409
+    }
+   ]
+  },
+  {
+   "id": "aluOp",
+   "x": 240,
+   "y": 560,
+   "width": 89,
+   "height": 40,
+   "ports": [
+    {
+     "name": "out",
+     "side": "right",
+     "x": 327.6877573661645,
+     "y": 580.000066943941
+    }
+   ]
+  },
+  {
+   "id": "sel",
+   "x": 480,
+   "y": 120,
+   "width": 89,
+   "height": 40,
+   "ports": [
+    {
+     "name": "out",
+     "side": "right",
+     "x": 567.6877573661645,
+     "y": 140.0000669439409
+    }
+   ]
+  },
+  {
+   "id": "pcAdd",
+   "x": 240,
+   "y": 160,
+   "width": 165,
+   "height": 66,
+   "ports": [
+    {
+     "name": "sum",
+     "side": "right",
+     "x": 411.5004977129536,
+     "y": 193.0000917226188
+    },
+    {
+     "name": "a",
+     "side": "left",
+     "x": 232.99996942579372,
+     "y": 182.32818198936255
+    },
+    {
+     "name": "b",
+     "side": "left",
+     "x": 232.99996942579372,
+     "y": 203.6563601150395
+    }
+   ]
+  },
+  {
+   "id": "alu",
+   "x": 240,
+   "y": 400,
+   "width": 223,
+   "height": 86,
+   "ports": [
+    {
+     "name": "out",
+     "side": "right",
+     "x": 469.859375,
+     "y": 429.03125
+    },
+    {
+     "name": "zero",
+     "side": "right",
+     "x": 469.859375,
+     "y": 457.0625
+    },
+    {
+     "name": "a",
+     "side": "left",
+     "x": 233,
+     "y": 429.03125
+    },
+    {
+     "name": "b",
+     "side": "left",
+     "x": 233,
+     "y": 457.0625
+    },
+    {
+     "name": "op",
+     "side": "bottom",
+     "x": 351.421875,
+     "y": 493.09375
+    }
+   ]
+  },
+  {
+   "id": "mux",
+   "x": 480,
+   "y": 280,
+   "width": 168,
+   "height": 66,
+   "ports": [
+    {
+     "name": "out",
+     "side": "right",
+     "x": 654.640625,
+     "y": 313
+    },
+    {
+     "name": "a",
+     "side": "left",
+     "x": 473,
+     "y": 302.328125
+    },
+    {
+     "name": "b",
+     "side": "left",
+     "x": 473,
+     "y": 323.65625
+    },
+    {
+     "name": "sel",
+     "side": "top",
+     "x": 563.8125,
+     "y": 273
+    }
+   ]
+  }
+ ],
+ "wires": [
+  {
+   "id": "pcAdd.a",
+   "source": "pc",
+   "sourceHandle": "q",
+   "target": "pcAdd",
+   "targetHandle": "a"
+  },
+  {
+   "id": "pcAdd.b",
+   "source": "four",
+   "sourceHandle": "out",
+   "target": "pcAdd",
+   "targetHandle": "b"
+  },
+  {
+   "id": "alu.a",
+   "source": "pc",
+   "sourceHandle": "q",
+   "target": "alu",
+   "targetHandle": "a"
+  },
+  {
+   "id": "alu.b",
+   "source": "eight",
+   "sourceHandle": "out",
+   "target": "alu",
+   "targetHandle": "b"
+  },
+  {
+   "id": "alu.op",
+   "source": "aluOp",
+   "sourceHandle": "out",
+   "target": "alu",
+   "targetHandle": "op"
+  },
+  {
+   "id": "mux.a",
+   "source": "pcAdd",
+   "sourceHandle": "sum",
+   "target": "mux",
+   "targetHandle": "a"
+  },
+  {
+   "id": "mux.b",
+   "source": "alu",
+   "sourceHandle": "out",
+   "target": "mux",
+   "targetHandle": "b"
+  },
+  {
+   "id": "mux.sel",
+   "source": "sel",
+   "sourceHandle": "out",
+   "target": "mux",
+   "targetHandle": "sel"
+  },
+  {
+   "id": "pc.d",
+   "source": "mux",
+   "sourceHandle": "out",
+   "target": "pc",
+   "targetHandle": "d"
+  }
+ ]
+}

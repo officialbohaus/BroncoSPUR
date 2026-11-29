@@ -1,0 +1,59 @@
+// The visual registry: how each component type is drawn. Keyed by the sim's
+// `type`, kept out of ComponentDef (see docs/BroncoSPUR/Decisions/Datamodel.md).
+// A test checks that every library type has an entry, and that each entry
+// places exactly the ports `describe()` reports.
+
+export type Side = 'left' | 'right' | 'top' | 'bottom'
+
+export type IconName = 'register' | 'memory' | 'alu' | 'cpu' | 'regfile'
+
+export type Visual = {
+    /** Card title, e.g. "Mux". The subtitle is always the component id. */
+    title: string
+    /** Major units are full cards with an icon; everything else is a compact pill. */
+    tier: 'card' | 'pill'
+    icon?: IconName
+    /** Every port, by side, in drawing order (top→bottom or left→right). */
+    ports: Partial<Record<Side, string[]>>
+    /** Extra text after the title, from the component's params (e.g. a constant's value). */
+    summary?: (params: Record<string, any>) => string
+    /** Show each output's value in its port chip (default true). Off where the value is already visible. */
+    showValues?: boolean
+}
+
+const gate2 = (title: string): Visual => ({ title, tier: 'pill', ports: { left: ['a', 'b'], right: ['out'] } })
+
+export const registry: Record<string, Visual> = {
+    Register: { title: 'Register', tier: 'card', icon: 'register', ports: { left: ['d'], right: ['q'] } },
+    InstrMem: { title: 'Instruction memory', tier: 'card', icon: 'memory', ports: { left: ['addr'], right: ['instr'] } },
+    Alu: { title: 'ALU', tier: 'card', icon: 'alu', ports: { left: ['a', 'b'], right: ['out', 'zero'], bottom: ['op'] } },
+
+    Adder: { title: 'Add', tier: 'pill', ports: { left: ['a', 'b'], right: ['sum'] } },
+    Constant: { title: 'Const', tier: 'pill', ports: { right: ['out'] }, summary: p => String(p.value ?? 0), showValues: false },
+    Mux2: { title: 'Mux', tier: 'pill', ports: { left: ['a', 'b'], right: ['out'], top: ['sel'] } },
+
+    And: gate2('AND'),
+    Or: gate2('OR'),
+    Xor: gate2('XOR'),
+    Nand: gate2('NAND'),
+    Nor: gate2('NOR'),
+    Xnor: gate2('XNOR'),
+    Not: { title: 'NOT', tier: 'pill', ports: { left: ['a'], right: ['out'] } },
+}
+
+/** Component types whose outputs are control signals (see "Control wires" in Decisions/UI). */
+const CONTROL_SOURCES = new Set(['Control', 'AluControl'])
+export const isControlSource = (type: string) => CONTROL_SOURCES.has(type)
+
+export function visualFor(type: string): Visual {
+    const v = registry[type]
+    if (!v) throw new Error(`No visual registry entry for component type "${type}"`)
+    return v
+}
+
+/** The side a port is drawn on. */
+export function sideOf(visual: Visual, port: string): Side {
+    for (const [side, names] of Object.entries(visual.ports) as [Side, string[]][])
+        if (names.includes(port)) return side
+    throw new Error(`Port "${port}" isn't placed in the "${visual.title}" registry entry`)
+}

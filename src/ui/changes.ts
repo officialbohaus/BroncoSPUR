@@ -1,0 +1,25 @@
+// Change highlighting (Decisions/UI, "Color"): a port is "changed" when its value
+// differs between the previous cycle and this one. The UI keeps one snapshot of every
+// output per cycle: step() pushes, back() pops, reset() starts over. Comparing the last
+// two snapshots means a given cycle always looks the same, including after Back.
+
+/** Every output port's value at one cycle, keyed "id.port". */
+export type Snapshot = ReadonlyMap<string, number>
+
+/**
+ * Adds the snapshot for a new cycle, keeping at most `cap + 1` entries (the sim can
+ * only step back `cap` cycles, so older ones are never compared again).
+ */
+export const pushSnapshot = (history: Snapshot[], snap: Snapshot, cap: number): Snapshot[] =>
+    [...history.slice(Math.max(0, history.length - cap)), snap]
+
+/** The history after stepping back one cycle. */
+export const popSnapshot = (history: Snapshot[]): Snapshot[] =>
+    history.length > 1 ? history.slice(0, -1) : history
+
+/** Ports whose value differs between the last two snapshots (none at cycle 0). */
+export function changedPorts(history: Snapshot[]): ReadonlySet<string> {
+    if (history.length < 2) return new Set()
+    const now = history[history.length - 1], before = history[history.length - 2]
+    return new Set([...now].filter(([port, v]) => before.get(port) !== v).map(([port]) => port))
+}

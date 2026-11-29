@@ -1,0 +1,25 @@
+import type { ReactNode } from 'react'
+
+// Line icons in the mockup's style (24×24, 1.7px stroke, currentColor).
+const paths = {
+    alu: <><path d="M4 3h5l2.5 4L14 3h6l-4 18h-5L9 16l-2 5H3l4-9Z" /><path d="M8 8h8" /></>,
+    back: <><path d="m9 14-4-4 4-4" /><path d="M5 10h8a5 5 0 0 1 5 5v1" /></>,
+    chevron: <path d="m8 10 4 4 4-4" />,
+    cpu: <><rect x="6" y="6" width="12" height="12" rx="2" /><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" /><rect x="10" y="10" width="4" height="4" /></>,
+    memory: <><path d="M5 4h14v16H5z" /><path d="M8 8h8M8 12h8M8 16h5" /></>,
+    register: <><rect x="4" y="7" width="16" height="10" rx="1" /><path d="M8 7V4m4 3V4m4 3V4M8 17v3m4-3v3m4-3v3" /></>,
+    regfile: <><rect x="4" y="3" width="16" height="18" rx="1" /><path d="M4 8h16M4 13h16M4 18h16" /></>,
+    reset: <><path d="M4 8V3m0 5h5" /><path d="M5.5 16a8 8 0 1 0 .5-9" /></>,
+    step: <><path d="m7 5 9 7-9 7Z" /><path d="M19 5v14" /></>,
+} satisfies Record<string, ReactNode>
+
+export type IconName = keyof typeof paths
+
+export function Icon({ name, size = '1rem' }: { name: IconName; size?: string }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {paths[name]}
+        </svg>
+    )
+}

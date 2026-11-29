@@ -1,0 +1,75 @@
+import { describe } from '#src/sim/library.ts'
+import type { Port } from '#src/sim/types.ts'
+import { formatValue } from './format.ts'
+import { useSim } from './SimContext.ts'
+import { visualFor } from './registry.ts'
+
+const hex32 = (v: number) => formatValue(v, 32, 'hex')
+
+/** The selected node's registry name and id, every port's value, and its state if it has any. */
+export function Inspector({ selected }: { selected: string | null }) {
+    const { sim, circuit, formatOf, cycleFormat, changed } = useSim()
+    const component = selected ? circuit.components.find(c => c.id === selected) : undefined
+    if (!component) return <p className="panel-empty">Select a component on the canvas.</p>
+
+    const { inputs, outputs } = describe(component.type, component.params)
+    const driverOf = (port: string) => circuit.wires.find(w => w.to === `${component.id}.${port}`)?.from
+
+    // Inputs show the value of the output that drives them, in that output's format.
+    const row = (p: Port, source: string | undefined) => {
+        const format = source ? formatOf(source, p.width) : undefined
+        return (
+            <tr key={p.name}>
+                <th>{p.name}<span className="port-width">{p.width}</span></th>
+                <td>
+                    {source && format
+                        ? <button className={`value-button${changed.has(source) ? ' changed' : ''}`} disabled={p.width === 1}
+                            title={p.width > 1 ? `${source} — change format` : source}
+                            onClick={() => cycleFormat(source, p.width)}>
+                            {formatValue(sim.get(source), p.width, format)}
+                          </button>
+                        : <span className="muted">unconnected</span>}
+                </td>
+            </tr>
+        )
+    }
+
+    const state = sim.inspect(component.id)
+
+    return (
+        <div className="inspector">
+            <div className="inspector-head">
+                <span className="inspector-title">{visualFor(component.type).title}</span>
+                <span className="inspector-id">{component.id}</span>
+            </div>
+            <table className="value-table">
+                <tbody>
+                    {inputs.length > 0 && <tr className="table-group"><td colSpan={2}>Inputs</td></tr>}
+                    {inputs.map(p => row(p, driverOf(p.name)))}
+                    {outputs.length > 0 && <tr className="table-group"><td colSpan={2}>Outputs</td></tr>}
+                    {outputs.map(p => row(p, `${component.id}.${p.name}`))}
+                </tbody>
+            </table>
+            {state !== undefined && <State state={state} />}
+        </div>
+    )
+}
+
+function State({ state }: { state: unknown }) {
+    let rows: [string, string][]
+    if (typeof state === 'number') rows = [['value', hex32(state)]]
+    else if (state instanceof Map) rows = [...state].sort(([a], [b]) => a - b).map(([a, w]) => [hex32(a), hex32(w)])
+    else if (Array.isArray(state)) rows = state.map((v, i) => [`$${i}`, hex32(v)])
+    else rows = [['state', JSON.stringify(state)]]
+
+    return (
+        <table className="value-table">
+            <tbody>
+                <tr className="table-group"><td colSpan={2}>State</td></tr>
+                {rows.length === 0
+                    ? <tr><td colSpan={2} className="muted">empty</td></tr>
+                    : rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}
+            </tbody>
+        </table>
+    )
+}

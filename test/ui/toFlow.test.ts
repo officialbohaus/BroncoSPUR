@@ -1,0 +1,38 @@
+import { describe, expect, test } from 'vitest'
+import { stub } from '#src/presets/stub.ts'
+import { toFlow } from '#src/ui/toFlow.ts'
+import { isControlSource } from '#src/ui/registry.ts'
+
+describe('toFlow', () => {
+    test('one node per component, positioned from layout', () => {
+        const { nodes } = toFlow(stub)
+        expect(nodes.map(n => n.id).sort()).toEqual(stub.components.map(c => c.id).sort())
+        const pc = nodes.find(n => n.id === 'pc')!
+        expect(pc.position).toEqual({ x: stub.layout.nodes.pc.x, y: stub.layout.nodes.pc.y })
+        expect(pc.data.visual.title).toBe('Register')
+    })
+
+    test('one edge per wire, keyed by the destination port, with port-name handles', () => {
+        const { edges } = toFlow(stub)
+        expect(edges).toHaveLength(stub.wires.length)
+        const e = edges.find(e => e.id === 'alu.op')!
+        expect(e).toMatchObject({ source: 'aluOp', sourceHandle: 'out', target: 'alu', targetHandle: 'op' })
+        expect(e.data).toMatchObject({ from: 'aluOp.out', width: 4, control: false })
+    })
+
+    test('the stub has no control wires', () => {
+        expect(toFlow(stub).edges.every(e => !e.data!.control)).toBe(true)
+    })
+
+    test('only Control and AluControl outputs count as control sources', () => {
+        expect(isControlSource('Control')).toBe(true)
+        expect(isControlSource('AluControl')).toBe(true)
+        expect(isControlSource('Constant')).toBe(false)
+        expect(isControlSource('Mux2')).toBe(false)
+    })
+
+    test('throws on a component with no layout entry', () => {
+        const nodes = Object.fromEntries(Object.entries(stub.layout.nodes).filter(([id]) => id !== 'pc'))
+        expect(() => toFlow({ ...stub, layout: { nodes } })).toThrow(/pc/)
+    })
+})
