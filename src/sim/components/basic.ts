@@ -1,20 +1,7 @@
-import { trunc } from "#src/sim/bits.ts"
+import { trunc, toSigned } from "#src/sim/bits.ts"
 import type { ComponentDef } from "#src/sim/types.ts"
 
-// { width = 32 } = {} is for when an options object isn't provided.
-// adders are constructed from library by library[type](params).
-// components are stored in JSON, for example:
-//  { id: 'add', type: 'Adder', params: { width: 16 } }
-// however, params is optional. As such, constructing an adder
-// from JSON without a params property would crash-- adder expects
-// an object to be passed. This params prop would be destructured 
-// to pull out the width-- if no params object is provided, we can't
-// destructure it even with a default value. That is, we'd have to call:
-//  adder({})
-// passing in an empty object, just to be able to use the default value.
-// So to make it simpler, we by default provide an empty default object! allowing:
-//  adder()
-export const adder = ({ width = 32} = {}): ComponentDef => ({
+export const adder = ({ width = 32 } = {}): ComponentDef => ({
     inputs: [{ name: 'a', width}, {name: 'b', width }],
     outputs: [{ name: 'sum', width }],
     combInputs: ['a', 'b'],
@@ -42,4 +29,36 @@ export const mux2 = ({ width = 32 } = {}): ComponentDef => ({
     outputs: [{ name: 'out', width}],
     combInputs: ['a', 'b', 'sel'],
     evaluate: ({a, b, sel}) => ({out: sel ? b : a })
+})
+
+// P&H 4-bit ALU-control codes (see docs/BroncoSPUR/Decisions/Abstraction Level.md).
+export type AluOpName = 'and' | 'or' | 'add' | 'sub' | 'slt'
+
+export const ALU_OP: Record<AluOpName, number> = {
+    and: 0b0000,
+    or:  0b0001,
+    add: 0b0010,
+    sub: 0b0110,
+    slt: 0b0111,
+}
+
+// op code -> operation. `width` is needed for slt, which compares as signed.
+const ALU_FN: Record<number, (a: number, b: number, width: number) => number> = {
+    [ALU_OP.and]: (a, b) => a & b,
+    [ALU_OP.or]:  (a, b) => a | b,
+    [ALU_OP.add]: (a, b) => a + b,
+    [ALU_OP.sub]: (a, b) => a - b,
+    [ALU_OP.slt]: (a, b, w) => toSigned(a, w) < toSigned(b, w) ? 1 : 0,
+}
+
+export const alu = ({ width = 32 } = {}): ComponentDef => ({
+    inputs: [{ name: 'a', width }, { name: 'b', width }, { name: 'op', width: 4 }],
+    outputs: [{ name: 'out', width }, { name: 'zero', width: 1 }],
+    combInputs: ['a', 'b', 'op'],
+    evaluate: ({ a, b, op }) => {
+        const fn = ALU_FN[op]
+        if (!fn) throw new Error(`Alu: unknown op 0b${op.toString(2).padStart(4, '0')}`)
+        const out = trunc(fn(a, b, width), width)
+        return { out, zero: out === 0 ? 1 : 0 }
+    },
 })

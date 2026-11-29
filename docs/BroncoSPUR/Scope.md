@@ -1,0 +1,83 @@
+# Scope
+
+Settled 2026-11-27. Decision notes are in [[Decisions/Overview|Decisions]]. The schedule is in [[Checkpoints]].
+
+## Where this differs from the proposal
+
+The proposal has three tiers:
+- **Minimum:** a drawing aid.
+- **Ideal:** stepping, with control signals set by hand.
+- **Stretch:** custom components, custom ASM, control automation, benchmarking.
+
+Its timeline builds the canvas first and simulation last. We reversed that order: **sim core → editor → MIPS preset → visualization**. The simulator was already mostly built. Building the UI on a working core means every UI feature can be checked against real behavior.
+
+The semester target is the **Ideal tier plus a prebuilt MIPS single-cycle datapath** as the demo. All Stretch items are deferred.
+
+The presentation deadline is **Wed Dec 2**, with refinement possibly continuing afterward. Scope is therefore split into two horizons.
+
+## Horizon 1: Dec 2 presentation
+
+**What's shown:** a fixed MIPS single-cycle preset on a React Flow canvas that you can step through but not edit.
+
+**In:**
+- Step, Back and Reset (on-screen buttons only, with Step stopping at the end of the program)
+- Wire values on hover, which can be pinned by clicking, with a per-port hex/binary/decimal toggle (format rule in [[Decisions/Simulation Semantics]])
+- Control wires drawn thin and in a separate color, each with a value label (dimmed at 0)
+- A side panel with collapsible sections: an Inspector for the selected node (port values and state), PC and the current (disassembled) instruction, registers, and touched data memory. Changes from the last step are highlighted.
+- A program selector and an interface text-size control (Compact / Default / Projector)
+- Screen layout and visual rules: [[Decisions/UI]]
+- Instruction subset: `add sub and or slt lw sw beq addi`
+- 1–2 bundled demo programs as hex words, plus the disassembler
+
+**Out (moved to Horizon 2):**
+- Editing circuits
+- The `j` instruction, along with `Concat` and the jump mux
+- The assembler
+- Structured errors and unconnected-input warnings
+- The decode-table panel
+- The manual control switch bank
+- The Run button
+- P&H-style shapes (only if there's time Monday)
+- CI and GitHub Pages (the demo runs from `npm run dev`)
+- The full usability session (replaced by one classmate trying it Tue 12/1)
+
+**Presentation:** a live demo backed by about three slides (problem → architecture and the sim/editor seam → roadmap). The demo script:
+1. Load the preset.
+2. Step through `add`.
+3. Step through `lw`, pointing out the control labels and the memory read.
+4. Step through a taken `beq`.
+5. Step back once.
+
+The script still needs timing once the slot length is known.
+
+## Horizon 2: Refinement after Dec 2
+
+Everything in the decision notes, including:
+- An editor for building datapaths (place components, wire them, edit params, rebuild on structural edits)
+- The two-pass assembler
+- `j`
+- Structured errors with the culprit highlighted
+- The decode-table view
+- The manual switch bank
+- Run (halts past the end of the program, 10k-cycle cap)
+- JSON export/import plus localStorage autosave
+- CI and GitHub Pages
+- The full usability session
+- Online project docs: publish the API contract and decision notes as shareable web pages (the [[API Contract]] already has a private draft page)
+
+**Still deferred:** custom component design, custom ASM, decode-table editing, benchmarking, share-by-link, active-path dimming, and multi-cycle, pipelined or RISC-V variants.
+
+## What "done" means
+
+1. Vitest end-to-end tests run each example program on the preset and assert final register and memory values.
+2. Every library component has unit tests.
+3. A usability session: 2–3 classmates each get a scripted task with no help, and the worst problem they hit gets fixed.
+
+For Dec 2, (1) and (2) apply to everything shipped, and (3) is cut down to a single classmate trial.
+
+## Ownership
+
+- **Brad:** sim core, components, `circuitBuilder`, the preset, assembler/disassembler.
+- **Piper:** editor and canvas, the visual registry, panels and visualization.
+
+The contract between the two is the `Circuit` JSON (plus `layout`), spelled out in [[API Contract]]. Changing it requires both to agree. Everything else about how the editor feels is Piper's call, starting from React Flow defaults.
