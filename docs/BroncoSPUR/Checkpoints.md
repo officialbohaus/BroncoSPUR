@@ -1,48 +1,115 @@
 # Checkpoints
 
-See [[Scope]] for what each horizon contains.
+See [[Scope]] for what each horizon contains, and [[API Contract]] for the interface between the sim and the UI. Updated Sat 11/28, late.
 
-## Horizon 1: Dec 2 presentation
+## Where things stand (Sat 11/28, late)
 
-| Day | Brad (sim) | Piper (UI) |
+**The UI is ahead of schedule. The sim is behind, and is now the critical path.** Everything the UI can do without new sim components is built, and the remaining UI work for Dec 2 waits on the MIPS components and preset.
+
+### Done
+
+| Area | What exists |
+|---|---|
+| Sim core | `Simulator`: `step`, `back`, `canBack`, `reset`, `cycle`, history with a size cap, `get`, `inspect`, `load`. `describe` and `libraryTypes`. All tested. |
+| Components | `Register`, `Adder`, `Constant`, `Mux2`, `Alu` (P&H codes, `zero`), the helper gates, `InstrMem`, `Slice`. All tested. |
+| Presets | `stub` (PC, +4 adder, +8 ALU, mux), with a layout arranged on the canvas. |
+| UI (Piper) | The React Flow canvas and visual registry. Port chips with values, collapsing and hex/bin/dec formats. Lime for values that changed on the last clock edge. Back / Step / Reset and the cycle chip. Hover and pinned wire values, and highlighting a port's wires on hover. The Inspector. Dragging nodes, plus Copy layout and Reset layout. Wires routed around nodes, with junction dots and wire jumps. See [[Code/Overview|Code]] for how it all works. |
+
+### Not done
+
+| Planned for | Item | Status |
 |---|---|---|
-| **Fri 11/27** | Fix the `step()` bug and add a two-register swap test. Fix the `#sim/*` alias typo in `package.json`. Move the ALU to P&H codes and add a `zero` output. Freeze the UI-facing API (below). Hand Piper the stub preset. | React Flow setup. Render `Circuit` + `layout` as boxes with port handles and edges. |
-| **Sat 11/28** | RegFile, InstrMem, DataMem, SignExtend, ShiftLeft2, Slice, Control, AluControl, each with unit tests | Carry over Fri's canvas work. Visual registry with the two node tiers. Theme tokens from the mockup, in `rem`. Connect Step and Reset to the sim. Hover values with click-to-pin. Control-wire styling and labels (amber, dimmed at 0). |
-| **Sun 11/29** | `circuitBuilder`, the full preset, the demo program in hex, **the end-to-end test**, the disassembler, `back()` | Per-port format toggle. State panel with collapsible sections (PC and instruction, Registers and Data memory with header toggles) and change highlighting. Inspector for the selected node. Connect Back once `back()` lands. |
-| **Mon 11/30** | **Gate: the preset's end-to-end test passes by noon.** Then both of us add layout to the preset. | Integrate the preset. Program selector. Disable Step at the end of the program. A−/A+ text sizing (Compact/Default/Projector). Shapes if there's time. |
-| **Tue 12/1** | One classmate tries it for about 15 minutes. Fixes, rehearsal, slides. | Same, plus a projector test during rehearsal. Switch to the light-theme fallback if it washes out. |
-| **Wed 12/2** | Present | Present |
+| Sat (sim) | `RegFile`, `DataMem`, `SignExtend`, `ShiftLeft2`, `Control`, `AluControl` | ❌ Not started |
+| Sun (sim) | `circuitBuilder`, the MIPS preset, the demo program, the end-to-end test, the disassembler | ❌ Not started (`circuitBuilder.ts` is an empty file) |
+| Sun (UI) | State panel sections: PC and instruction, Registers, Data memory | ⏳ Blocked on `RegFile`, `DataMem` and the disassembler |
+| Mon (UI) | Integrating the preset, the program selector | ⏳ Blocked on the preset |
+| Mon (UI) | A−/A+ text sizing | Not started, not blocked |
+| **Mon noon** | **Gate: the preset's end-to-end test passes** | **At risk** |
 
-UI layout and rules are in [[Decisions/UI]].
+## Decide first (Sun morning, before writing Control and DataMem)
 
-**If the UI falls behind,** cut in this order:
-1. Shapes.
-2. A−/A+ sizing. Fall back to browser zoom.
-3. The Data memory section.
-4. The per-port toggle. Keep the default formats.
+These change how the next components are written, and the first one changes the [[API Contract]], so Brad and Piper should both agree.
 
-The Inspector stays, because it's what the demo uses to point at one component.
+1. **What happens on an instruction outside the subset.** [[Decisions/Simulation Semantics|Simulation Semantics]] says a missing opcode or funct is a sim error. But components are evaluated on every settle, including:
+   - in the `Simulator` constructor, before any program is loaded, when InstrMem outputs `0x00000000`, and
+   - right after the last instruction executes, when the PC points past the program and InstrMem again outputs `0x00000000`.
 
-**Fallback if the gate fails:** demo the stub circuit stepping in the UI, and show the MIPS preset through its passing unit tests as "the preset in progress."
+   `0x00000000` is `sll $0, $0, 0` (opcode 0, funct 0), which isn't in the subset. If `Control` or `AluControl` throws on unknown codes, **`new Simulator(mips)` throws, and so does the final `step()` of every program.** Proposed rule: decoders never throw. An unknown opcode or funct decodes to all-zero signals (no register write, no memory write, no branch), so it behaves as a no-op, and the UI reports it as "unknown instruction" from the disassembler. Running into an unknown instruction becomes a Run-time error in Horizon 2, when Run exists.
+2. **DataMem with a misaligned address it isn't using.** For R-type instructions the ALU result still reaches `DataMem.addr` and can be any value, misaligned ones included. So DataMem must only throw on misalignment when `memRead` or `memWrite` is 1.
+3. **Port names** for `RegFile`, `DataMem`, `Control` and `AluControl` (proposals below). The UI labels each control wire with the `Control` output's port name, so those should be the P&H names exactly (`RegDst`, `ALUSrc`, …).
+4. **How the disassembler shows `beq`'s target**: the raw immediate as written in assembly (`beq $t0, $t1, -2`), or the absolute target address. Proposed: the immediate, since that's what the instruction word holds and what the datapath adds.
+5. **Preloading data memory** for `lw`: a `DataMem` param such as `init: { [address]: word }`, so the preset can start with values in memory. `load()` stays for InstrMem only.
 
-### UI-facing API (frozen until Dec 2)
+## What's left, in order
 
-The full contract, with types, return shapes and status, is in [[API Contract]].
+Each component needs, in the same change: the component, a library entry, unit tests, a UI registry entry (the registry test fails until it exists, which is intended) and a row in the [[API Contract]] port table. `Slice` (commit `7917172`) is the worked example.
 
-```ts
-new Simulator(circuit)
-sim.step(); sim.back(); sim.reset()
-sim.cycle                       // number
-sim.get("alu.out")              // value on any output port
-sim.inspect("rf")               // a component's state, read-only (regs array, memory Map, PC value)
-disassemble(word): string       // separate pure function
-```
+### 1. The remaining components (Brad), Sun morning
 
-The UI works out the current instruction as `disassemble(inspect("imem")[pc])`.
+The new ones go in `src/sim/components/wiring.ts` (bit wiring), `memory.ts` (RegFile, DataMem) and a new `control.ts`.
 
-### Stub preset (delivered Sat 11/28)
+| Component | Ports (proposed) | Behavior | Notes |
+|---|---|---|---|
+| `SignExtend` | `in` (16) → `out` (32) | Copies bit 15 into bits 31–16 | Params `from = 16`, `to = 32`. Test `0x0004 → 0x00000004` and `0xFFFC → 0xFFFFFFFC`. |
+| `ShiftLeft2` | `in` (32) → `out` (32) | `out = trunc(in << 2, 32)` | Feeds the branch adder. Test that the top bits drop off. |
+| `RegFile` | `readReg1`, `readReg2`, `writeReg` (5 each), `writeData` (32), `regWrite` (1) → `readData1`, `readData2` (32) | Two combinational reads, one write on the clock edge when `regWrite` is 1. `$0` always reads 0. A read in the same cycle as a write returns the **old** value. | `combInputs: ['readReg1', 'readReg2']`, since the reads don't depend on the write inputs. State is `number[32]`; `inspect` returns it. Optional param `init` for starting values. |
+| `DataMem` | `addr`, `writeData` (32), `memRead`, `memWrite` (1) → `readData` (32) | A combinational read when `memRead` is 1 (0 otherwise), and a write on the clock edge when `memWrite` is 1 | Sparse `Map` state, like InstrMem. Throws on misalignment only while reading or writing (decision 2). Param `init` (decision 5). |
+| `Control` | `opcode` (6) → `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1 each), `ALUOp` (2) | Looks up the opcode in a decode table: R-type (0), `lw` (0x23), `sw` (0x2B), `beq` (0x04), `addi` (0x08) | The table is plain JSON in its own module ([[Decisions/Control Signals\|Control Signals]]). Don't-cares are `null`, simulated as 0. Unknown opcodes give all zeros (decision 1). Test each row against P&H Figure 4.18, plus `addi`. |
+| `AluControl` | `ALUOp` (2), `funct` (6) → `op` (4) | `00` → add, `01` → sub, `10` + funct: `100000` add, `100010` sub, `100100` and, `100101` or, `101010` slt | Uses `ALU_OP` from `basic.ts`. Unknown → add (decision 1). |
 
-`src/presets/stub.ts`: a PC, a +4 adder, a +8 ALU and a mux, as a `CircuitFile`. Piper builds against it until the full preset replaces it on Monday. Details are in [[API Contract]].
+`Concat` and `j` are out for Dec 2.
+
+### 2. The disassembler (Brad), Sun
+
+`disassemble(word: number): string` in `src/sim/tools/disassembler.ts`. It's a pure function used only for display.
+- Covers `add sub and or slt lw sw beq addi`, with register names (`$t0`, `$zero`, …).
+- Formats: `add $t2, $t0, $t1`, `lw $t1, 4($t0)`, `addi $t0, $zero, 5`, `beq $t0, $t1, -2` (decision 4). Immediates are signed decimal.
+- Anything else returns `unknown 0x…` and never throws.
+- Tests: one per instruction, negative immediates, `$zero`, and the unknown case. The words in `memory.test.ts`'s `PROGRAM` make good cases.
+
+### 3. The MIPS preset (Brad), Sun, then the gate at Mon noon
+
+- **`circuitBuilder` is optional.** It's empty, and writing `src/presets/mips.ts` as plain JSON, like `stub.ts`, is enough for Dec 2. Skip it if time is short.
+- **Components** (about 22): `pc`, `four`, `pcAdd`, `imem`; Slices `opcode` [31:26], `rs` [25:21], `rt` [20:16], `rd` [15:11], `imm` [15:0], `funct` [5:0]; `control`, `regDstMux` (5-bit `Mux2`), `regs`, `signExt`, `aluSrcMux`, `aluControl`, `alu`, `dmem`, `memToRegMux`, `shl2`, `branchAdd`, `branchAnd` (1-bit `And`), `pcSrcMux`.
+- **Wires** (about 45): follow P&H Figure 4.17 without the jump logic.
+- **Layout:** drag the components into place on the canvas, then Copy layout into the preset. Leave at least ~40px between columns, or the router squeezes parallel wires together (see [[Decisions/UI|UI]], "Wire routing").
+- **Demo program** in `src/presets/programs.ts`, as hex words with the assembly in comments. It should cover the demo script: an `addi` setup, an `add`, an `lw`, an `sw`, and a **taken** `beq`. Write down the expected final registers and memory next to it.
+- **End-to-end test** in `test/presets/mips.test.ts`: load the program, step until the PC passes the last instruction (with a cycle cap), and assert the final registers and memory. Add the same layout checks the stub has. **This is the Mon noon gate.**
+
+### 4. UI integration (Piper), Mon
+
+- **Swap the stub for `mips`** in `App.tsx`. This is the first circuit with real control wires, so check the amber styling, the always-on labels and dimming at 0.
+- **Catch sim errors in Step:** if `step()` throws, show a message instead of crashing the page.
+- **Program selector** in the header: `sim.load(words)`, then clear the pin and restart change tracking (as `reset()` already does).
+- **State panel sections** ([[Decisions/UI|UI]], "Left panel"):
+  - PC and current instruction: `0x0040_0008  lw $t1, 4($t0)`, or `— end of program —`.
+  - Registers: all 32 as name/number (`$t0 / 8`), with one format toggle.
+  - Data memory: touched addresses only. It starts collapsed and opens the first time an `lw`/`sw` touches memory.
+- **Change highlighting for registers and memory:** extend `src/ui/changes.ts` to snapshot `inspect("regs")` and `inspect("dmem")` each cycle, the same way it does for outputs.
+- **A−/A+ sizing** (Compact / Default / Projector): set the root font size. All interface text is already in `rem`.
+- Possibly a **"show values" toggle**, if the port chips crowd the full MIPS canvas.
+
+### 5. Tue 12/1
+
+- One classmate tries it for about 15 minutes. Fix the worst problem they hit.
+- Projector test during rehearsal. Switch to the light-theme fallback if the dark theme washes out (not built yet; it's a set of token overrides in `index.css`).
+- About three slides: the problem → the architecture and the seam between sim and UI → the roadmap.
+- Time the demo script ([[Scope]]): load the preset, step through `add`, then `lw` (pointing out the control labels and the memory read), a taken `beq`, and Back once.
+
+### 6. Wed 12/2: present
+
+## If things slip
+
+**Cut in this order:**
+1. `circuitBuilder`: hand-write the preset.
+2. A−/A+ sizing: fall back to browser zoom.
+3. The Data memory section of the panel.
+4. The light-theme fallback: dim the room instead.
+5. The program selector: ship one program.
+
+The Inspector stays, because it's what the demo uses to point at one component. The per-port format toggle is already built.
+
+**Fallback if the Mon noon gate fails:** demo the stub stepping in the UI, and show the MIPS preset through its passing unit tests as "the preset in progress."
 
 ## Horizon 2: Refinement after Dec 2
 
@@ -54,3 +121,8 @@ These items aren't scheduled yet. The order follows the original plan:
 5. CI (lint, test and build on each PR) and auto-deploy to GitHub Pages from `main`
 6. Usability session with 2–3 classmates, then fix the worst problem found
 7. Online project docs: publish the API contract and decision notes as shareable web pages
+
+Added during the UI work:
+- Hand-placed wire bend points (`Layout.wires`), editable on the canvas and exported by Copy layout
+- Wire routing in a Web Worker, if routing a larger circuit makes dragging choppy
+- Saving dragged layouts between reloads
