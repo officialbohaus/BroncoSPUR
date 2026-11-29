@@ -28,3 +28,6 @@ Datapath Simulator Canvas/
 
 # Generated docs site (npm run docs:site)
 /docs-site/
+
+# Claude Code personal settings: permissions, and possibly tokens. Shared settings go in .claude/settings.json.
+.claude/settings.local.json
