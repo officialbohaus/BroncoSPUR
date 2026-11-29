@@ -1,6 +1,7 @@
 import * as c from "./components/basic";
 import * as g from "./components/gates";
 import * as m from "./components/memory";
+import * as w from "./components/wiring";
 import type { ComponentDef, Port } from "./types";
 
 export const library: Record<string, (params?: any) => ComponentDef> = {
@@ -10,6 +11,7 @@ export const library: Record<string, (params?: any) => ComponentDef> = {
     Mux2: c.mux2,
     Alu: c.alu,
     InstrMem: m.instrMem,
+    Slice: w.slice,
 
     And: g.and,
     Or: g.or,

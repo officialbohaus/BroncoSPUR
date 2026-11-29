@@ -31,6 +31,10 @@ export const registry: Record<string, Visual> = {
     Adder: { title: 'Add', tier: 'pill', ports: { left: ['a', 'b'], right: ['sum'] } },
     Constant: { title: 'Const', tier: 'pill', ports: { right: ['out'] }, summary: p => String(p.value ?? 0), showValues: false },
     Mux2: { title: 'Mux', tier: 'pill', ports: { left: ['a', 'b'], right: ['out'], top: ['sel'] } },
+    Slice: {
+        title: 'Slice', tier: 'pill', ports: { left: ['in'], right: ['out'] },
+        summary: p => `[${p.hi ?? (p.width ?? 32) - 1}:${p.lo ?? 0}]`,
+    },
 
     And: gate2('AND'),
     Or: gate2('OR'),
