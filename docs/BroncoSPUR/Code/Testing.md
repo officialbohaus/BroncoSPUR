@@ -11,6 +11,16 @@ npx vitest run test/sim/wiring.test.ts  # one file
 
 Tests import from source with the `#src/*` alias, like the app does.
 
+## Coverage and CI
+
+```sh
+npm run coverage    # vitest run --coverage: a summary in the terminal, LCOV in coverage/lcov.info
+```
+
+Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same version as Vitest) over `src/`, configured in `vite.config.ts`. `coverage/` is gitignored. On 2026-11-28 lines were at about 63%: the logic modules are well covered, and the untested React components bring the total down.
+
+`.github/workflows/tests.yml` runs `npm run coverage` on every push to `main` and every pull request, then uploads `coverage/lcov.info` to Repowise using the upload step from Repowise's docs ([coverage setup](https://docs.repowise.dev/hosted/bot#coverage-setup)). It needs no secret: the job's `id-token: write` permission lets the upload prove which repository it comes from. A missing report or a failed upload is only a warning, so it never fails the build. Uploads from `main` fill Repowise's Tests page and its MCP tools; uploads from pull requests feed the PR bot's coverage check.
+
 ## What each file covers
 
 ### Sim (`test/sim/`, Brad)
