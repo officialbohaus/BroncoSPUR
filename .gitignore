@@ -27,4 +27,4 @@ dist-ssr
 Datapath Simulator Canvas/
 
 # Generated docs site (npm run docs:site)
-docs-site/
+/docs-site/
