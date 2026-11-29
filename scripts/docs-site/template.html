@@ -249,7 +249,7 @@ main {
 (function () {
   const data = JSON.parse(document.getElementById('docs-data').textContent);
   const pages = data.pages;
-  const GROUP_ORDER = ['Project', 'Decisions', 'Concepts', 'Mockups'];
+  const GROUP_ORDER = ['Project', 'Decisions', 'Concepts', 'Code', 'Mockups'];
   const START = data.start;
 
   const slugify = (s) => s.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -271,6 +271,8 @@ main {
 
   function wikiToMarkdown(md, fromPath) {
     return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => {
+      // Inside a Markdown table the alias pipe is escaped ("[[Page\|label]]"): drop the backslash.
+      target = target.replace(/\\$/, '');
       const page = resolve(target, fromPath);
       const label = (alias || target.split('/').pop()).trim();
       return page ? `[${label}](#${page.slug})` : `<span class="wikilink-missing" title="No page named ${esc(target)}">${esc(label)}</span>`;

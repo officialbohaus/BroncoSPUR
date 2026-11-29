@@ -1,0 +1,108 @@
+# Code overview
+
+How the code is organized, how data flows through it, and where to start reading. Written 2026-11-28 against the `sim` branch (commit `7917172` plus these docs). The design reasons live in [[Decisions/Overview|Decisions]]; the interface between the two halves is the [[API Contract]].
+
+## Two halves and a seam
+
+BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has two halves that only meet at a small, written contract:
+
+- **The simulator** (`src/sim/`, Brad) knows nothing about React or the screen. It turns circuit JSON into a running `Simulator` you can step, rewind and query.
+- **The UI** (`src/ui/` and `src/App.tsx`, Piper) knows nothing about how components compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [[API Contract]].
+
+The seam is the circuit file: `{ version, components, wires, layout }`. The simulator reads `components` and `wires` and ignores `layout`; the UI reads all of it.
+
+```
+                 src/presets/stub.ts  (CircuitFile: components, wires, layout)
+                          │
+          ┌───────────────┴────────────────┐
+          ▼                                ▼
+   new Simulator(circuit)            toFlow(circuit)
+   src/sim/simulator.ts              src/ui/toFlow.ts
+   ├─ library[type](params)          ├─ describe(type, params) ── ports, widths
+   ├─ wires → driver map             ├─ visual registry ── sides, order, card or pill
+   ├─ topological order              └─ nodes + edges for React Flow
+   └─ settle()                                   │
+          │                                      ▼
+          │  step / back / reset         <Canvas>  ComponentNode, WireEdge
+          │  get("alu.out")                      │
+          │  inspect("pc")                       ├─ useWireRoutes ── libavoid routes
+          └──────────────► SimContext ◄──────────┘   junction dots, wire jumps
+                           (version bump re-renders everything that reads the sim)
+```
+
+## Files
+
+```
+src/
+  sim/
+    simulator.ts        the Simulator class: build, settle, step, back, reset, load, get, inspect
+    types.ts            Port, ComponentDef, ComponentInstance, Wire, Circuit, Layout, CircuitFile
+    library.ts          type name → factory; describe() and libraryTypes()
+    bits.ts             mask, trunc, toSigned, bits: unsigned bit helpers
+    components/
+      basic.ts          Adder, Constant, Register, Mux2, Alu (+ ALU_OP codes)
+      gates.ts          And, Or, Xor, Nand, Nor, Xnor, Not (helpers only)
+      memory.ts         InstrMem (RegFile and DataMem go here)
+      wiring.ts         Slice (SignExtend, ShiftLeft2 go here)
+    tools/
+      circuitBuilder.ts empty: optional for Dec 2, see Checkpoints
+  presets/
+    stub.ts             the 8-component test circuit with its layout
+  ui/
+    SimContext.ts       owns the Simulator; step/back/reset, pin and hover, formats, change tracking
+    Canvas.tsx          React Flow setup, interactions, layout panel, junction dots
+    ComponentNode.tsx   one node: card or pill, port chips with values
+    WireEdge.tsx        one wire: routed path, jumps, labels, highlight
+    Inspector.tsx       the selected node's ports and state
+    registry.ts         how each component type is drawn
+    toFlow.ts           circuit → React Flow nodes and edges
+    format.ts           hex/bin/dec formatting, stacked (multi-line) values
+    measure.ts          size of a formatted value, for node sizing
+    ValueText.tsx       draws a stacked value
+    changes.ts          per-cycle snapshots: what changed on the last clock edge
+    program.ts          finds the PC; end-of-program check
+    layoutSource.ts     Copy layout: positions → preset source code
+    Icon.tsx            line icons
+    routing/
+      route.ts          libavoid: nodes and ports in, routes out
+      geometry.ts       paths, label points, junction dots, wire jumps
+      useWireRoutes.ts  the React hook that reroutes when geometry changes
+  App.tsx               header, side panel, canvas, toolbar, cycle chip
+  index.css             theme tokens and all styles
+test/                   mirrors src/ (test/sim, test/ui, test/presets)
+docs/BroncoSPUR/        this vault
+scripts/                docs site generator (npm run docs:site)
+```
+
+## Pages in this section
+
+| Page | Covers |
+|---|---|
+| [[Code/Simulator\|Simulator]] | How a circuit is built, settled, stepped, rewound and reset; history; errors |
+| [[Code/Component Library\|Component Library]] | Every component, the library, `describe()`, the bit helpers, and the checklist for adding a component |
+| [[Code/UI Architecture\|UI Architecture]] | App layout, `SimContext`, how the UI re-renders around a mutable sim, the canvas, the Inspector, change tracking, layout tools |
+| [[Code/Nodes and Port Chips\|Nodes and Port Chips]] | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
+| [[Code/Wire Routing\|Wire Routing]] | libavoid setup and why each setting is what it is, fan-out, junctions, wire jumps, performance |
+| [[Code/Testing\|Testing]] | What each test file covers, the guard tests, and how to run them |
+
+[[Concepts/Components|Components]] is the long-form explanation of `ComponentDef`, factories and instances; read it before writing a component.
+
+## Conventions
+
+- **Imports** use the `#src/*` alias (defined under `imports` in `package.json`), with the `.ts` extension: `import { Simulator } from '#src/sim/simulator.ts'`. The [[API Contract]] also mentions `#sim/*`.
+- **Values are unsigned numbers**, already truncated to their port's width. Anything signed (decimal display, `slt`) converts explicitly with `toSigned(v, width)`.
+- **Ports are named `"componentId.portName"`** everywhere: wires, `get()`, the UI's format and change maps, and React Flow handles (handle id = port name). Component ids can't contain `.`.
+- **The UI never mutates the sim's objects.** It calls `step`/`back`/`reset`/`load`, and reads through `get` and `inspect` (which returns copies).
+- **Tests mirror `src/`**, one file per module, run with Vitest. See [[Code/Testing|Testing]].
+- **Decisions get written down.** When code settles something non-obvious (a libavoid option, a UI rule), the matching note under Decisions is updated in the same change.
+
+## Running it
+
+```sh
+npm install
+npm run dev          # http://localhost:5173
+npx vitest run       # all tests once
+npm run lint
+npm run build        # type-check + production build (dist/, including libavoid.wasm)
+npm run docs:site    # rebuild this documentation site into docs-site/
+```

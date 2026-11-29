@@ -1,0 +1,69 @@
+# Testing
+
+All tests use **Vitest** and live in `test/`, mirroring `src/`. There are 199 as of 2026-11-28, and they all pass.
+
+```sh
+npx vitest run                          # everything, once
+npx vitest                              # watch mode (npm test)
+npx vitest run test/sim                 # one folder
+npx vitest run test/sim/wiring.test.ts  # one file
+```
+
+Tests import from source with the `#src/*` alias, like the app does.
+
+## What each file covers
+
+### Sim (`test/sim/`, Brad)
+
+| File | Covers |
+|---|---|
+| `simulator.test.ts` | Running small circuits; the two-phase clock; `back`/`canBack`; `reset`; the history cap and ring-buffer wrap-around; `get`; `inspect`. Details in [[Code/Simulator\|Simulator]]. |
+| `alu.test.ts` | The P&H codes, ports, each operation, wrapping, unsigned results below zero, signed `slt` (also at narrower widths), `zero` as `beq` uses it, unknown codes throwing |
+| `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
+| `memory.test.ts` | `InstrMem` and `load()`: reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, Back across a program, reloading, unsigned words, and circuits with zero or two program-holding components |
+| `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
+| `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies, `libraryTypes()` |
+| `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
+
+### Presets (`test/presets/`)
+
+| File | Covers |
+|---|---|
+| `stub.test.ts` | The stub builds, counts by 4 (`sel = 0`) and by 8 (`sel = 1`), and its layout is complete: one entry per component, ids matching keys, no two at the same spot |
+
+The MIPS preset's end-to-end test goes here: load the demo program, step to the end, and check the final registers and memory. It's the Monday gate in [[Checkpoints]].
+
+### UI (`test/ui/`, Piper)
+
+| File | Covers |
+|---|---|
+| `registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
+| `toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, missing layout |
+| `format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
+| `changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
+| `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
+| `layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a real preset, and a round trip back to positions |
+| `routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [[Code/Wire Routing\|Wire Routing]]. |
+| `routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
+
+## Guard tests
+
+A few tests protect decisions that would be easy to undo by accident. Each was checked by temporarily breaking the code to confirm it fails.
+
+| Test | Protects |
+|---|---|
+| Registry coverage (`registry.test.ts`) | Every component can be drawn, with exactly its ports |
+| `describe` matches the definition (`library.test.ts`) | Ports defined in one place |
+| Stub geometry (`route.test.ts`) | Wires leave ports outward (`nudgeOrthogonalSegmentsConnectedToShapes` off) |
+| 25 nodes / 60 wires < 400ms (`route.test.ts`) | Routing stays fast enough to run while dragging (the unifying pre-pass off) |
+
+## What isn't unit-tested
+
+The React components (`ComponentNode`, `WireEdge`, `Canvas`, `Inspector`, `App`) have no unit tests; the logic they rely on is in the pure modules above. They were checked by driving the running app in headless Chrome: stepping, backing, resetting, hovering, pinning, dragging, collapsing chips and cycling formats, with screenshots and console errors checked each time.
+
+## Writing tests
+
+- Use real MIPS instruction words where you can (`0x8D090004` is `lw $t1, 4($t0)`, `0x01095020` is `add $t2, $t0, $t1`), and note the decoded bits in a comment.
+- Check widths through `describe()`, not the factory, so the test matches what the UI sees.
+- For anything that loops (stepping to the end of a program, generating test data), add a cap that throws, so a bug fails the test instead of hanging it.
+- Keep fixtures next to their tests (`test/ui/routing/stub-geometry.json`).

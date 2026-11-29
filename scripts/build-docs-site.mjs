@@ -19,8 +19,9 @@ const template = readFileSync(join(root, 'scripts', 'docs-site', 'template.html'
 const slugify = (s) => s.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
 // Pages pinned to the top of their group, in this order; the rest follow alphabetically.
-const PINNED = ['Scope.md', 'Checkpoints.md', 'API Contract.md', 'Decisions/Overview.md']
-const groupOf = (path) => (path.startsWith('Decisions/') ? 'Decisions' : path.startsWith('Concepts/') ? 'Concepts' : 'Project')
+const PINNED = ['Scope.md', 'Checkpoints.md', 'API Contract.md', 'Decisions/Overview.md', 'Code/Overview.md']
+const FOLDER_GROUPS = ['Decisions', 'Concepts', 'Code']   // one sidebar group per folder; everything else is Project
+const groupOf = (path) => FOLDER_GROUPS.find((g) => path.startsWith(`${g}/`)) ?? 'Project'
 
 function walk(dir) {
     return readdirSync(dir).flatMap((name) => {
