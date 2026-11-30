@@ -2,7 +2,7 @@
 
 The interface between the sim (Brad) and the UI (Piper). **Frozen until Dec 2:** any change needs both of you to agree, and is recorded here with a date. This page expands the short list in [[Checkpoints]]. The rules behind it are in [[Decisions/Datamodel]], [[Decisions/Simulation Semantics]] and [[Decisions/UI]].
 
-The **Status** columns describe the code as of 2026-11-28. ✅ means it exists and is tested, 🔨 means it's planned for the day shown, and ❓ means it's a proposal that hasn't been agreed yet (see [Open items](#open-items)).
+The **Status** columns describe the code as of 2026-11-30. ✅ means it exists and is tested, 🔨 means it's planned for the day shown, and ❓ means it's a proposal that hasn't been agreed yet (see [Open items](#open-items)).
 
 ## Rules that apply everywhere
 
@@ -101,7 +101,12 @@ libraryTypes(): string[]     // every valid `type`, used by the registry-coverag
 | `And`, `Or`, `Xor`, `Nand`, `Nor`, `Xnor`, `Not` | see `gates.ts` | `out` | ✅ |
 | `InstrMem` | `addr` (32, word-aligned) | `instr` (32) | ✅ Reads `0` at unloaded addresses and throws on a misaligned address. Filled by `sim.load()`. |
 | `Slice` | `in` (`width`, default 32) | `out` (`hi − lo + 1`) | ✅ Params `hi`, `lo` (inclusive bit range) default to the whole input. Throws unless 0 ≤ lo ≤ hi < width. Taps instruction fields, e.g. `{ hi: 25, lo: 21 }` for `rs`. |
-| `RegFile`, `DataMem`, `SignExtend`, `ShiftLeft2`, `Control`, `AluControl` | added to this table when each lands | | 🔨 Sat |
+| `SignExtend` | `in` (16) | `out` (32) | ✅ Params `from` = 16, `to` = 32. |
+| `ShiftLeft2` | `in` (32) | `out` (32) | ✅ `in << 2`, top bits dropped. |
+| `RegFile` | `readReg1`, `readReg2`, `writeReg` (5 each), `writeData` (32), `regWrite` (1) | `readData1`, `readData2` (32) | ✅ Writes on the clock edge. `$0` reads 0. A same-cycle read returns the old value. Param `init: { [reg]: value }`. |
+| `DataMem` | `addr`, `writeData` (32), `memRead`, `memWrite` (1) | `readData` (32) | ✅ `readData` is 0 unless `memRead` is 1. Writes on the clock edge. Throws on a misaligned address only while reading or writing. Param `init: { [byte address]: word }`. Not filled by `load()`. |
+| `Control` | `opcode` (6) | `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1 each), `ALUOp` (2) | ✅ P&H names exactly. The table is in `components/decodeTables.ts`. An unknown opcode gives all zeros and **never throws**. |
+| `AluControl` | `ALUOp` (2), `funct` (6) | `op` (4) | ✅ An unknown funct or `ALUOp` gives add and **never throws**. |
 
 **Control outputs** are every output of `Control` and `AluControl`. The UI styles any wire from them as a control wire. See "Arbitrary control sources" in [[Decisions/UI]] for what changes once other sources exist.
 
@@ -113,7 +118,7 @@ disassemble(word: number): string        // e.g. 0x8D090004 → "lw $t1, 4($t0)"
 
 | Item | Status | Notes |
 |---|---|---|
-| `disassemble` (`#sim/tools/disassembler`) | 🔨 Sun | A pure function. Covers `add sub and or slt lw sw beq addi`, and returns `"unknown 0x…"` for anything else instead of throwing. |
+| `disassemble` (`#sim/tools/disassembler`) | ✅ | A pure function. Covers `add sub and or slt lw sw beq addi`, and returns `"unknown 0x…"` (8 hex digits) for anything else instead of throwing. Immediates are signed decimal, and `beq` shows its raw word offset (`beq $t0, $t1, -2`). `REG_NAMES` is exported too. |
 | Current instruction | UI | `disassemble(inspect("imem").get(get("pc.q")))` |
 | End of program | UI | Step is disabled when `get("pc.q") > max(inspect("imem").keys())`. |
 | Program loading | ✅ | `sim.load(words)`. Switching programs in the UI means calling `load()` again on the same `Simulator`. |
@@ -128,7 +133,7 @@ import { mips } from "#src/presets/mips"     // CircuitFile: single-cycle MIPS, 
 | Item | Status | Notes |
 |---|---|---|
 | `stub` | ✅ | 8 components and 9 wires. With `sel = 0` it counts by 4 through `pcAdd`; with `sel = 1` it counts by 8 through `alu`. It covers fan-out (`pc.q`), a stateful node (`pc`), narrow wires (`aluOp` 4-bit, `sel` 1-bit) and a feedback loop. **It has no control wires**, because there's no `Control` yet. |
-| `mips` | 🔨 Sun, with its layout on Mon | |
+| `mips` | ✅ | 23 components and 44 wires: P&H Figure 4.17 without jump. `dmem` starts with `mem[0x0] = 8`. The layout is a first arrangement by column, to be refined by dragging and Copy layout. Demo programs are in `#src/presets/programs` (`demo`, `programs`), each with its expected final registers and memory. |
 
 ## Who does what (UI side)
 
@@ -155,3 +160,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 
   `InstrMem` is added.
 - 2026-11-28: `inspect()` implemented. It throws on an unknown id. The ALU moves to P&H 4-bit codes: input `func` is renamed to `op`, `zero` is a computed 1-bit output, and `slt` is added. The stub's `aluOp` is now 4 bits.
+- 2026-11-30: The five "Decide first" items from [[Checkpoints]] are accepted: decoders never throw (unknown → all-zero control, add for the ALU); `DataMem` checks alignment only while reading or writing; `Control` outputs use the P&H names; `beq` disassembles with its raw offset; `DataMem` takes `init`. All six remaining components, `disassemble` and the `mips` preset are delivered.

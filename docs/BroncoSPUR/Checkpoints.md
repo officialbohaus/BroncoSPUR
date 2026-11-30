@@ -4,6 +4,8 @@ See [[Scope]] for what each horizon contains, and [[API Contract]] for the inter
 
 ## Where things stand (Sat 11/28, late)
 
+**Update Mon 11/30, morning:** the sim caught up. All six components, the disassembler and the hand-written `mips` preset are in, and the Mon noon gate test passes. The critical path is now the UI integration (section 4).
+
 **The UI is ahead of schedule. The sim is behind, and is now the critical path.** Everything the UI can do without new sim components is built, and the remaining UI work for Dec 2 waits on the MIPS components and preset.
 
 ### Done
@@ -19,16 +21,17 @@ See [[Scope]] for what each horizon contains, and [[API Contract]] for the inter
 
 | Planned for | Item | Status |
 |---|---|---|
-| Sat (sim) | `RegFile`, `DataMem`, `SignExtend`, `ShiftLeft2`, `Control`, `AluControl` | ❌ Not started |
-| Sun (sim) | `circuitBuilder`, the MIPS preset, the demo program, the end-to-end test, the disassembler | ❌ Not started (`circuitBuilder.ts` is an empty file) |
-| Sun (UI) | State panel sections: PC and instruction, Registers, Data memory | ⏳ Blocked on `RegFile`, `DataMem` and the disassembler |
-| Mon (UI) | Integrating the preset, the program selector | ⏳ Blocked on the preset |
+| Sat (sim) | `RegFile`, `DataMem`, `SignExtend`, `ShiftLeft2`, `Control`, `AluControl` | ✅ Done Mon 11/30 morning |
+| Sun (sim) | The MIPS preset, the demo program, the end-to-end test, the disassembler | ✅ Done Mon 11/30 morning |
+| Sun (sim) | `circuitBuilder` | ✂️ Cut (first in the cut order); the preset is hand-written |
+| Sun (UI) | State panel sections: PC and instruction, Registers, Data memory | Unblocked |
+| Mon (UI) | Integrating the preset, the program selector | Unblocked |
 | Mon (UI) | A−/A+ text sizing | Not started, not blocked |
-| **Mon noon** | **Gate: the preset's end-to-end test passes** | **At risk** |
+| **Mon noon** | **Gate: the preset's end-to-end test passes** | **✅ Passed** (`test/presets/mips.test.ts`) |
 
 ## Decide first (Sun morning, before writing Control and DataMem)
 
-These change how the next components are written, and the first one changes the [[API Contract]], so Brad and Piper should both agree.
+**Decided Mon 11/30: all five proposals accepted as written** (see the [[API Contract]] change log). Kept below for the reasoning.
 
 1. **What happens on an instruction outside the subset.** [[Decisions/Simulation Semantics|Simulation Semantics]] says a missing opcode or funct is a sim error. But components are evaluated on every settle, including:
    - in the `Simulator` constructor, before any program is loaded, when InstrMem outputs `0x00000000`, and

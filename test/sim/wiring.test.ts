@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { slice } from '#src/sim/components/wiring.ts'
+import { shiftLeft2, signExtend, slice } from '#src/sim/components/wiring.ts'
 import { describe as describePorts } from '#src/sim/library.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 
@@ -73,5 +73,55 @@ describe('Slice', () => {
             components: [{ id: 'bad', type: 'Slice', params: { hi: 1, lo: 2 } }],
             wires: [],
         })).toThrow(/Slice/)
+    })
+})
+
+describe('SignExtend', () => {
+    const ext = (v: number, params = {}) => signExtend(params).evaluate({ in: v }, undefined).out
+
+    test.each([
+        [0x0004, 0x00000004],
+        [0xFFFC, 0xFFFFFFFC],
+        [0x7FFF, 0x00007FFF],
+        [0x8000, 0xFFFF8000],
+        [0x0000, 0x00000000],
+    ])('0x%s -> 0x%s', (input, output) => {
+        expect(ext(input)).toBe(output)
+    })
+
+    test('defaults to 16 -> 32 bits', () => {
+        expect(describePorts('SignExtend')).toEqual({
+            inputs: [{ name: 'in', width: 16 }],
+            outputs: [{ name: 'out', width: 32 }],
+        })
+    })
+
+    test('other widths', () => {
+        expect(ext(0b1010, { from: 4, to: 8 })).toBe(0b11111010)
+        expect(ext(0b0101, { from: 4, to: 8 })).toBe(0b00000101)
+    })
+
+    test.each([[{ from: 0 }], [{ from: 16, to: 8 }], [{ to: 33 }]])('rejects bad widths %o', params => {
+        expect(() => signExtend(params)).toThrow(/SignExtend/)
+    })
+})
+
+describe('ShiftLeft2', () => {
+    const shl = (v: number) => shiftLeft2().evaluate({ in: v }, undefined).out
+
+    test('multiplies by 4', () => {
+        expect(shl(1)).toBe(4)
+        expect(shl(0x00000005)).toBe(0x14)
+    })
+
+    test('drops the bits shifted off the top, and stays unsigned', () => {
+        expect(shl(0xFFFFFFFF)).toBe(0xFFFFFFFC)
+        expect(shl(0xC0000001)).toBe(0x00000004)
+        expect(shl(0x20000000)).toBe(0x80000000)
+    })
+
+    test('a sign-extended negative offset stays negative', () => {
+        // beq offset -2 words -> -8 bytes
+        expect(shl(0xFFFFFFFE)).toBe(0xFFFFFFF8)
     })
 })

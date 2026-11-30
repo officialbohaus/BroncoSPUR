@@ -25,7 +25,8 @@ Before each `step()`, a snapshot of the `state` map is saved with `structuredClo
 
 - **Run** steps until the PC points past the last loaded instruction, capped at about 10k cycles. (A zero word can't be used as the stop signal, because `0x00000000` is a valid instruction: `sll $0,$0,0`.)
 - **Reset** restores the initial state and reloads the program.
-- An opcode or funct missing from the decode table is a sim error. It stops Run and shows the PC and the disassembled word.
+- *Revised 2026-11-30:* decoders never throw. An opcode missing from the decode table gives all-zero control signals (a no-op), and an unknown funct makes the ALU add. InstrMem reads `0x00000000` before a program is loaded and past its end, and settle runs then too, so throwing would break the constructor and the last step. The disassembler shows the word as `unknown`. Running into an unknown instruction becomes a Run-time error in Horizon 2, when Run exists.
+- DataMem checks alignment only while `memRead` or `memWrite` is 1, because the ALU result reaches its address on every instruction.
 - Construction errors are structured: a `code` plus the offending `componentId` or wire, so the editor can highlight the culprit. Unconnected inputs are **warnings** that don't stop the build.
 
 ## Displaying values

@@ -26,11 +26,26 @@ const gate2 = (title: string): Visual => ({ title, tier: 'pill', ports: { left: 
 export const registry: Record<string, Visual> = {
     Register: { title: 'Register', tier: 'card', icon: 'register', ports: { left: ['d'], right: ['q'] } },
     InstrMem: { title: 'Instruction memory', tier: 'card', icon: 'memory', ports: { left: ['addr'], right: ['instr'] } },
+    RegFile: {
+        title: 'Registers', tier: 'card', icon: 'regfile',
+        ports: { left: ['readReg1', 'readReg2', 'writeReg', 'writeData'], right: ['readData1', 'readData2'], top: ['regWrite'] },
+    },
+    DataMem: {
+        title: 'Data memory', tier: 'card', icon: 'memory',
+        ports: { left: ['addr', 'writeData'], right: ['readData'], top: ['memWrite'], bottom: ['memRead'] },
+    },
+    Control: {
+        title: 'Control', tier: 'card', icon: 'cpu',
+        ports: { left: ['opcode'], right: ['RegDst', 'Branch', 'MemRead', 'MemtoReg', 'ALUOp', 'MemWrite', 'ALUSrc', 'RegWrite'] },
+    },
     Alu: { title: 'ALU', tier: 'card', icon: 'alu', ports: { left: ['a', 'b'], right: ['out', 'zero'], bottom: ['op'] } },
 
     Adder: { title: 'Add', tier: 'pill', ports: { left: ['a', 'b'], right: ['sum'] } },
     Constant: { title: 'Const', tier: 'pill', ports: { right: ['out'] }, summary: p => String(p.value ?? 0), showValues: false },
     Mux2: { title: 'Mux', tier: 'pill', ports: { left: ['a', 'b'], right: ['out'], top: ['sel'] } },
+    AluControl: { title: 'ALU control', tier: 'pill', ports: { left: ['funct'], right: ['op'], bottom: ['ALUOp'] } },
+    SignExtend: { title: 'Sign-extend', tier: 'pill', ports: { left: ['in'], right: ['out'] } },
+    ShiftLeft2: { title: 'Shift left 2', tier: 'pill', ports: { left: ['in'], right: ['out'] } },
     Slice: {
         title: 'Slice', tier: 'pill', ports: { left: ['in'], right: ['out'] },
         summary: p => `[${p.hi ?? (p.width ?? 32) - 1}:${p.lo ?? 0}]`,

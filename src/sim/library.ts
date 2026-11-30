@@ -1,4 +1,5 @@
 import * as c from "./components/basic";
+import * as ctl from "./components/control";
 import * as g from "./components/gates";
 import * as m from "./components/memory";
 import * as w from "./components/wiring";
@@ -12,6 +13,12 @@ export const library: Record<string, (params?: any) => ComponentDef> = {
     Alu: c.alu,
     InstrMem: m.instrMem,
     Slice: w.slice,
+    SignExtend: w.signExtend,
+    ShiftLeft2: w.shiftLeft2,
+    RegFile: m.regFile,
+    DataMem: m.dataMem,
+    Control: ctl.control,
+    AluControl: ctl.aluControl,
 
     And: g.and,
     Or: g.or,
