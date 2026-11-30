@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { defaultFormat, formatStacked, formatValue, nextFormat } from '#src/ui/format.ts'
+import { defaultFormat, formatStacked, formatValue, formatWord, nextFormat, nextPanelFormat } from '#src/ui/format.ts'
 
 describe('defaultFormat', () => {
     test('binary for 5 bits or fewer, hex above', () => {
@@ -66,5 +66,25 @@ describe('formatStacked', () => {
         expect(formatStacked(6, 4, 'bin')).toEqual({ lines: ['0110'], size: 'normal' })
         expect(formatStacked(0xffffffff, 32, 'dec')).toEqual({ lines: ['-1'], size: 'normal' })
         expect(formatStacked(1, 1, 'hex')).toEqual({ lines: ['1'], size: 'normal' })
+    })
+})
+
+describe('panel formats', () => {
+    test('cycle hex + dec → hex → bin → dec → hex + dec', () => {
+        expect(nextPanelFormat('hex+dec')).toBe('hex')
+        expect(nextPanelFormat('hex')).toBe('bin')
+        expect(nextPanelFormat('bin')).toBe('dec')
+        expect(nextPanelFormat('dec')).toBe('hex+dec')
+    })
+
+    test('hex + dec gives signed decimal beside the hex', () => {
+        expect(formatWord(0xFFFFFFFD, 'hex+dec')).toEqual({ main: '0xFFFF_FFFD', extra: '-3' })
+        expect(formatWord(15, 'hex+dec')).toEqual({ main: '0x0000_000F', extra: '15' })
+    })
+
+    test('the other formats are one 32-bit value', () => {
+        expect(formatWord(15, 'hex')).toEqual({ main: '0x0000_000F' })
+        expect(formatWord(5, 'bin')).toEqual({ main: '0000 0000 0000 0000 0000 0000 0000 0101' })
+        expect(formatWord(0xFFFFFFFF, 'dec')).toEqual({ main: '-1' })
     })
 })

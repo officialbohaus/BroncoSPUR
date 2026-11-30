@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { changedPorts, popSnapshot, pushSnapshot, type Snapshot } from '#src/ui/changes.ts'
+import { changedPorts, popSnapshot, pushSnapshot, stateEntries, stateKey, type Snapshot } from '#src/ui/changes.ts'
+import { mips } from '#src/presets/mips.ts'
+import { demo } from '#src/presets/programs.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/presets/stub.ts'
 
@@ -44,5 +46,41 @@ describe('change tracking', () => {
         sim.step()
         h = pushSnapshot(h, take(), sim.HISTORY_SIZE)
         expect([...changedPorts(h)].sort()).toEqual(['alu.out', 'mux.out', 'pc.q', 'pcAdd.sum'])
+    })
+})
+
+describe('stateEntries', () => {
+    test('an array gives one entry per index', () => {
+        expect(stateEntries('regs', [0, 5, 7])).toEqual([['regs[0]', 0], ['regs[1]', 5], ['regs[2]', 7]])
+    })
+
+    test('a Map gives one entry per address, in decimal', () => {
+        expect(stateEntries('dmem', new Map([[0, 8], [16, 3]]))).toEqual([['dmem[0]', 8], ['dmem[16]', 3]])
+    })
+
+    test('a number or undefined gives nothing', () => {
+        expect(stateEntries('pc', 4)).toEqual([])
+        expect(stateEntries('alu', undefined)).toEqual([])
+    })
+
+    test('stateKey matches the entry keys', () => {
+        expect(stateKey('regs', 8)).toBe('regs[8]')
+    })
+
+    test('registers and memory words written on a step show as changed, including new addresses', () => {
+        const sim = new Simulator(mips)
+        sim.load(demo.words)
+        const take = (): Snapshot => new Map([
+            ...stateEntries('regs', sim.inspect('regs')),
+            ...stateEntries('dmem', sim.inspect('dmem')),
+        ])
+        const history = [take()]
+        sim.step()   // addi $t0, $zero, 5
+        history.push(take())
+        expect([...changedPorts(history)]).toEqual(['regs[8]'])
+        while (sim.get('pc.q') < 0x20) { sim.step(); history.push(take()) }
+        sim.step()   // sw $t6, 4($zero): a word that wasn't there before
+        history.push(take())
+        expect([...changedPorts(history)]).toEqual(['dmem[4]'])
     })
 })

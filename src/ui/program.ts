@@ -24,3 +24,28 @@ export function atProgramEnd(circuit: Circuit, sim: Simulator): boolean {
     if (!program || program.size === 0) return true
     return sim.get(p.pc) > Math.max(...program.keys())
 }
+
+/** The DataMem in the circuit, if there is one. */
+export const dataMemId = (circuit: Circuit): string | undefined =>
+    circuit.components.find(c => c.type === 'DataMem')?.id
+
+/** The RegFile in the circuit, if there is one. */
+export const regFileId = (circuit: Circuit): string | undefined =>
+    circuit.components.find(c => c.type === 'RegFile')?.id
+
+/** The output driving an input port ("id.port"), if it's wired. */
+export const driverOf = (circuit: Circuit, input: string): string | undefined =>
+    circuit.wires.find(w => w.to === input)?.from
+
+/**
+ * Whether the current instruction reads or writes data memory (an `lw` or `sw`):
+ * the DataMem's `memRead` or `memWrite` is 1 this cycle.
+ */
+export function touchesMemory(circuit: Circuit, sim: Simulator): boolean {
+    const dmem = dataMemId(circuit)
+    if (!dmem) return false
+    return ['memRead', 'memWrite'].some(port => {
+        const src = driverOf(circuit, `${dmem}.${port}`)
+        return src !== undefined && sim.get(src) === 1
+    })
+}

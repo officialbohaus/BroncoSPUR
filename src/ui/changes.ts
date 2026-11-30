@@ -23,3 +23,18 @@ export function changedPorts(history: Snapshot[]): ReadonlySet<string> {
     const now = history[history.length - 1], before = history[history.length - 2]
     return new Set([...now].filter(([port, v]) => before.get(port) !== v).map(([port]) => port))
 }
+
+/**
+ * Snapshot entries for a component's state, so registers and memory get change
+ * highlighting too. An array (RegFile) gives `id[index]`, and a Map (DataMem) gives
+ * `id[address]`, both in decimal. Anything else gives nothing: a Register's value
+ * is already its `q` output.
+ */
+export function stateEntries(id: string, state: unknown): [string, number][] {
+    if (Array.isArray(state)) return state.map((v, i) => [`${id}[${i}]`, v])
+    if (state instanceof Map) return [...state].map(([k, v]) => [`${id}[${k}]`, v])
+    return []
+}
+
+/** The snapshot key for one register or memory word: `stateKey('regs', 8)` → `'regs[8]'`. */
+export const stateKey = (id: string, index: number) => `${id}[${index}]`

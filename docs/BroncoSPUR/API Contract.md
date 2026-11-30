@@ -56,7 +56,7 @@ The constructor builds and settles the circuit, and sets `cycle` to 0. It throws
 
 | Member | Returns | Status | What it does |
 |---|---|---|---|
-| `sim.step()` | `void` | ✅ | Advances one clock edge. Every stateful component computes its next state from the current values, all states commit at once, then everything settles once. `cycle` goes up by 1, and the previous cycle is saved to history. |
+| `sim.step()` | `void` | ✅ | Advances one clock edge. Every stateful component computes its next state from the current values, all states commit at once, then everything settles once. `cycle` goes up by 1, and the previous cycle is saved to history. **All or nothing:** if a component throws (e.g. a misaligned `DataMem` access), the sim is left exactly as it was and the error is rethrown, so the UI can show it and carry on. |
 | `sim.back()` | `void` | ✅ | Restores the previous cycle's state and values. `cycle` goes down by 1. **Throws** if `canBack` is false: the UI must check `canBack` first, so reaching that point is a bug. |
 | `sim.canBack` | `boolean` | ✅ | A read-only getter: whether `back()` would succeed. False at cycle 0, after `reset()`, and once the last `HISTORY_SIZE` cycles have all been undone. The UI disables Back based on it. |
 | `sim.reset()` | `void` | ✅ | Restores the initial state, clears the history and sets `cycle` to 0. **Does nothing at cycle 0**, so the UI never needs to disable Reset. It works at any cycle count, including past the history cap. |
@@ -161,3 +161,4 @@ None. All three were decided on 2026-11-28 (see the change log).
   `InstrMem` is added.
 - 2026-11-28: `inspect()` implemented. It throws on an unknown id. The ALU moves to P&H 4-bit codes: input `func` is renamed to `op`, `zero` is a computed 1-bit output, and `slt` is added. The stub's `aluOp` is now 4 bits.
 - 2026-11-30: The five "Decide first" items from [[Checkpoints]] are accepted: decoders never throw (unknown → all-zero control, add for the ALU); `DataMem` checks alignment only while reading or writing; `Control` outputs use the P&H names; `beq` disassembles with its raw offset; `DataMem` takes `init`. All six remaining components, `disassemble` and the `mips` preset are delivered.
+- 2026-11-30: `step()` is all or nothing: a throw leaves state, values, cycle and history unchanged. `mips` replaces `stub` in the UI.

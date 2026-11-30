@@ -479,3 +479,35 @@ describe('inspect', () => {
         expect(sim.get('imem.instr')).toBe(0xAAAA)
     })
 })
+
+describe('step is all or nothing', () => {
+    // A counter whose value addresses a DataMem that reads every cycle: the read is
+    // fine at 0 and misaligned at 1, so the second settle throws.
+    const circuit = {
+        version: 1 as const,
+        components: [
+            { id: 'pc', type: 'Register' },
+            { id: 'one', type: 'Constant', params: { value: 1 } },
+            { id: 'rd', type: 'Constant', params: { value: 1, width: 1 } },
+            { id: 'add', type: 'Adder' },
+            { id: 'dmem', type: 'DataMem' },
+        ],
+        wires: [
+            { from: 'pc.q', to: 'add.a' },
+            { from: 'one.out', to: 'add.b' },
+            { from: 'add.sum', to: 'pc.d' },
+            { from: 'pc.q', to: 'dmem.addr' },
+            { from: 'rd.out', to: 'dmem.memRead' },
+        ],
+    }
+
+    test('a throwing step leaves state, values, cycle and history unchanged', () => {
+        const sim = new Simulator(circuit)
+        expect(() => sim.step()).toThrow(/misaligned/)
+        expect(sim.cycle).toBe(0)
+        expect(sim.get('pc.q')).toBe(0)
+        expect(sim.get('add.sum')).toBe(1)
+        expect(sim.canBack).toBe(false)
+        expect(() => sim.step()).toThrow(/misaligned/)   // and it fails the same way again
+    })
+})

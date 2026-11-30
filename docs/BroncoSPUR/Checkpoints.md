@@ -4,7 +4,7 @@ See [[Scope]] for what each horizon contains, and [[API Contract]] for the inter
 
 ## Where things stand (Sat 11/28, late)
 
-**Update Mon 11/30, morning:** the sim caught up. All six components, the disassembler and the hand-written `mips` preset are in, and the Mon noon gate test passes. The critical path is now the UI integration (section 4).
+**Update Mon 11/30, morning:** the sim caught up. All six components, the disassembler and the hand-written `mips` preset are in, and the Mon noon gate test passes. The UI integration (section 4) is in too, apart from polishing the layout. What's left is Tuesday: the classmate trial, the projector test and the slides.
 
 **The UI is ahead of schedule. The sim is behind, and is now the critical path.** Everything the UI can do without new sim components is built, and the remaining UI work for Dec 2 waits on the MIPS components and preset.
 
@@ -24,9 +24,13 @@ See [[Scope]] for what each horizon contains, and [[API Contract]] for the inter
 | Sat (sim) | `RegFile`, `DataMem`, `SignExtend`, `ShiftLeft2`, `Control`, `AluControl` | ✅ Done Mon 11/30 morning |
 | Sun (sim) | The MIPS preset, the demo program, the end-to-end test, the disassembler | ✅ Done Mon 11/30 morning |
 | Sun (sim) | `circuitBuilder` | ✂️ Cut (first in the cut order); the preset is hand-written |
-| Sun (UI) | State panel sections: PC and instruction, Registers, Data memory | Unblocked |
-| Mon (UI) | Integrating the preset, the program selector | Unblocked |
-| Mon (UI) | A−/A+ text sizing | Not started, not blocked |
+| Sun (UI) | State panel sections: PC and instruction, Registers, Data memory | ✅ Done Mon 11/30 |
+| Mon (UI) | Integrating the preset, catching Step errors, the program selector (Demo, Sum loop) | ✅ Done Mon 11/30 |
+| Mon (UI) | Change highlighting for registers and memory | ✅ Done Mon 11/30 |
+| Mon (UI) | A−/A+ text sizing | ✅ Done Mon 11/30 |
+| Mon (UI) | Refining the MIPS layout by dragging, then Copy layout | Not started |
+| Mon (UI) | "Show values" toggle, if the chips crowd the canvas | Not started, optional |
+| Tue | Light-theme fallback | Not started (cut 4th if short) |
 | **Mon noon** | **Gate: the preset's end-to-end test passes** | **✅ Passed** (`test/presets/mips.test.ts`) |
 
 ## Decide first (Sun morning, before writing Control and DataMem)

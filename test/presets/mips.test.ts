@@ -51,8 +51,8 @@ describe('mips preset', () => {
         expect(sim.inspect<number[]>('regs')).toEqual(before)
     })
 
-    test('the demo program is all in the supported subset', () => {
-        for (const word of demo.words) expect(disassemble(word)).not.toMatch(/unknown/)
+    test.each(programs.map(p => [p.name, p]))('%s is all in the supported subset', (_, program) => {
+        for (const word of program.words) expect(disassemble(word)).not.toMatch(/unknown/)
     })
 
     test('back undoes a register write and a memory write', () => {

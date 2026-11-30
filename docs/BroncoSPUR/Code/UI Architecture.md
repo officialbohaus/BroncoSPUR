@@ -4,17 +4,18 @@
 
 ## The screen
 
-`App.tsx` lays out a CSS grid: a header across the top, the side panel on the left (`--panel-width`, 18rem), and the canvas filling the rest. It currently loads the **stub** preset (`const circuit = stub`); the MIPS preset replaces it once it exists.
+`App.tsx` lays out a CSS grid: a header across the top, the side panel on the left (`--panel-width`, 18rem), and the canvas filling the rest. It loads the **MIPS** preset (`const circuit = mips`) with the first program from `src/presets/programs.ts` already loaded.
 
 | Part | Where | What it does |
 |---|---|---|
-| Header | `App.tsx` | Brand mark and name, the circuit's name (becomes the program selector) |
-| Side panel | `App.tsx` `Section`, `Inspector.tsx` | Collapsible sections; for now only the Inspector. PC/instruction, Registers and Data memory come with the MIPS components. |
+| Header | `App.tsx` | Brand mark and name, the circuit's name, the **program selector** (`view.load(words)`), and **A− / A+** (`TextSize`: Compact 14px / Default 16px / Projector 20px on the root font size, which every `rem` scales with) |
+| Side panel | `StatePanel.tsx`, `Inspector.tsx` | Collapsible sections: Inspector, PC and instruction, Registers, Data memory. Each state section renders nothing for a circuit without its component. |
+| Error box | `App.tsx` | Shown when Step throws (e.g. a misaligned `lw`), top centre of the canvas |
 | Canvas | `Canvas.tsx` | React Flow: nodes, wires, zoom controls, the layout panel, junction dots |
 | Toolbar | `App.tsx` `Toolbar` | Back · Step · Reset, floating top right |
 | Cycle chip | `App.tsx` | `Cycle 004`, bottom left |
 
-`Section` keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies.
+`Section` (in `StatePanel.tsx`) keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies. Registers and Data memory each have one format toggle in the header: hex · dec (the default) → hex → bin → dec (`PanelFormat` in `format.ts`). Data memory starts collapsed and opens the first time `touchesMemory()` is true, i.e. an `lw` or `sw` is the current instruction. For a `RegFile`, the Inspector shows only the registers the current instruction reads and writes.
 
 ## Keeping React in step with the sim: `SimContext`
 
@@ -29,13 +30,14 @@ What `SimView` carries:
 | Member | Purpose |
 |---|---|
 | `sim`, `circuit`, `version` | The simulator, the circuit file, the change counter |
-| `step()`, `back()`, `reset()` | Drive the sim, update change tracking, bump `version`. `back()` checks `canBack` first. `reset()` also clears the pinned wire. |
-| `canStep` | False once the PC is past the last loaded instruction (`atProgramEnd`, below) |
+| `step()`, `back()`, `reset()`, `load(words)` | Drive the sim, update change tracking, bump `version`. `back()` checks `canBack` first. `reset()` and `load()` also clear the pinned wire and the error. |
+| `error`, `dismissError()` | The message from a Step that threw. `sim.step()` is all or nothing, so the sim is still on the same cycle; Back, Reset and load clear it. |
+| `canStep` | False once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set |
 | `pinned` / `setPinned` | The wire whose value tooltip is pinned (an edge id) |
 | `hovered` / `setHovered` | The wire under the mouse |
 | `hoveredPort` / `setHoveredPort` | The port chip under the mouse, whose wires light up |
 | `formatOf(port, width)`, `cycleFormat(port, width)` | The display format per **driving** port, shared by its chip, all its wires and the Inspector. Defaults to binary at 5 bits or fewer, hex otherwise. |
-| `changed` | The set of output ports whose value changed on the last clock edge, drawn in lime |
+| `changed` | What changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`) |
 
 The Back button is disabled from `sim.canBack`; Step from `canStep`. Reset is never disabled, since `reset()` is a no-op at cycle 0.
 
@@ -48,12 +50,13 @@ Lime means "changed on the last clock edge". To know that, the UI keeps one **sn
 - `back()`: pop the last one (`popSnapshot`).
 - `reset()`: start over with a fresh cycle-0 snapshot.
 
-`changedPorts(history)` compares the last two snapshots. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it. The functions are pure and tested in `test/ui/changes.test.ts`. Registers and memory contents will be tracked the same way once `RegFile` and `DataMem` exist, by snapshotting `inspect()`.
+`changedPorts(history)` compares the last two snapshots. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it. The functions are pure and tested in `test/ui/changes.test.ts`. Registers and memory are in the same snapshots: `stateEntries(id, inspect(id))` turns an array state into `id[i]` entries and a Map state into `id[address]` entries, so a word written for the first time counts as changed.
 
 ## End of program: `program.ts`
 
 - **`pcPort(circuit)`** finds the `InstrMem` and follows the wire into its `addr` input back to its driver, which is the PC's output (`pc.q` in MIPS). It doesn't assume the PC's id.
 - **`atProgramEnd(circuit, sim)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
+- **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, sim)`** is true while the DataMem's `memRead` or `memWrite` is 1.
 
 ## The canvas: `Canvas.tsx`
 

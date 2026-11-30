@@ -265,21 +265,32 @@ export class Simulator {
         }
     }
 
+    /**
+     * Advances one clock edge. All or nothing: if a component throws (e.g. DataMem on
+     * a misaligned address), the sim is left exactly as it was and the error is rethrown.
+     */
     step() {
         // store old sim state before changing
-        this.history[this.currCycleIndex] = this.getSimState()
-        // create temp map for iterative value calculation
-        const next = new Map<string, any>()
-        // for each [id and ComponentDef] of each component
-        for (const [id, def] of this.defs) {
-            // if ComponentDef has clock specified, evaluate next state
-            if (def.clock)
-                // store next state for component as fxn of its clock method
-                next.set(id, def.clock(this.readInputs(id), this.state.get(id)))
+        const before = this.getSimState()
+        try {
+            // create temp map for iterative value calculation
+            const next = new Map<string, any>()
+            // for each [id and ComponentDef] of each component
+            for (const [id, def] of this.defs) {
+                // if ComponentDef has clock specified, evaluate next state
+                if (def.clock)
+                    // store next state for component as fxn of its clock method
+                    next.set(id, def.clock(this.readInputs(id), this.state.get(id)))
+            }
+            for (const [id, s] of next)
+                this.state.set(id, s)
+            this.settle()
+        } catch (e) {
+            this.state = before.state
+            this.values = before.values
+            throw e
         }
-        for (const [id, s] of next)
-            this.state.set(id, s)
-        this.settle()
+        this.history[this.currCycleIndex] = before
         this.historyBalance += this.historyBalance < this.HISTORY_SIZE ? 1 : 0
         this.cycle++
     }

@@ -1,4 +1,5 @@
 import { describe } from '#src/sim/library.ts'
+import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import type { Port } from '#src/sim/types.ts'
 import { formatValue } from './format.ts'
 import { useSim } from './SimContext.ts'
@@ -35,6 +36,10 @@ export function Inspector({ selected }: { selected: string | null }) {
     }
 
     const state = sim.inspect(component.id)
+    const input = (port: string) => {
+        const src = driverOf(port)
+        return src === undefined ? undefined : sim.get(src)
+    }
 
     return (
         <div className="inspector">
@@ -50,8 +55,30 @@ export function Inspector({ selected }: { selected: string | null }) {
                     {outputs.map(p => row(p, `${component.id}.${p.name}`))}
                 </tbody>
             </table>
-            {state !== undefined && <State state={state} />}
+            {component.type === 'RegFile' && Array.isArray(state)
+                ? <RegsInUse regs={state} read={[input('readReg1'), input('readReg2')]}
+                    write={input('regWrite') === 1 ? input('writeReg') : undefined} />
+                : state !== undefined && <State state={state} />}
         </div>
+    )
+}
+
+/**
+ * For a RegFile, only the registers the current instruction reads or writes
+ * (Decisions/UI, "Left panel"). The full list is in the Registers section.
+ */
+function RegsInUse({ regs, read, write }: { regs: number[]; read: (number | undefined)[]; write: number | undefined }) {
+    const rows: [string, number][] = [
+        ...[...new Set(read)].filter(r => r !== undefined).map(r => [`read ${REG_NAMES[r]}`, r] as [string, number]),
+        ...(write !== undefined ? [[`write ${REG_NAMES[write]}`, write] as [string, number]] : []),
+    ]
+    return (
+        <table className="value-table">
+            <tbody>
+                <tr className="table-group"><td colSpan={2}>Registers in use</td></tr>
+                {rows.map(([label, r]) => <tr key={label}><th>{label}</th><td>{hex32(regs[r])}</td></tr>)}
+            </tbody>
+        </table>
     )
 }
 

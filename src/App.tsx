@@ -1,17 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
-import { stub } from '#src/presets/stub.ts'
+import { mips } from '#src/presets/mips.ts'
+import { programs } from '#src/presets/programs.ts'
 import { Canvas } from '#src/ui/Canvas.tsx'
 import { Icon } from '#src/ui/Icon.tsx'
 import { Inspector } from '#src/ui/Inspector.tsx'
 import { SimContext, useSimulator, type SimView } from '#src/ui/SimContext.ts'
+import { DataMemorySection, ProgramSection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 
-// The stub preset until the MIPS preset lands (see docs/BroncoSPUR/Checkpoints.md).
-const circuit = stub
+const circuit = mips
 
 function App() {
-    const view = useSimulator(circuit)
+    const [programIndex, setProgramIndex] = useState(0)
+    const view = useSimulator(circuit, programs[0].words)
     const [selected, setSelected] = useState<string | null>(null)
+
+    const choose = (i: number) => {
+        setProgramIndex(i)
+        view.load(programs[i].words)
+    }
 
     return (
         <SimContext value={view}>
@@ -25,13 +32,23 @@ function App() {
                         </span>
                     </div>
                     <span className="header-divider" />
-                    <span className="header-circuit">Stub circuit</span>
+                    <span className="header-circuit">Single-cycle MIPS</span>
+                    <label className="program-select">
+                        <span>Program</span>
+                        <select value={programIndex} onChange={e => choose(Number(e.target.value))}>
+                            {programs.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
+                        </select>
+                    </label>
+                    <TextSize />
                 </header>
 
                 <aside className="panel">
-                    <Section title="Inspector">
+                    <SimpleSection title="Inspector">
                         <Inspector selected={selected} />
-                    </Section>
+                    </SimpleSection>
+                    <ProgramSection />
+                    <RegistersSection />
+                    <DataMemorySection />
                 </aside>
 
                 <main className="canvas">
@@ -39,6 +56,14 @@ function App() {
                         <Canvas onSelect={setSelected} />
                     </ReactFlowProvider>
                     <Toolbar view={view} />
+                    {view.error && (
+                        <div className="sim-error" role="alert">
+                            <strong>Step failed</strong>
+                            <span>{view.error}</span>
+                            <span className="muted">Back or Reset to continue.</span>
+                            <button className="sim-error-close" onClick={view.dismissError} title="Dismiss">×</button>
+                        </div>
+                    )}
                     <div className="chip cycle-chip">
                         <span>Cycle</span>
                         <strong>{String(view.sim.cycle).padStart(3, '0')}</strong>
@@ -65,17 +90,25 @@ function Toolbar({ view }: { view: SimView }) {
     )
 }
 
-/** A collapsible panel section. Collapsed state doesn't persist across reloads. */
-function Section({ title, children, startOpen = true }: { title: string; children: React.ReactNode; startOpen?: boolean }) {
-    const [open, setOpen] = useState(startOpen)
+// A−/A+ (Decisions/UI, "Sizing"): sets the root font size, which every rem in the
+// interface scales with. The canvas has its own zoom. Doesn't persist across reloads.
+const SIZES = [
+    { name: 'Compact', px: 14 },
+    { name: 'Default', px: 16 },
+    { name: 'Projector', px: 20 },
+]
+
+function TextSize() {
+    const [i, setI] = useState(1)
+    useEffect(() => {
+        document.documentElement.style.fontSize = `${SIZES[i].px}px`
+    }, [i])
     return (
-        <section className="section">
-            <button className="section-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-                <span className={`section-chevron${open ? '' : ' closed'}`}><Icon name="chevron" size="0.75rem" /></span>
-                {title}
-            </button>
-            {open && <div className="section-body">{children}</div>}
-        </section>
+        <div className="text-size" role="group" aria-label="Text size">
+            <button className="tool" onClick={() => setI(i - 1)} disabled={i === 0} title="Smaller text">A−</button>
+            <span className="text-size-name">{SIZES[i].name}</span>
+            <button className="tool" onClick={() => setI(i + 1)} disabled={i === SIZES.length - 1} title="Larger text">A+</button>
+        </div>
     )
 }
 

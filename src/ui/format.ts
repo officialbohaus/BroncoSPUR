@@ -60,3 +60,23 @@ export function formatStacked(value: number, width: number, format: Format): Sta
     }
     return { lines: [formatValue(value, width, format)], size: 'normal' }
 }
+
+/**
+ * The Registers and Data memory sections each have one format toggle
+ * (Decisions/UI, "Left panel"). The default shows hex plus signed decimal.
+ */
+export type PanelFormat = 'hex+dec' | Format
+
+const PANEL_CYCLE: PanelFormat[] = ['hex+dec', 'hex', 'bin', 'dec']
+
+/** hex + dec → hex → binary → decimal → hex + dec */
+export const nextPanelFormat = (f: PanelFormat): PanelFormat =>
+    PANEL_CYCLE[(PANEL_CYCLE.indexOf(f) + 1) % PANEL_CYCLE.length]
+
+export const panelFormatLabel: Record<PanelFormat, string> = { 'hex+dec': 'hex · dec', hex: 'hex', bin: 'bin', dec: 'dec' }
+
+/** A 32-bit word in a panel format: the main text, plus signed decimal beside it for `hex+dec`. */
+export function formatWord(value: number, format: PanelFormat): { main: string; extra?: string } {
+    if (format === 'hex+dec') return { main: formatValue(value, 32, 'hex'), extra: formatValue(value, 32, 'dec') }
+    return { main: formatValue(value, 32, format) }
+}

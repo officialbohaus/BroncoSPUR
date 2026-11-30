@@ -12,7 +12,7 @@ BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has two halves t
 The seam is the circuit file: `{ version, components, wires, layout }`. The simulator reads `components` and `wires` and ignores `layout`; the UI reads all of it.
 
 ```
-                 src/presets/stub.ts  (CircuitFile: components, wires, layout)
+                 src/presets/mips.ts  (CircuitFile: components, wires, layout)
                           │
           ┌───────────────┴────────────────┐
           ▼                                ▼
@@ -42,11 +42,16 @@ src/
     components/
       basic.ts          Adder, Constant, Register, Mux2, Alu (+ ALU_OP codes)
       gates.ts          And, Or, Xor, Nand, Nor, Xnor, Not (helpers only)
-      memory.ts         InstrMem (RegFile and DataMem go here)
-      wiring.ts         Slice (SignExtend, ShiftLeft2 go here)
+      memory.ts         InstrMem, RegFile, DataMem
+      wiring.ts         Slice, SignExtend, ShiftLeft2
+      control.ts        Control, AluControl
+      decodeTables.ts   the MIPS decode tables, as plain data
     tools/
-      circuitBuilder.ts empty: optional for Dec 2, see Checkpoints
+      disassembler.ts   instruction word → assembly text, for display
+      circuitBuilder.ts empty: cut for Dec 2, see Checkpoints
   presets/
+    mips.ts             single-cycle MIPS (P&H 4.17 without jump) with its layout
+    programs.ts         demo programs with their expected end state
     stub.ts             the 8-component test circuit with its layout
   ui/
     SimContext.ts       owns the Simulator; step/back/reset, pin and hover, formats, change tracking
@@ -54,20 +59,21 @@ src/
     ComponentNode.tsx   one node: card or pill, port chips with values
     WireEdge.tsx        one wire: routed path, jumps, labels, highlight
     Inspector.tsx       the selected node's ports and state
+    StatePanel.tsx      panel sections: PC and instruction, Registers, Data memory
     registry.ts         how each component type is drawn
     toFlow.ts           circuit → React Flow nodes and edges
     format.ts           hex/bin/dec formatting, stacked (multi-line) values
     measure.ts          size of a formatted value, for node sizing
     ValueText.tsx       draws a stacked value
     changes.ts          per-cycle snapshots: what changed on the last clock edge
-    program.ts          finds the PC; end-of-program check
+    program.ts          finds the PC, RegFile and DataMem; end of program; memory access
     layoutSource.ts     Copy layout: positions → preset source code
     Icon.tsx            line icons
     routing/
       route.ts          libavoid: nodes and ports in, routes out
       geometry.ts       paths, label points, junction dots, wire jumps
       useWireRoutes.ts  the React hook that reroutes when geometry changes
-  App.tsx               header, side panel, canvas, toolbar, cycle chip
+  App.tsx               header (program selector, A−/A+), side panel, canvas, toolbar, error box, cycle chip
   index.css             theme tokens and all styles
 test/                   mirrors src/ (test/sim, test/ui, test/presets)
 docs/BroncoSPUR/        this vault

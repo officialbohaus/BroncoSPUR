@@ -30,4 +30,23 @@ export const demo: Program = {
     },
 }
 
-export const programs: Program[] = [demo]
+// Sums 5 + 4 + 3 + 2 + 1 with a loop. There's no `j`, so the jump back is
+// `beq $zero, $zero, -4`, which is always taken.
+export const sumLoop: Program = {
+    name: 'Sum loop',
+    words: [
+        0x20080005, // 0x00  addi $t0, $zero, 5     n = 5
+        0x20090000, // 0x04  addi $t1, $zero, 0     sum = 0
+        0x11000003, // 0x08  beq  $t0, $zero, 3     loop: if n == 0, go to done (0x18)
+        0x01284820, // 0x0C  add  $t1, $t1, $t0     sum += n
+        0x2108FFFF, // 0x10  addi $t0, $t0, -1      n -= 1
+        0x1000FFFC, // 0x14  beq  $zero, $zero, -4  go to loop (0x08)
+        0xAC090008, // 0x18  sw   $t1, 8($zero)     done: mem[0x8] = 15
+    ],
+    expected: {
+        regs: { 8: 0, 9: 15 },
+        mem: { 0x0: 8, 0x8: 15 },
+    },
+}
+
+export const programs: Program[] = [demo, sumLoop]

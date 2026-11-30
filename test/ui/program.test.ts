@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/presets/stub.ts'
-import { atProgramEnd, pcPort } from '#src/ui/program.ts'
+import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId, touchesMemory } from '#src/ui/program.ts'
+import { mips } from '#src/presets/mips.ts'
+import { demo } from '#src/presets/programs.ts'
 import type { Circuit } from '#src/sim/types.ts'
 
 // PC counting by 4 and addressing an InstrMem.
@@ -47,5 +49,28 @@ describe('atProgramEnd', () => {
 
     test('an empty program is already at its end', () => {
         expect(atProgramEnd(fetch, new Simulator(fetch))).toBe(true)
+    })
+})
+
+describe('circuit lookups', () => {
+    test('find the RegFile, the DataMem and a wire driver', () => {
+        expect(regFileId(mips)).toBe('regs')
+        expect(dataMemId(mips)).toBe('dmem')
+        expect(driverOf(mips, 'dmem.memRead')).toBe('control.MemRead')
+        expect(driverOf(mips, 'nope.in')).toBeUndefined()
+        expect(regFileId(stub)).toBeUndefined()
+    })
+
+    test('touchesMemory is true exactly while lw or sw is the current instruction', () => {
+        const sim = new Simulator(mips)
+        sim.load(demo.words)
+        const touched: boolean[] = []
+        while (!atProgramEnd(mips, sim)) { touched.push(touchesMemory(mips, sim)); sim.step() }
+        // addi addi add lw beq slt sub sw (the beq skips one)
+        expect(touched).toEqual([false, false, false, true, false, false, false, true])
+    })
+
+    test('touchesMemory is false for a circuit without a DataMem', () => {
+        expect(touchesMemory(stub, new Simulator(stub))).toBe(false)
     })
 })
