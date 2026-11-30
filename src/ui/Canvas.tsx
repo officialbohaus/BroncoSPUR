@@ -6,6 +6,7 @@ import { layoutSource } from './layoutSource.ts'
 import { useSim } from './SimContext.ts'
 import { toFlow, type ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { WireEdge } from './WireEdge.tsx'
+import { useVariant } from './prototype/variant.ts'
 import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWireRoutes.ts'
 
 const nodeTypes = { component: ComponentNode }
@@ -22,7 +23,10 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
     const flow = useMemo(() => toFlow(circuit), [circuit])
     const [nodes, setNodes, onNodesChange] = useNodesState(flow.nodes)
     const edges = useMemo(() => flow.edges.map(e => ({ ...e, selectable: false })), [flow])
-    const routing = useWireRoutes(flow.edges)
+    // PROTOTYPE: broken control wires aren't routed, so data wires get the room (prototype/ControlBreak.tsx).
+    const breakControl = useVariant() !== '0'
+    const routed = useMemo(() => breakControl ? flow.edges.filter(e => !e.data?.control) : flow.edges, [flow, breakControl])
+    const routing = useWireRoutes(routed)
 
     return (
         <RoutesContext value={routing}>

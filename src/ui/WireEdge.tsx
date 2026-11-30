@@ -5,6 +5,9 @@ import type { WireEdge as WireEdgeType } from './toFlow.ts'
 import { ValueText } from './ValueText.tsx'
 import { midpoint, pathD } from './routing/geometry.ts'
 import { useRoutes } from './routing/useWireRoutes.ts'
+import { activeInputs } from './prototype/activeWires.ts'
+import { useVariant } from './prototype/variant.ts'
+import { ControlBreak } from './prototype/ControlBreak.tsx'
 
 /**
  * A wire, drawn along its libavoid route (see routing/), jumping wires from other
@@ -17,7 +20,8 @@ import { useRoutes } from './routing/useWireRoutes.ts'
  */
 export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const { id, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
-    const { sim, pinned, hovered, hoveredPort, changed, formatOf, cycleFormat } = useSim()
+    const { sim, circuit, version, pinned, hovered, hoveredPort, changed, formatOf, cycleFormat } = useSim()
+    const showActive = useVariant() !== '0'   // PROTOTYPE: active-wire highlighting
     const { routes, hops } = useRoutes()
     const route = routes.get(id)
     const [path, labelX, labelY] = route
@@ -34,11 +38,28 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     // Lit by hovering a port chip: the output driving this wire, or the input it feeds
     // (the edge id is the destination port). Only the stroke changes, no value label.
     const lit = hoveredPort !== null && (hoveredPort === from || hoveredPort === id)
+    // PROTOTYPE: control wires are drawn broken: two stubs, and the driven port's chip
+    // names the signal (prototype/ControlBreak.tsx).
+    if (control && showActive) return (
+        <ControlBreak id={id}
+            source={{ x: sourceX, y: sourceY }} sourcePosition={sourcePosition}
+            target={{ x: targetX, y: targetY }} targetPosition={targetPosition}
+            lit={lit} active={activeInputs(circuit, sim, version).has(id) && sim.get(from) !== 0} />
+    )
     const at = { transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }
 
-    const stroke = control
+    let stroke = control
         ? (value === 0 && !lit ? 'var(--control-dim)' : 'var(--control)')
         : (hot || lit ? 'var(--wire-hot)' : 'var(--wire)')
+    // PROTOTYPE: a wire is active when the input it feeds (the edge id) is used this
+    // cycle (prototype/activeWires.ts). Active data wires are lime, active control wires
+    // amber; inactive ones of both kinds fade. Hovering still wins.
+    if (showActive && !hot && !lit) {
+        const active = activeInputs(circuit, sim, version).has(id)
+        stroke = control
+            ? (active ? 'var(--control)' : 'var(--control-faint)')
+            : (active ? 'var(--wire-active)' : 'var(--wire-faint)')
+    }
 
     return (
         <>

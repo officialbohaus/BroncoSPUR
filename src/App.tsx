@@ -6,6 +6,7 @@ import { Canvas } from '#src/ui/Canvas.tsx'
 import { Icon } from '#src/ui/Icon.tsx'
 import { Inspector } from '#src/ui/Inspector.tsx'
 import { SimContext, useSimulator, type SimView } from '#src/ui/SimContext.ts'
+import { PrototypeSwitcher } from '#src/ui/prototype/PrototypeSwitcher.tsx'
 import { DataMemorySection, ProgramSection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 
 const circuit = mips
@@ -70,6 +71,7 @@ function App() {
                     </div>
                 </main>
             </div>
+            <PrototypeSwitcher />
         </SimContext>
     )
 }

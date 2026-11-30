@@ -34,6 +34,9 @@
   --wire-hot: #c4cad2;
   --control: var(--amber);
   --control-dim: var(--amber-dim);
+  --wire-active: rgba(255, 255, 255, 0.82);   /* PROTOTYPE: white, a data wire used this cycle */
+  --wire-faint: rgba(75, 83, 95, 0.55);
+  --control-faint: rgba(242, 184, 75, 0.2);
   --grid-dot: rgba(255, 255, 255, 0.09);
 
   --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -359,6 +362,8 @@ button.port-name:hover { color: var(--text-strong); }
 
 .port-value, .port-value-peek { border-left: 1px solid rgba(255, 255, 255, 0.16); }
 .port-value { color: var(--text-strong); }
+/* Input chips mirror outputs (value | name), so their divider is on the value's right. */
+.port-value-in { border-left: 0; border-right: 1px solid rgba(255, 255, 255, 0.16); }
 /* Lime means "changed on the last clock edge", so hover is an underline instead. */
 .port-value:not(:disabled):hover { text-decoration: underline dotted; text-underline-offset: 2px; }
 .port-value:disabled { cursor: default; }
@@ -503,6 +508,8 @@ button.port-name:hover { color: var(--text-strong); }
 
 .state-table td.changed, .pc-value.changed { color: var(--lime); }
 .state-table td.word-extra { width: 5.5rem; color: var(--text-muted); }
+/* keep a gap between an address and its value (both are long hex) */
+.state-table th { padding-right: 0.75rem; white-space: nowrap; }
 .state-table td.word-extra.changed { color: var(--lime); }
 
 /* ---------- Errors ---------- */

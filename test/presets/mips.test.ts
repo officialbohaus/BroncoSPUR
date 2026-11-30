@@ -85,6 +85,11 @@ describe('mips preset', () => {
                 expect(pos.id).toBe(key)
         })
 
+        test('positions are on the 16px canvas grid, so ports line up (see ui/portGrid.ts)', () => {
+            for (const { x, y } of Object.values(mips.layout.nodes))
+                expect(Math.abs(x % 16) + Math.abs(y % 16)).toBe(0)
+        })
+
         test('positions are finite and no two components share one', () => {
             const seen = new Set<string>()
             for (const { x, y } of Object.values(mips.layout.nodes)) {
