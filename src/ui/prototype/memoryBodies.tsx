@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- prototype: components and their table live together */
-// PROTOTYPE (branch control-visuals): RegFile, InstrMem and DataMem show their
+// RegFile, InstrMem and DataMem show their
 // contents inside the node, as divided pills like an output chip: register number or
 // address on the left, the stored value on the right. Following the rule that a
 // control signal is drawn inside what it controls:

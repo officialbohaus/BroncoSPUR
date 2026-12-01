@@ -1,6 +1,6 @@
-/* PROTOTYPE (branch control-visuals). Amber = chosen by a control signal, the same
-   colour as control wires, so cause and effect match. Slice highlights use lime-tint
-   on bright text: the range is a param, not a control signal. */
+/* The schematic drawings (Decisions/UI, "Schematic visuals"). Amber = chosen by a
+   control signal, the same colour as control wires, so cause and effect match. Colours
+   are theme tokens from index.css, so the light theme applies here too. */
 
 .pv-node { isolation: isolate; }
 
@@ -14,12 +14,11 @@
   pointer-events: none;
 }
 
-.pv-path-on, .pv-wire-on { stroke: var(--amber); stroke-width: 2; stroke-linecap: round; }
+.pv-path-on{ stroke: var(--amber); stroke-width: 2; stroke-linecap: round; }
 .pv-path-off { stroke: var(--wire); stroke-width: 1.25; stroke-dasharray: 3 3; }
 .pv-lever { stroke: var(--amber); stroke-width: 3; stroke-linecap: round; }
 .pv-contact { fill: var(--bg-canvas); stroke: var(--wire); stroke-width: 1.5; }
 .pv-contact-on { fill: var(--amber); }
-.pv-arrowhead { fill: var(--amber); }
 
 .pv-id {
   position: absolute;
@@ -37,111 +36,13 @@
 .pv-muted { font-family: var(--mono); font-size: 9px; font-weight: 400; color: var(--text-muted); }
 
 /* ---- ALU ---- */
-.pv-op-row { display: flex; gap: 3px; }
-.pv-op-box {
-  padding: 3px 5px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  font-family: var(--mono);
-  font-size: 9px;
-  color: var(--text-faint);
-}
-.pv-on {
-  border-color: var(--amber);
-  background: rgba(var(--amber-rgb), 0.16);
-  color: var(--amber);
-  box-shadow: 0 0 8px rgba(var(--amber-rgb), 0.25);
-}
-.pv-op-list { display: flex; flex-direction: column; gap: 1px; }
-.pv-op-item {
-  display: flex;
-  gap: 8px;
-  padding: 1px 6px;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--text-faint);
-}
-.pv-glyph { width: 8px; text-align: center; }
+
 .pv-expr { font-family: var(--mono); font-size: 12px; color: var(--text-muted); }
 .pv-big { font-size: 22px; color: var(--amber); vertical-align: -2px; }
 .pv-op-strip { display: flex; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--text-faint); }
 .pv-on-text { color: var(--amber); }
 
-/* ---- Slice ---- */
-.pv-slice-title { font-family: var(--mono); font-size: 10px; color: var(--text-strong); white-space: nowrap; }
-.pv-bit-row { display: flex; }
-.pv-bit {
-  width: 9px;
-  font-family: var(--mono);
-  font-size: 9px;
-  line-height: 13px;
-  text-align: center;
-  color: var(--text-faint);
-}
-.pv-bit.pv-nibble { margin-right: 2px; }
-.pv-bit-on { background: rgba(var(--lime-rgb), 0.16); color: var(--text-strong); }
-
-.pv-ribbon { display: flex; height: 14px; }
-.pv-tick { width: 5px; border-right: 1px solid var(--bg-canvas); background: var(--tick); }
-.pv-tick-1 { background: var(--tick-1); }
-.pv-tick-in { background: rgba(var(--lime-rgb), 0.3); }
-.pv-tick-in.pv-tick-1 { background: var(--lime); }
-.pv-tick.pv-byte { margin-right: 2px; }
-.pv-bracket-row { display: flex; height: 4px; }
-.pv-bracket-cell { width: 5px; }
-.pv-bracket-cell.pv-byte { margin-right: 2px; }
-.pv-bracket-cell.pv-in { border-bottom: 1.5px solid var(--lime); }
-/* the gap inside the range is bridged so the bracket is one line */
-.pv-bracket-cell.pv-in.pv-byte:not(.pv-last) { margin-right: 0; padding-right: 2px; box-sizing: content-box; }
-.pv-bracket-cell.pv-first { border-left: 1.5px solid var(--lime); }
-.pv-bracket-cell.pv-last { border-right: 1.5px solid var(--lime); }
-.pv-picked { color: var(--lime); }
-
-.pv-bit-line { display: flex; padding-top: 9px; }
-.pv-bitc {
-  position: relative;
-  width: 5.5px;
-  font-family: var(--mono);
-  font-size: 8px;
-  line-height: 11px;
-  text-align: center;
-  color: var(--text-faint);
-  opacity: 0.55;
-}
-.pv-bitc.pv-nibble { margin-right: 2px; }
-.pv-bitc-on { opacity: 1; color: var(--text-strong); border-bottom: 1.5px solid var(--lime); }
-.pv-index {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 6.5px;
-  line-height: 7px;
-  color: var(--lime);
-}
-
-/* C slice: one row, name then bits, given its exact width by the component */
-.pv-slice-row {
-  display: flex;
-  align-items: flex-end;
-  height: 20px;
-  padding-bottom: 1px;
-  overflow: hidden;   /* belt and braces: never spill past the node */
-}
-.pv-slice-name {
-  margin-right: 5px;
-  font-family: var(--mono);
-  font-size: 7.5px;
-  line-height: 11px;
-  color: var(--text-muted);
-}
-.pv-slice-row .pv-hatch { height: 11px; align-self: flex-end; }
-.pv-slice-row .pv-hatch-left { margin-right: 2px; }
-.pv-slice-row .pv-hatch-right { margin-left: 2px; }
-
-/* ---- C: drawn outlines. The node's own box goes invisible; a clipped layer draws the shape. ---- */
+/* ---- Drawn outlines. The node's own box goes invisible; a clipped layer draws the shape. ---- */
 .pv-shape, .pv-shape:hover, .pv-shape.node-selected {
   border-color: transparent;
   background: none;
@@ -163,7 +64,7 @@
 .pv-shape.node-selected .pv-shape-bg { background: rgba(var(--lime-rgb), 0.68); }
 /* Slice: a parallelogram, both ends cut on a slant */
 .pv-shape-slice .pv-shape-bg, .pv-shape-slice .pv-shape-bg::after { clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-.pv-shape-slice .pv-bit-button { padding: 0; }
+
 /* slice body: one SVG, laid out in px by sliceLayout() */
 .pv-slice-svg { display: block; overflow: visible; }
 /* Active data is white, inactive gray, changed lime: --s-accent follows the slice's
@@ -188,55 +89,7 @@
   clip-path: polygon(0 0, 100% 25%, 100% 75%, 0 100%, 0 60%, 12% 50%, 0 40%);
 }
 
-/* ---- switcher ---- */
-.pv-switcher {
-  position: fixed;
-  bottom: 1rem;
-  left: 50%;
-  z-index: 100;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: 999px;
-  background: #f4f4f0;
-  color: #111;
-  box-shadow: 0 6px 24px rgba(var(--shadow-rgb), 0.5);
-  font-size: 0.8125rem;
-}
-.pv-switcher button {
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 0;
-  border-radius: 999px;
-  background: #111;
-  color: #f4f4f0;
-}
-
-/* ---- C slice: collapsing ---- */
-.pv-bit-button {
-  display: flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.pv-bit-button:hover .pv-bitc { opacity: 1; }
-.pv-hatch {
-  align-self: stretch;
-  width: 12px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  background: repeating-linear-gradient(-45deg, rgba(var(--ink-rgb), 0.14) 0 1px, transparent 1px 3px);
-  cursor: pointer;
-}
-.pv-hatch:hover { background: repeating-linear-gradient(-45deg, rgba(var(--lime-rgb), 0.5) 0 1px, transparent 1px 3px); }
-.pv-hatch-left { margin-right: 3px; }
-.pv-hatch-right { margin-left: 3px; }
-
-/* ---- C: register and memory contents ---- */
+/* ---- Register and memory contents ---- */
 .pv-rows { display: flex; flex-direction: column; gap: 2px; }
 .pv-row { display: flex; align-items: center; gap: 6px; height: 15px; white-space: nowrap; }
 .pv-cell {

@@ -34,7 +34,7 @@
   --wire-hot: #c4cad2;
   --control: var(--amber);
   --control-dim: var(--amber-dim);
-  --wire-active: rgba(var(--ink-rgb), 0.82);   /* PROTOTYPE: white, a data wire used this cycle */
+  --wire-active: rgba(var(--ink-rgb), 0.82);   /* white: a data wire used this cycle */
   --wire-faint: rgba(75, 83, 95, 0.55);
   --control-faint: rgba(var(--amber-rgb), 0.2);
   --grid-dot: rgba(var(--ink-rgb), 0.09);
@@ -62,8 +62,6 @@
   --chip-border: #69727d;
   --tooltip-bg: #1b1e24;
   --label-bg: rgba(11, 13, 16, 0.85);
-  --tick: #262b33;             /* slice bit strips: a 0 bit and a 1 bit */
-  --tick-1: #4d5562;
   --s-tick: #2a2f37;
   --s-tick-1: #59616e;
 
@@ -137,8 +135,6 @@
   --chip-border: #8a929d;
   --tooltip-bg: #ffffff;
   --label-bg: rgba(255, 255, 255, 0.92);
-  --tick: #dde1e6;
-  --tick-1: #7d8590;
   --s-tick: #dde1e6;
   --s-tick-1: #6f7782;
 }
@@ -529,15 +525,6 @@ button.port-name:hover { color: var(--text-strong); }
 }
 
 .wire-label-pinned { border-color: rgba(var(--lime-rgb), 0.55); pointer-events: all; }
-
-.wire-label-control {
-  border-color: transparent;
-  background: var(--label-bg);
-  color: var(--amber);
-}
-
-.wire-label-dim { color: var(--amber-dim); }
-.wire-label-name { font-family: var(--sans); }
 
 .format-toggle {
   padding: 0 4px;

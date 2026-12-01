@@ -10,7 +10,6 @@ import { ValueText } from './ValueText.tsx'
 import { gridCentre, portOffset, portPitch, snapSpan } from './portGrid.ts'
 import { driverOf } from './program.ts'
 import { protoFor } from './prototype/controlVisuals.tsx'
-import { useVariant } from './prototype/variant.ts'
 import { activity, isActivePort } from './prototype/activeWires.ts'
 
 const POSITION: Record<Side, Position> = {
@@ -31,14 +30,14 @@ const CHIP_VPAD = 4       // vertical padding and border around a stacked value
 const TEXT_GAP = 10       // between the chips and the title
 const BARE = { card: { across: 18, along: 12 }, pill: { across: 16, along: 0 } }  // padding where a side has no chips
 
-// PROTOTYPE: key in `collapsed` for a prototype body's own collapse (never a port name, which can't contain '#').
+// Key in `collapsed` for a drawn body's own collapse (never a port name, which can't contain '#').
 const BODY = '#body'
 
 type Chip = {
-    /** PROTOTYPE: an input driven by a control signal, drawn as the signal's amber entry point. */
+    /** an input driven by a control signal, drawn as the signal's amber entry point. */
     control: boolean
-    /** Used this cycle (PROTOTYPE): undefined when activity isn't shown. */
-    active?: boolean
+    /** Used this cycle: white when true, gray when false. */
+    active: boolean
     /** An input chip: its value comes from the output driving it, and it sits before the name. */
     input: boolean
     /** Whether the chip has a value to show or fold away (a peek when collapsed). */
@@ -60,14 +59,12 @@ type Chip = {
 export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) {
     const { visual, id, params, type } = data
     const { sim, circuit, version, formatOf, cycleFormat, setHoveredPort, changed } = useSim()
-    // PROTOTYPE (control-visuals): a variant may draw this node's body itself.
-    const variant = useVariant()
-    const proto = protoFor(variant, type)
-    // PROTOTYPE: input chips get a value too, mirrored (value | name) and collapsed by default.
-    const inputValues = variant !== '0'
-    // PROTOTYPE: active data (used this cycle) is white, inactive gray, changed lime.
-    const act = variant !== '0' ? activity(circuit, sim, version) : undefined
-    const isActive = (port: string) => act !== undefined && isActivePort(act, port)
+    // A type with a schematic drawing (prototype/controlVisuals.tsx) draws its own body.
+    const proto = protoFor(type)
+    // Input chips get a value too, mirrored (value | name) and collapsed by default.
+    // Active data (used this cycle) is white, inactive gray, changed lime.
+    const act = activity(circuit, sim, version)
+    const isActive = (port: string) => isActivePort(act, port)
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
     const toggle = (name: string) => setCollapsed(c => {
         const next = new Set(c)
@@ -80,7 +77,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const showValues = visual.showValues !== false && !isControlSource(type)
     const widths = new Map(data.outputs.map(p => [p.name, p.width]))
     const tier = visual.tier
-    // PROTOTYPE: a variant may move ports to other sides (Control's outputs along the bottom).
+    // A drawing may move ports to other sides (Control's outputs along the bottom).
     const ports = proto?.ports ?? visual.ports
     const portsOn = (s: Side) => ports[s] ?? []
 
@@ -95,10 +92,10 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
         const isInput = !widths.has(name)
         const bits = isInput ? inputWidths.get(name) : widths.get(name)
         const source = isInput ? driverOf(circuit, port) : port
-        // PROTOTYPE: an input driven by a control signal is the broken control wire's entry
+        // An input driven by a control signal is the broken control wire's entry
         // point: an amber chip naming the signal, its value always shown.
-        const control = isInput && inputValues && source !== undefined && controlSource(source)
-        const hasValue = isInput ? inputValues && source !== undefined : showValues
+        const control = isInput && source !== undefined && controlSource(source)
+        const hasValue = isInput ? source !== undefined : showValues
         const isCollapsed = control ? false : isInput ? !collapsed.has(`>${name}`) : collapsed.has(name)
         const value = hasValue && !isCollapsed && bits !== undefined && source !== undefined
             ? formatStacked(sim.get(source), bits, formatOf(source, bits)) : undefined
@@ -106,9 +103,9 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
         const label = control ? source!.split('.')[1] : proto?.labels?.[name] ?? name
         return {
             input: isInput, control, hasValue, collapsed: isCollapsed, source: source ?? port,
-            // PROTOTYPE: a control chip is lit only while used and nonzero: a 0 control
+            // A control chip is lit only while used and nonzero: a 0 control
             // signal (even a multi-bit one like ALUOp) reads as "off", so it stays dim.
-            active: act === undefined ? undefined : isActive(port) && !(control && sim.get(source!) === 0),
+            active: isActive(port) && !(control && sim.get(source!) === 0),
             name, label, value, port, bits: bits ?? 0, changed: source !== undefined && changed.has(source),
             width: label.length * CHAR + CHIP_PAD + (value ? DIVIDER + size.width : hasValue ? PEEK : 0),
             height: Math.max(CHIP_H, size.height + CHIP_VPAD),
@@ -121,7 +118,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const chips = Object.fromEntries((['left', 'right', 'top', 'bottom'] as Side[])
         .map(s => [s, portsOn(s).filter(n => needsChip(n, s)).map(chipFor)])) as Record<Side, Chip[]>
 
-    // PROTOTYPE: control chips animate by what changed since the last step. Becoming used
+    // Control chips animate by what changed since the last step. Becoming used
     // or unused fades between dim and amber (a CSS transition, so the chip isn't
     // re-created); a new value while staying used pulses: a strong amber glow that settles.
     // The previous step's state is kept with the "state from previous renders" pattern.
@@ -190,7 +187,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
         return typeof inset === 'number' ? inset : inset?.[side] ?? 0
     }
     // React Flow only re-measures a node's handles when the node resizes. Handles can
-    // move without a resize (a chip collapsing, an inset handle, switching variants),
+    // move without a resize (a chip collapsing, an inset handle),
     // which would leave wires ending at the old spot, so re-measure whenever any moves.
     const handleLayout = (['left', 'right', 'top', 'bottom'] as Side[]).map(side =>
         portsOn(side).map((name, i) => {
@@ -223,8 +220,8 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
                         <div key={name}>
                             <Handle id={name} type={widths.has(name) ? 'source' : 'target'}
                                 position={POSITION[side]} isConnectable={false} style={handlePos} />
-                            {/* PROTOTYPE: keyed by version when changed, so the "updated" flash replays every step */}
-                            {chip && <PortChip key={chip.control ? (pulses(chip) ? `pulse${version}` : 'chip') : chip.changed && act ? `flash${version}` : 'chip'}
+                            {/* keyed by version when changed, so the "updated" flash replays every step */}
+                            {chip && <PortChip key={chip.control ? (pulses(chip) ? `pulse${version}` : 'chip') : chip.changed ? `flash${version}` : 'chip'}
                                 chip={chip} pulse={chip.control && pulses(chip)} side={side} style={pos} onHover={setHoveredPort}
                                 onToggle={() => toggle(chip.input ? `>${name}` : name)}
                                 onCycle={() => cycleFormat(chip.source, chip.bits)} />}
@@ -248,7 +245,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
 
 type ChipProps = {
     chip: Chip; side: Side; style: CSSProperties
-    /** PROTOTYPE: a control chip whose value changed while staying in use. */
+    /** a control chip whose value changed while staying in use. */
     pulse?: boolean
     onToggle(): void; onCycle(): void
     /** Called with the chip's port on mouse enter and null on leave, to highlight its wires. */
@@ -280,7 +277,7 @@ function PortChip({ chip, side, style, pulse, onToggle, onCycle, onHover }: Chip
         </button>
     )
     return (
-        <span className={`port-chip port-chip-${side}${!chip.input && hasValue ? ' port-chip-out' : ''}${chip.active === undefined ? '' : chip.active ? ' pv-chip-on' : ' pv-chip-off'}${chip.active !== undefined && chip.changed && !chip.control ? ' pv-flash' : ''}${chip.control ? ' pv-chip-control' : ''}${pulse ? ' pv-pulse' : ''}`} style={style}
+        <span className={`port-chip port-chip-${side}${!chip.input && hasValue ? ' port-chip-out' : ''}${chip.active ? ' pv-chip-on' : ' pv-chip-off'}${chip.changed && !chip.control ? ' pv-flash' : ''}${chip.control ? ' pv-chip-control' : ''}${pulse ? ' pv-pulse' : ''}`} style={style}
             onMouseEnter={() => onHover(chip.port)} onMouseLeave={() => onHover(null)}>
             {chip.input ? [peek, value, name] : [name, peek, value]}
         </span>

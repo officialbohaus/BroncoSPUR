@@ -42,7 +42,7 @@ Each node renders its title, id and summary, an icon for cards, and one **port c
 
 A port chip is a small tab on the node's edge, sticking out 8px (`OUT`), with the port's React Flow handle at its tip, so wires meet the port and not the body.
 - **Output chips** read `name │ value`. Clicking the **name** collapses the value; a collapsed chip keeps a hatched sliver after the divider so it's clear a value is folded away, and clicking the sliver expands it again. Clicking the **value** cycles hex → bin → dec for that port.
-- **Input chips** show just the port name in the original look. In the schematic visuals they also have a value, mirrored (`value │ name`) and collapsed by default; clicking the name opens it.
+- **Input chips** also have a value, mirrored (`value │ name`) and collapsed by default; clicking the name opens it.
 - **Control chips** (schematic visuals): an input driven by `Control`/`AluControl` is the entry point of its broken control wire. Its label is the signal's name, its value is always shown and can't be cycled, and it's amber only while the signal is used and nonzero (see "Schematic visuals" below).
 - Hovering a chip lights up its wires (see [[Code/UI Architecture|UI Architecture]], `hoveredPort`).
 - A value that changed on the last clock edge is lime, including the hatch of a collapsed chip. In the schematic visuals it flashes lime and fades: the chip is re-created with a React key built from the sim `version`, so the CSS animation replays on every step.
@@ -59,7 +59,7 @@ Node size is computed before rendering, from the chips:
 - **Ports sit on the 16px canvas grid** (`portGrid.ts`). `portPitch(n, need)` spaces the ports on a side a whole number of grid units apart, at least `PORT_GAP` (or the chip height for stacked values), and an even number of grid units when `n` is even, since the offsets are then half-pitches. `portOffset(i, n, pitch)` centres them on the side. `snapSpan` rounds heights and minimum widths up to 32px, so the centre line is itself on the grid. Top and bottom ports centre on `gridCentre(width)`, the grid line nearest the middle of the measured width. Nodes are placed on the grid, so every port is too, and aligned ports give straight wires.
 - Cards are at least 168 × 64px; pills at least 88 × 32px.
 
-**Re-measuring handles.** React Flow only re-measures a node's handles when the node resizes. A handle can move without a resize (a chip collapsing, a variant switch), which would leave wires ending at the old spot, so `ComponentNode` builds a signature of every handle's position and calls `useUpdateNodeInternals` when it changes. It skips the first render: React Flow measures new nodes itself, and the initial `fitView` waits on that.
+**Re-measuring handles.** React Flow only re-measures a node's handles when the node resizes. A handle can move without a resize (a chip collapsing, an inset handle), which would leave wires ending at the old spot, so `ComponentNode` builds a signature of every handle's position and calls `useUpdateNodeInternals` when it changes. It skips the first render: React Flow measures new nodes itself, and the initial `fitView` waits on that.
 
 These constants must match `index.css` (`.port-chip-*` padding and the 8px offsets). Comments in both point at each other.
 
@@ -76,22 +76,19 @@ These constants must match `index.css` (`.port-chip-*` padding and the 8px offse
 Each wire is drawn along its route from the router (with wire jumps), or as a plain step edge until routing is ready ([[Code/Wire Routing|Wire Routing]]). On top of the path:
 
 - **Data wires** are gray. Hovering or pinning shows a value label at the wire's midpoint; a pinned label has the format button. Lime when the value changed.
-- **Control wires** (from `Control`/`AluControl`), in the original look, are thin and amber, with an always-on `Signal = value` label, dimmed when the value is 0 ([[Decisions/Control Signals|Control Signals]]).
 - **Lit wires**, when their output or input chip is hovered, are thicker and brighter, with no label.
 - **Selected node's wires** are lime with a faint glow. `WireEdge` reads the selection from React Flow's store, and `Canvas` puts those edges last in the edge list, since edges draw in array order: they end up above the other wires without being raised above nodes, which a `zIndex` would do.
 - **Schematic visuals:** data wires are white when active and faint gray otherwise (`activeInputs`). Control wires are drawn by `ControlBreak` as two stubs with break marks, plus the dashed full path when lit or the node is selected.
 
 ## Schematic visuals: `prototype/`
 
-The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") is built as **protos**: a per-type drawing that replaces a node's default body. The folder keeps its prototype name because it came from the `control-visuals` branch, but variant C is the default and the only look in production builds.
+The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") is built as **protos**: a per-type drawing that replaces a node's default body. The folder keeps its prototype name because it came from the `control-visuals` branch (variant C of three); the other variants and the switcher were removed, and that branch keeps the prototype.
 
 | File | Role |
 |---|---|
-| `variant.ts` | Which variant is showing: `?variant=` in dev, always `C` in production. `useVariant()` |
-| `PrototypeSwitcher.tsx` | The bottom bar for switching variants, dev builds only |
-| `controlVisuals.tsx` | The `Proto` and `BodyProps` types, the Mux, ALU and Slice drawings for A/B/C, and `protoFor(variant, type)` |
-| `memoryBodies.tsx` | RegFile, InstrMem and DataMem contents (variant C) |
-| `controlBody.tsx` | Control as a microcode word over its bottom ports (variant C) |
+| `controlVisuals.tsx` | The `Proto` and `BodyProps` types, the Mux, ALU and Slice drawings, and `protoFor(type)` |
+| `memoryBodies.tsx` | RegFile, InstrMem and DataMem contents |
+| `controlBody.tsx` | Control as a microcode word over its bottom ports |
 | `activeWires.ts` | Which inputs are used this cycle, worked backwards from the clock edge |
 | `ControlBreak.tsx` | A control wire as two stubs with break marks |
 | `controlVisuals.css` | All `pv-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |

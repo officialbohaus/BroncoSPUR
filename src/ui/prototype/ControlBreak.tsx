@@ -1,4 +1,4 @@
-// PROTOTYPE (branch control-visuals): control wires drawn "broken", as in an
+// Control wires drawn "broken", as in an
 // architectural drawing. Instead of the whole route, a control wire is two short
 // stubs: one leaving the Control output, and one leaving the port it drives, each
 // ending in a break mark (//). The driven port's chip is the entry point: it's amber

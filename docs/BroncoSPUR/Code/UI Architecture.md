@@ -13,7 +13,6 @@
 | Error box | `App.tsx` | Shown when Step throws (e.g. a misaligned `lw`), top centre of the canvas |
 | Canvas | `Canvas.tsx` | React Flow: nodes, wires, zoom controls, the layout panel, junction dots |
 | Toolbar | `App.tsx` `Toolbar` | Back · Step · Reset, floating top right |
-| Variant switcher | `prototype/PrototypeSwitcher.tsx` | Dev builds only: switch between the original look and variants A/B/C (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]) |
 | Cycle chip | `App.tsx` | `Cycle 004`, bottom left |
 
 `Section` (in `StatePanel.tsx`) keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies. Registers and Data memory each have one format toggle in the header: hex · dec (the default) → hex → bin → dec (`PanelFormat` in `format.ts`). Data memory starts collapsed and opens the first time `touchesMemory()` is true, i.e. an `lw` or `sw` is the current instruction. For a `RegFile`, the Inspector shows only the registers the current instruction reads and writes.
@@ -61,7 +60,7 @@ Lime means "changed on the last clock edge". To know that, the UI keeps one **sn
 
 ## The canvas: `Canvas.tsx`
 
-`toFlow(circuit)` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]) turns the circuit into React Flow nodes and edges once. Nodes go into `useNodesState`, so React Flow can track positions as they're dragged and selection. Edges are marked not selectable; clicking one pins its value instead. The edge list is reordered so the selected node's wires come last (`selectedLast`), which draws them on top. In the schematic visuals, control edges are left out of what's passed to the router, since they're drawn as stubs.
+`toFlow(circuit)` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]) turns the circuit into React Flow nodes and edges once. Nodes go into `useNodesState`, so React Flow can track positions as they're dragged and selection. Edges are marked not selectable; clicking one pins its value instead. The edge list is reordered so the selected node's wires come last (`selectedLast`), which draws them on top. Control edges are left out of what's passed to the router, since they're drawn as stubs.
 
 | Interaction | Handled by | Effect |
 |---|---|---|

@@ -1,15 +1,12 @@
 /* eslint-disable react-refresh/only-export-components -- prototype: components and their table live together */
-// PROTOTYPE (branch control-visuals): three ways for a component to show what its
-// control input is doing. Rule from Brad: a control signal is visualized inside the
-// component it controls. Variants (switch with ?variant= or the bottom bar):
-//   A inline      the usual box, with the effect drawn inside it
-//   B mechanical  mux as a lever switch, ALU as an op list, slice as a bit ribbon
-//   C schematic   P&H outlines (trapezoid mux, notched ALU), effect drawn inside
-// Not production code: no tests, sizes tuned by eye.
+// The schematic drawings (Decisions/UI, "Schematic visuals"): per-type node bodies that
+// show what a component's control input is doing, inside the component. P&H outlines
+// (a trapezoid mux drawn as a switch, the notched ALU, a slanted slice), plus the
+// memories (memoryBodies.tsx) and Control (controlBody.tsx). Prototyped on the
+// control-visuals branch as variant C of three, and kept; sizes are tuned by eye.
 import type { ReactNode } from 'react'
 import { ALU_OP } from '#src/sim/components/basic.ts'
 import './controlVisuals.css'
-import type { Variant } from './variant.ts'
 import { dataMemC, instrMemC, regFileC } from './memoryBodies.tsx'
 import { controlC } from './controlBody.tsx'
 
@@ -98,143 +95,6 @@ function NodeId({ id }: { id: string }) {
     return <span className="pv-id">{id}</span>
 }
 
-// ---------- A: inline ----------
-
-const muxA: Proto = {
-    size: { w: 44, h: 0 },
-    labels: MUX_LABELS,
-    Body({ id, input, portY }) {
-        const sel = input('sel') ?? 0
-        const ys = [portY('a'), portY('b')]
-        const out = portY('out')
-        return (
-            <>
-                <svg className="pv-overlay" aria-hidden="true">
-                    {ys.map((y, i) => (
-                        <line key={i} x1="0%" y1={y} x2="42%" y2={y} className={i === sel ? 'pv-path-on' : 'pv-path-off'} />
-                    ))}
-                    <line x1="42%" y1={ys[sel]} x2="62%" y2={out} className="pv-path-on" />
-                    <line x1="62%" y1={out} x2="100%" y2={out} className="pv-path-on" />
-                </svg>
-                <NodeId id={id} />
-            </>
-        )
-    },
-}
-
-const aluA: Proto = {
-    size: { w: 196, h: 46 },
-    Body({ id, input }) {
-        const current = opName(input('op'))
-        return (
-            <span className="pv-stack">
-                <span className="node-title">ALU <span className="pv-muted">{id}</span></span>
-                <span className="pv-op-row">
-                    {OPS.map(o => (
-                        <span key={o.name} className={`pv-op-box${o.name === current ? ' pv-on' : ''}`}>{o.name.toUpperCase()}</span>
-                    ))}
-                </span>
-            </span>
-        )
-    },
-}
-
-const sliceA: Proto = {
-    size: { w: 152, h: 44 },
-    Body({ id, params, input }) {
-        const { width, hi, lo } = sliceParams(params)
-        const bits = bitsOf(input('in') ?? 0, width)
-        const rows = width > 16 ? [bits.slice(0, width - 16), bits.slice(width - 16)] : [bits]
-        return (
-            <span className="pv-stack">
-                <span className="pv-slice-title">[{hi}:{lo}] <span className="pv-muted">{id}</span></span>
-                {rows.map((row, r) => (
-                    <span key={r} className="pv-bit-row">
-                        {row.map(({ index, bit }) => (
-                            <span key={index} className={`pv-bit${index <= hi && index >= lo ? ' pv-bit-on' : ''}${index % 4 === 0 ? ' pv-nibble' : ''}`}>{bit}</span>
-                        ))}
-                    </span>
-                ))}
-            </span>
-        )
-    },
-}
-
-// ---------- B: mechanical ----------
-
-const muxB: Proto = {
-    size: { w: 52, h: 0 },
-    labels: MUX_LABELS,
-    Body({ id, input, portY }) {
-        const sel = input('sel') ?? 0
-        const ys = [portY('a'), portY('b')]
-        const out = portY('out')
-        return (
-            <>
-                <svg className="pv-overlay" aria-hidden="true">
-                    {ys.map((y, i) => (
-                        <g key={i}>
-                            <line x1="0%" y1={y} x2="38%" y2={y} className={i === sel ? 'pv-wire-on' : 'pv-path-off'} />
-                            <circle cx="38%" cy={y} r="3" className={i === sel ? 'pv-contact-on' : 'pv-contact'} />
-                        </g>
-                    ))}
-                    <line x1="66%" y1={out} x2="38%" y2={ys[sel]} className="pv-lever" />
-                    <circle cx="66%" cy={out} r="3.5" className="pv-contact-on" />
-                    <line x1="66%" y1={out} x2="100%" y2={out} className="pv-wire-on" />
-                </svg>
-                <NodeId id={id} />
-            </>
-        )
-    },
-}
-
-const aluB: Proto = {
-    size: { w: 104, h: 112 },
-    Body({ id, input }) {
-        const current = opName(input('op'))
-        return (
-            <span className="pv-stack">
-                <span className="node-title">ALU <span className="pv-muted">{id}</span></span>
-                <span className="pv-op-list">
-                    {OPS.map(o => (
-                        <span key={o.name} className={`pv-op-item${o.name === current ? ' pv-on' : ''}`}>
-                            <span className="pv-glyph">{o.glyph}</span>{o.name}
-                        </span>
-                    ))}
-                </span>
-            </span>
-        )
-    },
-}
-
-const sliceB: Proto = {
-    size: { w: 168, h: 46 },
-    Body({ id, params, input }) {
-        const { width, hi, lo } = sliceParams(params)
-        const bits = bitsOf(input('in') ?? 0, width)
-        const picked = bits.filter(b => b.index <= hi && b.index >= lo).map(b => b.bit).join('')
-        return (
-            <span className="pv-stack">
-                <span className="pv-ribbon">
-                    {bits.map(({ index, bit }) => (
-                        <span key={index} title={`bit ${index} = ${bit}`}
-                            className={`pv-tick${bit ? ' pv-tick-1' : ''}${index <= hi && index >= lo ? ' pv-tick-in' : ''}${index % 8 === 0 && index > 0 ? ' pv-byte' : ''}`} />
-                    ))}
-                </span>
-                {/* one cell per bit, with the same widths and byte gaps as the ribbon, so the bracket lines up */}
-                <span className="pv-bracket-row">
-                    {bits.map(({ index }) => (
-                        <span key={index} className={`pv-bracket-cell${index <= hi && index >= lo ? ' pv-in' : ''}${index === hi ? ' pv-first' : ''}${index === lo ? ' pv-last' : ''}${index % 8 === 0 && index > 0 ? ' pv-byte' : ''}`} />
-                    ))}
-                </span>
-                <span className="pv-slice-title">[{hi}:{lo}] = <span className="pv-picked">{picked}</span> <span className="pv-muted">{id}</span></span>
-            </span>
-        )
-    },
-}
-
-// ---------- C: schematic ----------
-
 const muxC: Proto = {
     size: { w: 56, h: 0 },
     labels: MUX_LABELS,
@@ -294,7 +154,7 @@ const aluC: Proto = {
 // is one SVG laid out in fixed px, so nothing can be clipped:
 //   row 1  the field name
 //   row 2  a strip of every input bit, spanning the body (one tick per bit, 1s
-//          brighter, the sliced range in lime), like variant B's ribbon
+//          brighter, the sliced range in lime)
 //   lens + leaders  a magnification drawing: an outline around the range on the
 //          strip, and lines from its corners to...
 //   row 3  a translucent box holding the sliced bits written out (zoomed in, you see
@@ -405,12 +265,9 @@ const sliceC: Proto = {
     },
 }
 
-const TABLE: Record<Exclude<Variant, '0'>, Record<string, Proto>> = {
-    A: { Mux2: muxA, Alu: aluA, Slice: sliceA },
-    B: { Mux2: muxB, Alu: aluB, Slice: sliceB },
-    C: { Mux2: muxC, Alu: aluC, Slice: sliceC, RegFile: regFileC, InstrMem: instrMemC, DataMem: dataMemC, Control: controlC },
+const TABLE: Record<string, Proto> = {
+    Mux2: muxC, Alu: aluC, Slice: sliceC, RegFile: regFileC, InstrMem: instrMemC, DataMem: dataMemC, Control: controlC,
 }
 
-/** The prototype drawing for a component type in a variant, if there is one. */
-export const protoFor = (variant: Variant, type: string): Proto | undefined =>
-    variant === '0' ? undefined : TABLE[variant][type]
+/** The schematic drawing for a component type, if it has one. */
+export const protoFor = (type: string): Proto | undefined => TABLE[type]

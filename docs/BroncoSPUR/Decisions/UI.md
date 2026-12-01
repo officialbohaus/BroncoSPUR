@@ -76,12 +76,12 @@ All four start expanded except Data memory.
   - Binary is grouped in 4s (`0000 1000 …`). Decimal is signed for 16- and 32-bit values and unsigned otherwise.
   - *(added 2026-11-28)* On port chips and wire labels, long values wrap onto several right-aligned lines in smaller text, so a chip stays close to the same size whichever format is chosen: hex wider than 16 bits takes one line per 16 bits (`0x0040` / `0008`), and binary wider than 8 bits takes one line per byte (`0000 0000` ×4). Decimal, 1-bit and narrower values stay on one full-size line. A node spreads its ports out when chips get taller. The Inspector keeps values on one line.
   - Choices survive Step, Back, Reset and switching programs. They clear on page reload (persisting them is part of Horizon 2's localStorage work).
-- **Control wires** *(original look; the schematic visuals replace these with broken control wires, below)* are thin and drawn in **amber**. Each has an always-on value label (`ALUSrc = 1`) in the same color, and labels with value 0 are **dimmed**, not hidden. That's because 0 is a real choice for mux selects (`MemtoReg = 0` in `add`) and for multi-bit codes (`0000` = AND).
+- **Control wires** are amber and drawn broken: see "Schematic visuals" below. *(Until 2026-12-01 they were full thin wires, each with an always-on label like `ALUSrc = 1`, dimmed at 0. That look was removed with the variant switcher.)*
 - A wire counts as control if its **source component's type is `Control` or `AluControl`**. The UI works this out itself, so the `Circuit` JSON doesn't change. See "Arbitrary control sources" below for what has to change later.
 
-### Schematic visuals *(added 2026-11-30, the default from 2026-12-01)*
+### Schematic visuals *(added 2026-11-30, the only look from 2026-12-01)*
 
-Prototyped on the `control-visuals` branch as one of three variants (A inline, B mechanical, C schematic) and adopted as C. Production builds show only C. Dev builds start on C and can switch with `?variant=` or the bar at the bottom (`0` is the original look). The code is in `src/ui/prototype/` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]).
+Prototyped on the `control-visuals` branch as one of three variants (A inline, B mechanical, C schematic) and adopted as C. On 2026-12-01 the other variants, the original look and the switcher were removed, so this is the only look. The code is in `src/ui/prototype/` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]); the prototype is preserved on the `control-visuals` branch.
 
 **The rule: a control signal is drawn inside what it controls**, so its effect is visible where it happens rather than only as a value on a wire.
 
@@ -100,9 +100,9 @@ Prototyped on the `control-visuals` branch as one of three variants (A inline, B
 
 ### Color
 
-- **White:** active data, meaning wires, ports and values used this cycle (the read rows of the register file, the instruction at the PC). **Gray:** inactive data, and data wires in the original look.
+- **White:** active data, meaning wires, ports and values used this cycle (the read rows of the register file, the instruction at the PC). **Gray:** inactive data.
 - **Lime:**
-  - **"Changed since the previous cycle."** In the schematic visuals, a value that changed on the last clock edge flashes lime, then fades to its normal color over 1.6s, so a change is noticed without the canvas staying lime. The original look keeps changed values lime. Either way it covers registers, memory, the PC and every output value: port chips, the hatch of a collapsed chip, wire labels and the Inspector. The UI keeps one snapshot of all outputs per cycle (`src/ui/changes.ts`), always comparing cycle N−1 with N, including after Back, so a given cycle always looks the same. Reset clears it.
+  - **"Changed since the previous cycle."** On the canvas, a value that changed on the last clock edge flashes lime, then fades to its normal color over 1.6s, so a change is noticed without the canvas staying lime: port chips, the hatch of a collapsed chip, wire labels and the register and memory rows. The side panel and the Inspector keep changed values lime for the whole cycle. The UI keeps one snapshot of all outputs per cycle (`src/ui/changes.ts`), always comparing cycle N−1 with N, including after Back, so a given cycle always looks the same. Reset clears it.
   - The wires of the **selected node** (added 2026-12-01).
   - The primary-action accent.
 - **Amber:** control. A control chip, its stubs and its digit on the Control node are amber only when the signal is **used this cycle and nonzero**; otherwise they're dim. This includes multi-bit codes, so `ALUOp = 00` is dim even though it means "add". Becoming lit or dim fades over 0.6s, and a signal that changes between two nonzero values while used flares bright amber and settles over 1.4s. With reduced motion, these effects are switched off.

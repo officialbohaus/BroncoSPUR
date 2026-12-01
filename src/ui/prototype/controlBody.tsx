@@ -1,4 +1,4 @@
-// PROTOTYPE (branch control-visuals): the Control node as a microcode word. Its outputs
+// The Control node as a microcode word. Its outputs
 // move to the bottom edge, in P&H Figure 4.18's column order, and the body shows the
 // current row of the decode table as a strip of digits, each cell directly above the
 // port it drives, with the signal's name running up from it. So the strip reads like

@@ -1,4 +1,4 @@
-// PROTOTYPE (branch control-visuals): which inputs are actually used this cycle, so
+// Which inputs are actually used this cycle, so
 // the wires feeding them can be highlighted ("active") and the rest dimmed.
 //
 // Works backwards from the clock edge. The roots are the inputs a stateful component

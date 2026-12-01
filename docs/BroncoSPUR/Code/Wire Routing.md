@@ -60,7 +60,7 @@ Each of the last three has a test that fails if it's switched back.
 
 ## Control wires aren't routed
 
-In the schematic visuals (the default), control wires are drawn as two short stubs with break marks rather than full paths ([[Decisions/UI|UI]], "Schematic visuals"), so `Canvas` leaves them out of the wires passed to `useWireRoutes`. Data wires get the room, and routing has fewer connectors. The original look (`?variant=0`, dev only) still routes them.
+Control wires are drawn as two short stubs with break marks rather than full paths ([[Decisions/UI|UI]], "Schematic visuals"), so `Canvas` leaves them out of the wires passed to `useWireRoutes`. Data wires get the room, and routing has fewer connectors.
 
 ## Layout matters
 

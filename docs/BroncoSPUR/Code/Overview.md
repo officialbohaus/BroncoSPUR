@@ -71,7 +71,7 @@ src/
     program.ts          finds the PC, RegFile and DataMem; end of program; memory access
     layoutSource.ts     Copy layout: positions → preset source code
     Icon.tsx            line icons
-    prototype/          the schematic visuals (the default): per-type drawings, active wires, broken control wires
+    prototype/          the schematic visuals: per-type drawings, active wires, broken control wires
     routing/
       route.ts          libavoid: nodes and ports in, routes out
       geometry.ts       paths, label points, junction dots, wire jumps
