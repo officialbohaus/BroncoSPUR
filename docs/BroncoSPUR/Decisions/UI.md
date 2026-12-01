@@ -106,7 +106,7 @@ Prototyped on the `control-visuals` branch as one of three variants (A inline, B
   - The wires of the **selected node** (added 2026-12-01).
   - The primary-action accent.
 - **Amber:** control. A control chip, its stubs and its digit on the Control node are amber only when the signal is **used this cycle and nonzero**; otherwise they're dim. This includes multi-bit codes, so `ALUOp = 00` is dim even though it means "add". Becoming lit or dim fades over 0.6s, and a signal that changes between two nonzero values while used flares bright amber and settles over 1.4s. With reduced motion, these effects are switched off.
-- The theme is dark, with a light-theme fallback ready in case it washes out on the projector.
+- The theme is dark. *(Added 2026-12-01)* A **light theme** is the projector fallback, switched with the **Light / Dark** button in the header and remembered across reloads. It keeps the same roles retuned for a white canvas: active data is near-black instead of white, and lime and amber are darkened to read on white.
 
 ### Sizing
 

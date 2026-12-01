@@ -68,7 +68,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
         <>
             <BaseEdge id={id} path={path} interactionWidth={14}
                 style={selected && !control
-                    ? { stroke: 'var(--lime)', strokeWidth: 2, filter: 'drop-shadow(0 0 2px rgba(182, 240, 156, 0.45))' }
+                    ? { stroke: 'var(--lime)', strokeWidth: 2, filter: 'drop-shadow(0 0 2px var(--select-glow))' }
                     : { stroke, strokeWidth: lit ? 2.5 : control ? 1.25 : hot ? 2 : 1.5 }} />
             {(control || hot) && (
                 <EdgeLabelRenderer>

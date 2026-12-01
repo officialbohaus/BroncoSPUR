@@ -58,6 +58,7 @@ src/
     Canvas.tsx          React Flow setup, interactions, layout panel, junction dots
     ComponentNode.tsx   one node: card or pill, port chips with values
     portGrid.ts         port spacing on the 16px grid
+    theme.ts            dark or light theme, remembered across reloads
     WireEdge.tsx        one wire: routed path, jumps, labels, highlight
     Inspector.tsx       the selected node's ports and state
     StatePanel.tsx      panel sections: PC and instruction, Registers, Data memory

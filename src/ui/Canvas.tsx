@@ -7,6 +7,7 @@ import { useSim } from './SimContext.ts'
 import { toFlow, type ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { WireEdge } from './WireEdge.tsx'
 import { useVariant } from './prototype/variant.ts'
+import { useTheme } from './theme.ts'
 import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWireRoutes.ts'
 
 const nodeTypes = { component: ComponentNode }
@@ -30,6 +31,7 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
     const breakControl = useVariant() !== '0'
     const routed = useMemo(() => breakControl ? flow.edges.filter(e => !e.data?.control) : flow.edges, [flow, breakControl])
     const routing = useWireRoutes(routed)
+    const theme = useTheme()
 
     return (
         <RoutesContext value={routing}>
@@ -39,7 +41,7 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
             onNodesChange={onNodesChange}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
-            colorMode="dark"
+            colorMode={theme}
             fitView
             fitViewOptions={{ padding: 0.15 }}
             minZoom={0.2}

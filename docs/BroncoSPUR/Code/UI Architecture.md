@@ -92,6 +92,8 @@ Shows the selected component's registry title and id, then a table of every port
 
 All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup. The color roles from [[Decisions/UI|UI]] are `--lime` (changed / primary action), `--amber` (control wires) and the `--wire` grays. Interface text and spacing are in `rem`, so the planned A−/A+ control only has to change the root font size. Things drawn on the canvas use `px`, because the canvas scales with its own zoom. Fonts are Inter and DM Mono from Google Fonts, falling back to system fonts offline.
 
+**Themes.** Colors that appear at several opacities are tokens of bare channels (`--ink-rgb`, `--lime-rgb`, `--amber-rgb`, `--shadow-rgb`), used as `rgba(var(--ink-rgb), 0.16)`, so a theme redefines each base color once. The light theme is a `:root[data-theme="light"]` block of overrides. `src/ui/theme.ts` sets the `data-theme` attribute before the first render, remembers the choice in localStorage (falling back to dark if storage is blocked), and gives `useTheme()`, which `Canvas` passes to React Flow's `colorMode`. A new color belongs in a token, or it won't change with the theme.
+
 ## Tests
 
 `test/ui/changes.test.ts`, `program.test.ts`, `layoutSource.test.ts`, `format.test.ts`, `toFlow.test.ts` and `registry.test.ts` cover the pure logic. The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].

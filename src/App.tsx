@@ -7,6 +7,7 @@ import { Icon } from '#src/ui/Icon.tsx'
 import { Inspector } from '#src/ui/Inspector.tsx'
 import { SimContext, useSimulator, type SimView } from '#src/ui/SimContext.ts'
 import { PrototypeSwitcher } from '#src/ui/prototype/PrototypeSwitcher.tsx'
+import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, ProgramSection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 
 const circuit = mips
@@ -41,6 +42,7 @@ function App() {
                         </select>
                     </label>
                     <TextSize />
+                    <ThemeToggle />
                 </header>
 
                 <aside className="panel">
@@ -111,6 +113,17 @@ function TextSize() {
             <span className="text-size-name">{SIZES[i].name}</span>
             <button className="tool" onClick={() => setI(i + 1)} disabled={i === SIZES.length - 1} title="Larger text">A+</button>
         </div>
+    )
+}
+
+/** Dark or light (the projector fallback), remembered across reloads. */
+function ThemeToggle() {
+    const theme = useTheme()
+    const next = theme === 'dark' ? 'light' : 'dark'
+    return (
+        <button className="tool theme-toggle" onClick={() => setTheme(next)} title={`Switch to the ${next} theme`}>
+            {theme === 'dark' ? 'Light' : 'Dark'}
+        </button>
     )
 }
 

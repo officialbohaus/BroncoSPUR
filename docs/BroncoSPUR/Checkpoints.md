@@ -32,8 +32,8 @@ See [[Scope]] for what each horizon contains, and [[API Contract]] for the inter
 | Mon (UI) | A−/A+ text sizing | ✅ Done Mon 11/30 |
 | Mon (UI) | Refining the MIPS layout by dragging, then Copy layout | ✅ Done Mon 11/30 |
 | Added Mon–Tue (UI) | Schematic visuals: control drawn inside the component, active highlighting, broken control wires, ports on the grid, selected-node wire glow | ✅ Done Tue 12/1, the default |
-| Mon (UI) | "Show values" toggle, if the chips crowd the canvas | Not started, optional |
-| Tue | Light-theme fallback | Not started (cut 4th if short) |
+| Mon (UI) | "Show values" toggle, if the chips crowd the canvas | ✂️ Not needed: input chips start collapsed and slices have no chips |
+| Tue | Light-theme fallback | ✅ Done Tue 12/1 (header **Light / Dark** button) |
 | **Mon noon** | **Gate: the preset's end-to-end test passes** | **✅ Passed** (`test/presets/mips.test.ts`) |
 
 ## Decide first (Sun morning, before writing Control and DataMem)
@@ -102,7 +102,7 @@ The new ones go in `src/sim/components/wiring.ts` (bit wiring), `memory.ts` (Reg
 ### 5. Tue 12/1
 
 - One classmate tries it for about 15 minutes. Fix the worst problem they hit.
-- Projector test during rehearsal. Switch to the light-theme fallback if the dark theme washes out (not built yet; it's a set of token overrides in `index.css`).
+- Projector test during rehearsal. Switch to the light theme (header **Light / Dark** button) if the dark theme washes out.
 - About three slides: the problem → the architecture and the seam between sim and UI → the roadmap.
 - Time the demo script ([[Scope]]): load the preset, step through `add`, then `lw` (pointing out the Control node's microcode word, the lit control chips and the memory read), a taken `beq`, and Back once.
 
@@ -114,7 +114,7 @@ The new ones go in `src/sim/components/wiring.ts` (bit wiring), `memory.ts` (Reg
 1. `circuitBuilder`: hand-write the preset.
 2. A−/A+ sizing: fall back to browser zoom.
 3. The Data memory section of the panel.
-4. The light-theme fallback: dim the room instead.
+4. The light-theme fallback: dim the room instead. *(built Tue 12/1, so no longer at risk)*
 5. The program selector: ship one program.
 
 The Inspector stays, because it's what the demo uses to point at one component. The per-port format toggle is already built.

@@ -22,7 +22,9 @@ The presentation deadline is **Wed Dec 2**, with refinement possibly continuing 
 **In:**
 - Step, Back and Reset (on-screen buttons only, with Step stopping at the end of the program)
 - Wire values on hover, which can be pinned by clicking, with a per-port hex/binary/decimal toggle (format rule in [[Decisions/Simulation Semantics]])
-- Control wires drawn thin and in a separate color, each with a value label (dimmed at 0)
+- Control signals in a separate color (amber), dimmed when unused or 0. *(Changed 2026-12-01: drawn as broken wires whose entry chip names the signal and its value, rather than full wires with labels; see [[Decisions/UI]], "Schematic visuals".)*
+- *(Added 2026-11-30)* Components draw what their control signals do (the mux's switch, the ALU's operation, the slice's bit range, the Control node's microcode word), and the wires and ports used this cycle are highlighted
+- *(Added 2026-12-01)* A light theme as the projector fallback, switched from the header
 - A side panel with collapsible sections: an Inspector for the selected node (port values and state), PC and the current (disassembled) instruction, registers, and touched data memory. Changes from the last step are highlighted.
 - A program selector and an interface text-size control (Compact / Default / Projector)
 - Screen layout and visual rules: [[Decisions/UI]]
@@ -37,7 +39,6 @@ The presentation deadline is **Wed Dec 2**, with refinement possibly continuing 
 - The decode-table panel
 - The manual control switch bank
 - The Run button
-- P&H-style shapes (only if there's time Monday)
 - CI and GitHub Pages (the demo runs from `npm run dev`)
 - The full usability session (replaced by one classmate trying it Tue 12/1)
 
