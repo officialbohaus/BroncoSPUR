@@ -58,6 +58,10 @@ Each of the last three has a test that fails if it's switched back.
 - **`junctions(routes)`**: for the wires leaving one output, `sharedLength` walks two routes side by side to find how far they run together; the point where they split gets a dot. No dot if they split right at the port, or if one wire ends on the other's path.
 - **`findHops(wires)`**: every point where a horizontal segment crosses a vertical segment of a wire from a **different** output. The horizontal wire jumps. Crossings closer together than one jump (2 × 5px) merge into one wider arc, so a wire bridges a bundle of parallel wires once. No jump at a touch, between wires from the same output, or within 2px of a bend or port.
 
+## Control wires aren't routed
+
+In the schematic visuals (the default), control wires are drawn as two short stubs with break marks rather than full paths ([[Decisions/UI|UI]], "Schematic visuals"), so `Canvas` leaves them out of the wires passed to `useWireRoutes`. Data wires get the room, and routing has fewer connectors. The original look (`?variant=0`, dev only) still routes them.
+
 ## Layout matters
 
 libavoid keeps 8px between wires and node boxes. In a gap narrower than about 40px there isn't room to separate several wires, and they end up a couple of pixels apart. With the stub's original layout, three wires shared a 22px gap; with 48px more room the fan-out ran on one clean trunk. **Leave room between columns when laying out a preset.**

@@ -41,7 +41,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 |---|---|
 | `stub.test.ts` | The stub builds, counts by 4 (`sel = 0`) and by 8 (`sel = 1`), and its layout is complete: one entry per component, ids matching keys, no two at the same spot |
 
-The MIPS preset's end-to-end test goes here: load the demo program, step to the end, and check the final registers and memory. It's the Monday gate in [[Checkpoints]].
+`mips.test.ts` is the MIPS preset's end-to-end test: load each program, step to the end, and check the final registers and memory. It was the Monday gate in [[Checkpoints]]. Both preset tests also check that every node position is on the 16px grid, so ports line up ([[Decisions/UI|UI]], "Ports on the grid").
 
 ### UI (`test/ui/`, Piper)
 
@@ -52,6 +52,7 @@ The MIPS preset's end-to-end test goes here: load the demo program, step to the 
 | `format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
 | `changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
 | `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
+| `portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
 | `layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a real preset, and a round trip back to positions |
 | `routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [[Code/Wire Routing\|Wire Routing]]. |
 | `routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
@@ -69,7 +70,7 @@ A few tests protect decisions that would be easy to undo by accident. Each was c
 
 ## What isn't unit-tested
 
-The React components (`ComponentNode`, `WireEdge`, `Canvas`, `Inspector`, `App`) have no unit tests; the logic they rely on is in the pure modules above. They were checked by driving the running app in headless Chrome: stepping, backing, resetting, hovering, pinning, dragging, collapsing chips and cycling formats, with screenshots and console errors checked each time.
+The React components (`ComponentNode`, `WireEdge`, `Canvas`, `Inspector`, `App`) and the schematic drawings in `prototype/` have no unit tests; the logic they rely on is in the pure modules above. They were checked by driving the running app in headless Chrome: stepping, backing, resetting, hovering, pinning, dragging, collapsing chips and cycling formats, with screenshots and console errors checked each time.
 
 ## Writing tests
 

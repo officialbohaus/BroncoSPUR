@@ -1,8 +1,10 @@
 # Checkpoints
 
-See [[Scope]] for what each horizon contains, and [[API Contract]] for the interface between the sim and the UI. Updated Sat 11/28, late.
+See [[Scope]] for what each horizon contains, and [[API Contract]] for the interface between the sim and the UI. Updated Tue 12/1.
 
 ## Where things stand (Sat 11/28, late)
+
+**Update Tue 12/1:** the MIPS layout is arranged on the grid, and the schematic visuals are the default ([[Decisions/UI|UI]], "Schematic visuals"): components draw what their control signals do, used wires and ports are highlighted, control wires are broken stubs, and the Control node shows its microcode word. What's left is today's trial, the projector test and the slides.
 
 **Update Mon 11/30, morning:** the sim caught up. All six components, the disassembler and the hand-written `mips` preset are in, and the Mon noon gate test passes. The UI integration (section 4) is in too, apart from polishing the layout. What's left is Tuesday: the classmate trial, the projector test and the slides.
 
@@ -28,7 +30,8 @@ See [[Scope]] for what each horizon contains, and [[API Contract]] for the inter
 | Mon (UI) | Integrating the preset, catching Step errors, the program selector (Demo, Sum loop) | ✅ Done Mon 11/30 |
 | Mon (UI) | Change highlighting for registers and memory | ✅ Done Mon 11/30 |
 | Mon (UI) | A−/A+ text sizing | ✅ Done Mon 11/30 |
-| Mon (UI) | Refining the MIPS layout by dragging, then Copy layout | Not started |
+| Mon (UI) | Refining the MIPS layout by dragging, then Copy layout | ✅ Done Mon 11/30 |
+| Added Mon–Tue (UI) | Schematic visuals: control drawn inside the component, active highlighting, broken control wires, ports on the grid, selected-node wire glow | ✅ Done Tue 12/1, the default |
 | Mon (UI) | "Show values" toggle, if the chips crowd the canvas | Not started, optional |
 | Tue | Light-theme fallback | Not started (cut 4th if short) |
 | **Mon noon** | **Gate: the preset's end-to-end test passes** | **✅ Passed** (`test/presets/mips.test.ts`) |
@@ -101,7 +104,7 @@ The new ones go in `src/sim/components/wiring.ts` (bit wiring), `memory.ts` (Reg
 - One classmate tries it for about 15 minutes. Fix the worst problem they hit.
 - Projector test during rehearsal. Switch to the light-theme fallback if the dark theme washes out (not built yet; it's a set of token overrides in `index.css`).
 - About three slides: the problem → the architecture and the seam between sim and UI → the roadmap.
-- Time the demo script ([[Scope]]): load the preset, step through `add`, then `lw` (pointing out the control labels and the memory read), a taken `beq`, and Back once.
+- Time the demo script ([[Scope]]): load the preset, step through `add`, then `lw` (pointing out the Control node's microcode word, the lit control chips and the memory read), a taken `beq`, and Back once.
 
 ### 6. Wed 12/2: present
 

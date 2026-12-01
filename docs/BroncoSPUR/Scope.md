@@ -44,7 +44,7 @@ The presentation deadline is **Wed Dec 2**, with refinement possibly continuing 
 **Presentation:** a live demo backed by about three slides (problem → architecture and the sim/editor seam → roadmap). The demo script:
 1. Load the preset.
 2. Step through `add`.
-3. Step through `lw`, pointing out the control labels and the memory read.
+3. Step through `lw`, pointing out the Control node's microcode word, the lit control chips and the memory read.
 4. Step through a taken `beq`.
 5. Step back once.
 
@@ -65,7 +65,7 @@ Everything in the decision notes, including:
 - The full usability session
 - Online project docs: publish the API contract and decision notes as shareable web pages (the [[API Contract]] already has a private draft page)
 
-**Still deferred:** custom component design, custom ASM, decode-table editing, benchmarking, share-by-link, active-path dimming, and multi-cycle, pipelined or RISC-V variants.
+**Still deferred:** custom component design, custom ASM, decode-table editing, benchmarking, share-by-link, and multi-cycle, pipelined or RISC-V variants.
 
 ## What "done" means
 

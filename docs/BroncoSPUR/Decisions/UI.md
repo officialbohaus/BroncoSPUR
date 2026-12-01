@@ -38,15 +38,16 @@ All four start expanded except Data memory.
 
 - React Flow with **step (orthogonal) edges**, built-in zoom controls and `fitView`. There's no custom zoom widget, selection chip or "?" button.
 - Each port is a **named handle**, placed on the side and in the order the visual registry gives (see [[Datamodel]]). Boxes grow with their number of ports.
+- **Ports on the grid** *(added 2026-11-30)*: ports on a side are spaced a whole number of 16px grid units apart, centred on the side, and node heights round to 32px, so every port lands on a grid line. Two ports either line up exactly, giving a straight wire, or are at least a grid step apart, never a few pixels off (which the router drew as a tiny jog). Preset positions must be on the grid too; the preset tests check it.
 - **Two node tiers** in the registry:
   - Major units (PC, InstrMem, RegFile, ALU, DataMem, Control, AluControl) are full cards with an icon.
   - Everything else (Slice taps, Constant, ShiftLeft2, SignExtend, gates, adders, muxes) is a compact pill or tap with handles and a short label.
 - **Card text:** the title comes from the registry (`Mux`) and the subtitle is the component id (`alusrc_mux`). No label field is added to `Circuit`.
-- **Selection:** clicking a node selects it and fills the Inspector. Clicking empty canvas deselects it.
+- **Selection:** clicking a node selects it and fills the Inspector. Clicking empty canvas deselects it. *(Added 2026-12-01)* The selected node's input and output wires turn lime with a faint glow, drawn above the other wires so the color stays solid where routes share a path; its control wires show their dashed route back to Control.
 - **Rearranging** *(added 2026-11-28)*: nodes can be dragged, snapping to the 16px grid. This only changes layout, which the sim ignores, so nothing rebuilds and the API contract is unaffected. Dragged positions aren't saved: a reload restores the preset's layout. A **Copy layout** button puts the current arrangement on the clipboard as a preset's `layout` block, for pasting into `src/presets/`, and **Reset layout** moves every node back. Connecting, deleting and other editing are still Horizon 2.
 - **Removed from the mockup:**
   - The **Clock** component. There's one global clock, which is the Step button (see [[Simulation Semantics]]).
-  - The moving "active wire" highlight. Everything settles at once, and active-path dimming is deferred.
+  - The moving "active wire" animation. Everything settles at once. *(Changed 2026-12-01: what's used this cycle is now highlighted, without motion; see "Schematic visuals".)*
 
 ### Wire routing *(added 2026-11-28, `wire-routing` branch)*
 
@@ -75,14 +76,36 @@ All four start expanded except Data memory.
   - Binary is grouped in 4s (`0000 1000 …`). Decimal is signed for 16- and 32-bit values and unsigned otherwise.
   - *(added 2026-11-28)* On port chips and wire labels, long values wrap onto several right-aligned lines in smaller text, so a chip stays close to the same size whichever format is chosen: hex wider than 16 bits takes one line per 16 bits (`0x0040` / `0008`), and binary wider than 8 bits takes one line per byte (`0000 0000` ×4). Decimal, 1-bit and narrower values stay on one full-size line. A node spreads its ports out when chips get taller. The Inspector keeps values on one line.
   - Choices survive Step, Back, Reset and switching programs. They clear on page reload (persisting them is part of Horizon 2's localStorage work).
-- **Control wires** are thin and drawn in **amber**. Each has an always-on value label (`ALUSrc = 1`) in the same color, and labels with value 0 are **dimmed**, not hidden. That's because 0 is a real choice for mux selects (`MemtoReg = 0` in `add`) and for multi-bit codes (`0000` = AND).
+- **Control wires** *(original look; the schematic visuals replace these with broken control wires, below)* are thin and drawn in **amber**. Each has an always-on value label (`ALUSrc = 1`) in the same color, and labels with value 0 are **dimmed**, not hidden. That's because 0 is a real choice for mux selects (`MemtoReg = 0` in `add`) and for multi-bit codes (`0000` = AND).
 - A wire counts as control if its **source component's type is `Control` or `AluControl`**. The UI works this out itself, so the `Circuit` JSON doesn't change. See "Arbitrary control sources" below for what has to change later.
+
+### Schematic visuals *(added 2026-11-30, the default from 2026-12-01)*
+
+Prototyped on the `control-visuals` branch as one of three variants (A inline, B mechanical, C schematic) and adopted as C. Production builds show only C. Dev builds start on C and can switch with `?variant=` or the bar at the bottom (`0` is the original look). The code is in `src/ui/prototype/` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]).
+
+**The rule: a control signal is drawn inside what it controls**, so its effect is visible where it happens rather than only as a value on a wire.
+
+- **Mux:** a P&H trapezoid drawn as a switch. A straight line runs in from the output to a pivot, and a lever swings to whichever input `sel` picks. The inputs are labeled `0`/`1`.
+- **ALU:** the notched P&H outline, with the current operation as an expression (`a + b`) and a strip of all five operations with the current one lit.
+- **Slice:** a small parallelogram with no port chips. A thin strip shows every input bit, with the sliced range outlined; leader lines run from it to a box below holding the sliced bits written out, like a magnification drawing. Every slice of the same input width is the same size (room for a 16-bit field).
+- **Control:** its outputs are on the bottom edge, in P&H Figure 4.18's column order (`RegDst ALUSrc MemtoReg RegWrite MemRead MemWrite Branch ALUOp`). The body shows the current decode-table row as a strip of digits, each above the port it drives with the signal's name running up from it, so it reads like the textbook table (`0 1 1 1 1 0 0 00` for `lw`). A don't-care shows `X`. The header decodes the opcode (`lw 100011`).
+- **Register file:** three fixed rows, for the registers on `readReg1`, `readReg2` and `writeReg`, as `number | value` pills with the register name beside each. The write row shows the incoming value (`← 0x0000_0005`) while `regWrite` is 1, and is dimmed otherwise. The other registers are in the side panel.
+- **Instruction memory:** a drum of five rows: the instruction at the PC in the middle, two before and two after, shrinking and fading with distance, rolling when the PC moves. Each row has the address, the word and its disassembly.
+- **Data memory:** the preloaded or written words, plus the address being read or written now.
+- **Input chips** also show their value, mirrored (`value | name`) and collapsed by default; clicking the name opens it.
+
+**What's used this cycle.** The UI works backwards from the clock edge to find which inputs are actually used: the PC's `d` always, the register write inputs only while `regWrite` is 1, a mux's selected input but not the other, the DataMem's address only while reading or writing, and so on (`activeWires.ts`). Wires and ports that feed something used are **active**; the rest are inactive.
+
+**Broken control wires.** Control wires aren't drawn in full, as in an architectural drawing. Each is two short stubs ending in a break mark (`//`): one leaving the Control output and one leaving the port it drives. The driven port's chip is the entry point: it's amber and reads `value | SignalName`. Hovering either end, or selecting the node, shows the full path dashed. Control wires are left out of routing, so data wires get the room.
 
 ### Color
 
-- **Lime:** "changed since the previous cycle," used for registers, memory and the PC, and *(added 2026-11-28)* for every output value that changed: port chip values, the hatch of a collapsed chip, wire value labels and the Inspector. Control labels stay amber. The UI keeps one snapshot of all outputs per cycle (`src/ui/changes.ts`). It always compares cycle N−1 with N, including after Back, so a given cycle always looks the same. Reset clears it. Lime is also the primary-action accent.
-- **Amber:** control wires and their labels.
-- **Neutral gray:** data wires.
+- **White:** active data, meaning wires, ports and values used this cycle (the read rows of the register file, the instruction at the PC). **Gray:** inactive data, and data wires in the original look.
+- **Lime:**
+  - **"Changed since the previous cycle."** In the schematic visuals, a value that changed on the last clock edge flashes lime, then fades to its normal color over 1.6s, so a change is noticed without the canvas staying lime. The original look keeps changed values lime. Either way it covers registers, memory, the PC and every output value: port chips, the hatch of a collapsed chip, wire labels and the Inspector. The UI keeps one snapshot of all outputs per cycle (`src/ui/changes.ts`), always comparing cycle N−1 with N, including after Back, so a given cycle always looks the same. Reset clears it.
+  - The wires of the **selected node** (added 2026-12-01).
+  - The primary-action accent.
+- **Amber:** control. A control chip, its stubs and its digit on the Control node are amber only when the signal is **used this cycle and nonzero**; otherwise they're dim. This includes multi-bit codes, so `ALUOp = 00` is dim even though it means "add". Becoming lit or dim fades over 0.6s, and a signal that changes between two nonzero values while used flares bright amber and settles over 1.4s. With reduced motion, these effects are switched off.
 - The theme is dark, with a light-theme fallback ready in case it washes out on the projector.
 
 ### Sizing
@@ -99,11 +122,12 @@ Control signals will later come from sources other than `Control`/`AluControl`, 
 1. **Classification.** "The source type is `Control`/`AluControl`" stops working. There are two options:
    - A per-port `kind: "control"` flag in the visual registry. The contract stays the same.
    - Port or wire metadata in the `Circuit` JSON. This changes the contract (see [[API Contract]]), so Brad and Piper both have to agree.
-2. **Dimming rule.** "Dim at 0" assumes 0 is the resting value. Arbitrary signals may need their own inactive value, or a split between enables (where 0 means off) and selects (where 0 is a real choice).
-3. **Don't-cares.** `X` simulates as 0 (see [[Control Signals]]), so the canvas can't show `X` or dim it differently from a real 0. That needs the sim to expose don't-care-ness, which changes the API.
-4. **Label text.** Labels now use the Control output's port name. Other sources may need a name taken from the destination port, or a custom name.
+2. **Dimming rule.** "Dim at 0" assumes 0 is the resting value. The schematic visuals currently dim every control signal at 0, a choice made 2026-12-01 to try out, even though for selects and codes 0 is a real choice (`MemtoReg = 0`, `ALUOp = 00` = add). Arbitrary signals may need their own inactive value, or a split between enables (where 0 means off) and selects (where 0 is a real choice).
+3. **Don't-cares.** `X` simulates as 0 (see [[Control Signals]]), so wires and chips can't show `X` or dim it differently from a real 0. The Control node shows `X` only because it reads its own decode table (the `table` param). Doing it everywhere needs the sim to expose don't-care-ness, which changes the API.
+4. **Label text.** Labels and entry chips now use the Control output's port name. Other sources may need a name taken from the destination port, or a custom name.
 5. **Label density and fan-out.** With more labeled wires, decide whether a label appears once per source port or on every wire.
 6. **Recomputing styling.** Control styling is currently computed once in `toFlow`. With the editor, it has to be recomputed after every structural edit.
+7. **What's used.** Which inputs each component uses is a table of rules by type in `activeWires.ts`. A new stateful type gets no rule, so it isn't treated as consuming anything on the clock edge. This belongs on `ComponentDef` (e.g. `uses(inputs)`, next to `evaluate`), which is a sim change for Brad and Piper to agree on.
 
 ## Horizon 2 parts of the mockup kept for later
 

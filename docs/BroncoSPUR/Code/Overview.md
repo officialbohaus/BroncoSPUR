@@ -57,6 +57,7 @@ src/
     SimContext.ts       owns the Simulator; step/back/reset, pin and hover, formats, change tracking
     Canvas.tsx          React Flow setup, interactions, layout panel, junction dots
     ComponentNode.tsx   one node: card or pill, port chips with values
+    portGrid.ts         port spacing on the 16px grid
     WireEdge.tsx        one wire: routed path, jumps, labels, highlight
     Inspector.tsx       the selected node's ports and state
     StatePanel.tsx      panel sections: PC and instruction, Registers, Data memory
@@ -69,6 +70,7 @@ src/
     program.ts          finds the PC, RegFile and DataMem; end of program; memory access
     layoutSource.ts     Copy layout: positions → preset source code
     Icon.tsx            line icons
+    prototype/          the schematic visuals (the default): per-type drawings, active wires, broken control wires
     routing/
       route.ts          libavoid: nodes and ports in, routes out
       geometry.ts       paths, label points, junction dots, wire jumps

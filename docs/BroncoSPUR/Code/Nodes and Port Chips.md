@@ -1,6 +1,6 @@
 # Nodes and Port Chips
 
-`src/ui/registry.ts`, `toFlow.ts`, `ComponentNode.tsx`, `WireEdge.tsx`, `format.ts`, `measure.ts`, `ValueText.tsx`, owned by Piper. How a circuit becomes boxes and wires on the canvas, and how values are shown on them. The rules are in [[Decisions/UI|UI]] ("Canvas" and "Wire values").
+`src/ui/registry.ts`, `toFlow.ts`, `ComponentNode.tsx`, `WireEdge.tsx`, `portGrid.ts`, `format.ts`, `measure.ts`, `ValueText.tsx` and `prototype/`, owned by Piper. How a circuit becomes boxes and wires on the canvas, and how values are shown on them. The rules are in [[Decisions/UI|UI]] ("Canvas", "Wire values" and "Schematic visuals").
 
 ## The visual registry: `registry.ts`
 
@@ -42,9 +42,10 @@ Each node renders its title, id and summary, an icon for cards, and one **port c
 
 A port chip is a small tab on the node's edge, sticking out 8px (`OUT`), with the port's React Flow handle at its tip, so wires meet the port and not the body.
 - **Output chips** read `name │ value`. Clicking the **name** collapses the value; a collapsed chip keeps a hatched sliver after the divider so it's clear a value is folded away, and clicking the sliver expands it again. Clicking the **value** cycles hex → bin → dec for that port.
-- **Input chips** show just the port name.
+- **Input chips** show just the port name in the original look. In the schematic visuals they also have a value, mirrored (`value │ name`) and collapsed by default; clicking the name opens it.
+- **Control chips** (schematic visuals): an input driven by `Control`/`AluControl` is the entry point of its broken control wire. Its label is the signal's name, its value is always shown and can't be cycled, and it's amber only while the signal is used and nonzero (see "Schematic visuals" below).
 - Hovering a chip lights up its wires (see [[Code/UI Architecture|UI Architecture]], `hoveredPort`).
-- A value that changed on the last clock edge is lime, including the hatch of a collapsed chip.
+- A value that changed on the last clock edge is lime, including the hatch of a collapsed chip. In the schematic visuals it flashes lime and fades: the chip is re-created with a React key built from the sim `version`, so the CSS animation replays on every step.
 
 Which ports get a chip (`needsChip`): every input; every output on a card; outputs on a pill when there are values to show or more than one output on that side. In practice only a Constant's `out` is drawn as a bare handle.
 
@@ -55,8 +56,10 @@ Collapsed chips are kept in the node's own state, so they last until the page re
 Node size is computed before rendering, from the chips:
 - Chip text is monospace, so a chip's width is (number of characters) × `CHAR` (6.1px at 10px) plus padding (`CHIP_PAD`), a divider (`DIVIDER`) and a value's measured width, or the collapsed sliver (`PEEK`).
 - The node's padding on each side makes room for the widest chip on that side, minus the 8px that sticks out, plus `TEXT_GAP`.
-- Ports sit at `(i + 1) / (n + 1)` of the side's length. The height grows so neighbouring ports are at least `PORT_GAP` apart, and further apart when stacked values make chips taller.
-- Cards are at least 168 × 72px; pills at least 88 × 40px.
+- **Ports sit on the 16px canvas grid** (`portGrid.ts`). `portPitch(n, need)` spaces the ports on a side a whole number of grid units apart, at least `PORT_GAP` (or the chip height for stacked values), and an even number of grid units when `n` is even, since the offsets are then half-pitches. `portOffset(i, n, pitch)` centres them on the side. `snapSpan` rounds heights and minimum widths up to 32px, so the centre line is itself on the grid. Top and bottom ports centre on `gridCentre(width)`, the grid line nearest the middle of the measured width. Nodes are placed on the grid, so every port is too, and aligned ports give straight wires.
+- Cards are at least 168 × 64px; pills at least 88 × 32px.
+
+**Re-measuring handles.** React Flow only re-measures a node's handles when the node resizes. A handle can move without a resize (a chip collapsing, a variant switch), which would leave wires ending at the old spot, so `ComponentNode` builds a signature of every handle's position and calls `useUpdateNodeInternals` when it changes. It skips the first render: React Flow measures new nodes itself, and the initial `fitView` waits on that.
 
 These constants must match `index.css` (`.port-chip-*` padding and the 8px offsets). Comments in both point at each other.
 
@@ -73,9 +76,44 @@ These constants must match `index.css` (`.port-chip-*` padding and the 8px offse
 Each wire is drawn along its route from the router (with wire jumps), or as a plain step edge until routing is ready ([[Code/Wire Routing|Wire Routing]]). On top of the path:
 
 - **Data wires** are gray. Hovering or pinning shows a value label at the wire's midpoint; a pinned label has the format button. Lime when the value changed.
-- **Control wires** (from `Control`/`AluControl`) are thin and amber, with an always-on `Signal = value` label, dimmed when the value is 0 ([[Decisions/Control Signals|Control Signals]]). None exist until the MIPS preset.
+- **Control wires** (from `Control`/`AluControl`), in the original look, are thin and amber, with an always-on `Signal = value` label, dimmed when the value is 0 ([[Decisions/Control Signals|Control Signals]]).
 - **Lit wires**, when their output or input chip is hovered, are thicker and brighter, with no label.
+- **Selected node's wires** are lime with a faint glow. `WireEdge` reads the selection from React Flow's store, and `Canvas` puts those edges last in the edge list, since edges draw in array order: they end up above the other wires without being raised above nodes, which a `zIndex` would do.
+- **Schematic visuals:** data wires are white when active and faint gray otherwise (`activeInputs`). Control wires are drawn by `ControlBreak` as two stubs with break marks, plus the dashed full path when lit or the node is selected.
+
+## Schematic visuals: `prototype/`
+
+The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") is built as **protos**: a per-type drawing that replaces a node's default body. The folder keeps its prototype name because it came from the `control-visuals` branch, but variant C is the default and the only look in production builds.
+
+| File | Role |
+|---|---|
+| `variant.ts` | Which variant is showing: `?variant=` in dev, always `C` in production. `useVariant()` |
+| `PrototypeSwitcher.tsx` | The bottom bar for switching variants, dev builds only |
+| `controlVisuals.tsx` | The `Proto` and `BodyProps` types, the Mux, ALU and Slice drawings for A/B/C, and `protoFor(variant, type)` |
+| `memoryBodies.tsx` | RegFile, InstrMem and DataMem contents (variant C) |
+| `controlBody.tsx` | Control as a microcode word over its bottom ports (variant C) |
+| `activeWires.ts` | Which inputs are used this cycle, worked backwards from the clock edge |
+| `ControlBreak.tsx` | A control wire as two stubs with break marks |
+| `controlVisuals.css` | All `pv-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |
+
+**A `Proto`** gives the body's minimum `size` and a `Body` component, and may override how `ComponentNode` lays the node out:
+
+| Field | Effect |
+|---|---|
+| `labels` | Display names for port chips (a mux's `a`/`b` as `0`/`1`) |
+| `ports` | Port placement instead of the registry's (Control's outputs on the bottom) |
+| `bareChips`, `bareSides` | Bare handles with no chips, on every side or only some |
+| `handleInset`, `padX` | Where bare handles sit, to land on a drawn shape's edge, and the padding beside the body |
+| `fixedHeight`, `portY` | An exact node height and port line (the 48px slice, ports at y = 32) |
+| `className` | Swaps the node's outline for a drawn shape (`pv-shape-mux`, `pv-shape-alu`, `pv-shape-slice`) |
+| `startCollapsed` | Whether a collapsible body starts collapsed |
+
+`Body` receives `BodyProps`: the input values, port positions (`portY`, `portX`) and the body's box so drawings line up with the handles, the component's state (`sim.inspect`), `isChanged` and `isActive` for coloring, and `version` for replaying animations.
+
+**`activeWires.ts`** has a `RULES` table by type: `clock` lists the inputs consumed on the clock edge (Register's `d`; RegFile's write inputs only while `regWrite` is 1; DataMem's while `memWrite` is 1) and `deps` the inputs an output depends on given this cycle's values (a mux's `sel` and its selected input; an AND with a 0 input needs only that one; AluControl's `funct` only when `ALUOp` is `10`). A type with no `deps` uses every input. `activity()` starts from the clock roots and walks back through drivers, returning the used inputs and live outputs, cached per sim version. A new stateful type needs a rule here; see [[Decisions/UI|UI]], "Arbitrary control sources", item 7.
+
+**Control chip animation.** `ComponentNode` keeps the previous step's control chip states (`lit:value`) with React's "state from previous renders" pattern. Becoming lit or dim is a CSS transition; a new value while lit both before and after re-creates the chip with a `pulse${version}` key so the flare animation plays.
 
 ## Tests
 
-`test/ui/registry.test.ts`, `toFlow.test.ts` and `format.test.ts` cover the pure parts. The rendering was checked in a browser. See [[Code/Testing|Testing]].
+`test/ui/registry.test.ts`, `toFlow.test.ts`, `format.test.ts` and `portGrid.test.ts` cover the pure parts. The rendering was checked in a browser. See [[Code/Testing|Testing]].
