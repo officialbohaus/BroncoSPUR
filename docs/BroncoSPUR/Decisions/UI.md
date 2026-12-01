@@ -27,7 +27,7 @@ Settled 2026-11-28 by grilling the Figma mockup (`mockups/figma-canvas-2026-11-2
 
 The mockup's library slot becomes the state panel. Every section can be collapsed, and the collapsed state doesn't persist across reloads.
 
-1. **Inspector** (top): the selected node's registry name and id, all its port values, and its state if it has any (the PC value, a memory's touched addresses). For the RegFile, it shows only the registers the current instruction reads or writes. The full list is in Registers.
+1. **Inspector** (top): the selected node's id and registry name, all its port values, and its state if it has any (the PC value, a memory's touched addresses). For the RegFile, it shows only the registers the current instruction reads or writes. The full list is in Registers.
 2. **PC and current instruction**, both in hex, e.g. `0x0040_0008  lw $t1, 4($t0)`.
 3. **Registers**: all 32, shown as name and number (`$t0 / 8`). One format toggle in the section header, defaulting to hex plus signed decimal.
 4. **Data memory**: only addresses that have been written or were preloaded. One header toggle. The section starts collapsed and expands the first time a `lw`/`sw` touches memory.
@@ -42,7 +42,7 @@ All four start expanded except Data memory.
 - **Two node tiers** in the registry:
   - Major units (PC, InstrMem, RegFile, ALU, DataMem, Control, AluControl) are full cards with an icon.
   - Everything else (Slice taps, Constant, ShiftLeft2, SignExtend, gates, adders, muxes) is a compact pill or tap with handles and a short label.
-- **Card text:** the title comes from the registry (`Mux`) and the subtitle is the component id (`alusrc_mux`). No label field is added to `Circuit`.
+- **Card text:** the title is the component id (`aluSrcMux`) and the subtitle is the registry's type name (`Mux`). *(Swapped 2026-12-01: the id names the specific part, which is what the demo talks about.)* No label field is added to `Circuit`.
 - **Selection:** clicking a node selects it and fills the Inspector. Clicking empty canvas deselects it. *(Added 2026-12-01)* The selected node's input and output wires turn lime with a faint glow, drawn above the other wires so the color stays solid where routes share a path; its control wires show their dashed route back to Control.
 - **Rearranging** *(added 2026-11-28)*: nodes can be dragged, snapping to the 16px grid. This only changes layout, which the sim ignores, so nothing rebuilds and the API contract is unaffected. Dragged positions aren't saved: a reload restores the preset's layout. A **Copy layout** button puts the current arrangement on the clipboard as a preset's `layout` block, for pasting into `src/presets/`, and **Reset layout** moves every node back. Connecting, deleting and other editing are still Horizon 2.
 - **Removed from the mockup:**

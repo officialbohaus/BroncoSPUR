@@ -235,8 +235,8 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
                 state={sim.inspect(id)} isChanged={key => changed.has(key)} version={version} /> : <>
                 {tier === 'card' && visual.icon && <span className="node-icon"><Icon name={visual.icon} size="1.25rem" /></span>}
                 <span className="node-text">
-                    <span className="node-title">{visual.title}{summary !== undefined && <span className="node-summary"> {summary}</span>}</span>
-                    <span className="node-id">{id}</span>
+                    <span className="node-title">{id}</span>
+                    <span className="node-id">{visual.title}{summary !== undefined && <span className="node-summary"> {summary}</span>}</span>
                 </span>
             </>}
         </div>

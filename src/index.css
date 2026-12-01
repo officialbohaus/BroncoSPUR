@@ -242,7 +242,7 @@ button:disabled { cursor: default; }
 
 .inspector-head { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem; }
 .inspector-title { font-size: 0.9375rem; font-weight: 600; color: var(--text-strong); }
-.inspector-id { font-family: var(--mono); font-size: 0.8125rem; color: var(--text-muted); }
+.inspector-id { font-size: 0.8125rem; color: var(--text-muted); }
 
 .value-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
 .value-table + .value-table { margin-top: 0.5rem; }

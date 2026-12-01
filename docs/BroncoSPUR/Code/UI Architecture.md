@@ -81,7 +81,7 @@ The canvas also renders:
 
 ## The Inspector: `Inspector.tsx`
 
-Shows the selected component's registry title and id, then a table of every port:
+Shows the selected component's id and registry type name, then a table of every port:
 - **Outputs** show `sim.get("id.port")`.
 - **Inputs** show the value of the output that drives them (found from `circuit.wires`), in that output's format, or "unconnected".
 - Clicking a value cycles its format, the same as clicking it on the canvas.

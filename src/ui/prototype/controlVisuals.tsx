@@ -138,11 +138,12 @@ const aluC: Proto = {
             <>
                 <span className="pv-shape-bg" aria-hidden="true" />
                 <span className="pv-stack pv-center">
+                    <span className="node-title">{id}</span>
                     <span className="pv-expr">a <span className="pv-big">{current?.glyph ?? '?'}</span> b</span>
                     <span className="pv-op-strip">
                         {OPS.map(o => <span key={o.name} className={o === current ? 'pv-on-text' : undefined}>{o.glyph}</span>)}
                     </span>
-                    <span className="pv-muted">{current?.name ?? 'unknown op'} · {id}</span>
+                    <span className="pv-muted">ALU · {current?.name ?? 'unknown op'}</span>
                 </span>
             </>
         )

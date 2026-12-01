@@ -14,7 +14,7 @@ Slice: { title: 'Slice', tier: 'pill', ports: { left: ['in'], right: ['out'] },
 
 | Field | Meaning |
 |---|---|
-| `title` | The node's heading (`ALU`, `Mux`). The subtitle is always the component's id. |
+| `title` | The type name (`ALU`, `Mux`), shown as the node's subtitle. The title is always the component's id. |
 | `tier` | `card` for major units (PC register, memories, ALU, and later RegFile, Control): bigger, with an icon. `pill` for everything else. |
 | `icon` | For cards: `register`, `memory`, `alu`, `cpu` or `regfile` (`Icon.tsx`) |
 | `ports` | Every port, by side (`left`, `right`, `top`, `bottom`), in drawing order |

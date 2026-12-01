@@ -38,7 +38,7 @@ function Value({ changed, version, children }: { changed: boolean; version: numb
 }
 
 function Title({ title, id }: { title: string; id: string }) {
-    return <span className="node-title">{title} <span className="pv-muted">{id}</span></span>
+    return <span className="node-title">{id} <span className="pv-muted">{title}</span></span>
 }
 
 function Rows({ id, rows, isChanged, version, empty }: { id: string; rows: Row[]; isChanged: BodyProps['isChanged']; version: number; empty?: string }) {

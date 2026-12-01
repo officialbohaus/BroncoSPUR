@@ -44,8 +44,8 @@ export function Inspector({ selected }: { selected: string | null }) {
     return (
         <div className="inspector">
             <div className="inspector-head">
-                <span className="inspector-title">{visualFor(component.type).title}</span>
-                <span className="inspector-id">{component.id}</span>
+                <span className="inspector-title">{component.id}</span>
+                <span className="inspector-id">{visualFor(component.type).title}</span>
             </div>
             <table className="value-table">
                 <tbody>

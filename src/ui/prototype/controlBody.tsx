@@ -24,7 +24,7 @@ export const controlC: Proto = {
         return (
             <>
                 <span className="pv-control-head">
-                    <span className="node-title">Control <span className="pv-muted">{id}</span></span>
+                    <span className="node-title">{id} <span className="pv-muted">Control</span></span>
                     <span className="pv-control-op">
                         {opcode === undefined ? 'unconnected'
                             : <>{MNEMONIC[opcode] ?? 'unknown'} <span className="pv-muted">{opcode.toString(2).padStart(6, '0')}</span></>}
