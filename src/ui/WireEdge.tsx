@@ -1,4 +1,4 @@
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react'
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useStore, type EdgeProps } from '@xyflow/react'
 import { formatStacked } from './format.ts'
 import { useSim } from './SimContext.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
@@ -17,12 +17,15 @@ import { ControlBreak } from './prototype/ControlBreak.tsx'
  *   tooltip has the hex → bin → dec toggle (on wires wider than 1 bit).
  * - Control wires: thin amber with an always-on `Signal = value` label, dimmed at 0.
  * - Hovering a port chip lights up its wires (thicker and brighter).
+ * - Selecting a node makes its input and output wires glow green.
  */
 export function WireEdge(props: EdgeProps<WireEdgeType>) {
-    const { id, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
+    const { id, source, target, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
     const { sim, circuit, version, pinned, hovered, hoveredPort, changed, formatOf, cycleFormat } = useSim()
     const showActive = useVariant() !== '0'   // PROTOTYPE: active-wire highlighting
     const { routes, hops } = useRoutes()
+    // Wires into or out of a selected node glow green.
+    const selected = useStore(s => !!(s.nodeLookup.get(source)?.selected || s.nodeLookup.get(target)?.selected))
     const route = routes.get(id)
     const [path, labelX, labelY] = route
         ? [pathD(route, hops.get(id)), midpoint(route).x, midpoint(route).y]
@@ -44,7 +47,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
         <ControlBreak id={id}
             source={{ x: sourceX, y: sourceY }} sourcePosition={sourcePosition}
             target={{ x: targetX, y: targetY }} targetPosition={targetPosition}
-            lit={lit} active={activeInputs(circuit, sim, version).has(id) && sim.get(from) !== 0} />
+            lit={lit || selected} active={activeInputs(circuit, sim, version).has(id) && sim.get(from) !== 0} />
     )
     const at = { transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }
 
@@ -54,7 +57,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     // PROTOTYPE: a wire is active when the input it feeds (the edge id) is used this
     // cycle (prototype/activeWires.ts). Active data wires are lime, active control wires
     // amber; inactive ones of both kinds fade. Hovering still wins.
-    if (showActive && !hot && !lit) {
+    if (showActive && !hot && !lit && !selected) {
         const active = activeInputs(circuit, sim, version).has(id)
         stroke = control
             ? (active ? 'var(--control)' : 'var(--control-faint)')
@@ -64,7 +67,9 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     return (
         <>
             <BaseEdge id={id} path={path} interactionWidth={14}
-                style={{ stroke, strokeWidth: lit ? 2.5 : control ? 1.25 : hot ? 2 : 1.5 }} />
+                style={selected && !control
+                    ? { stroke: 'var(--lime)', strokeWidth: 2, filter: 'drop-shadow(0 0 2px rgba(182, 240, 156, 0.45))' }
+                    : { stroke, strokeWidth: lit ? 2.5 : control ? 1.25 : hot ? 2 : 1.5 }} />
             {(control || hot) && (
                 <EdgeLabelRenderer>
                     <div style={at}

@@ -22,7 +22,10 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
     const { circuit, setPinned, setHovered } = useSim()
     const flow = useMemo(() => toFlow(circuit), [circuit])
     const [nodes, setNodes, onNodesChange] = useNodesState(flow.nodes)
-    const edges = useMemo(() => flow.edges.map(e => ({ ...e, selectable: false })), [flow])
+    // Edges draw in array order, so the selected node's wires go last: where wires share
+    // a path, the highlighted one is on top instead of under the others.
+    const selectedKey = nodes.filter(n => n.selected).map(n => n.id).join(',')
+    const edges = useMemo(() => selectedLast(flow.edges, selectedKey), [flow, selectedKey])
     // PROTOTYPE: broken control wires aren't routed, so data wires get the room (prototype/ControlBreak.tsx).
     const breakControl = useVariant() !== '0'
     const routed = useMemo(() => breakControl ? flow.edges.filter(e => !e.data?.control) : flow.edges, [flow, breakControl])
@@ -62,6 +65,13 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
         </ReactFlow>
         </RoutesContext>
     )
+}
+
+/** The edges, unselectable, with those touching a selected node (ids in `selectedKey`) last. */
+function selectedLast<E extends { source: string; target: string }>(edges: E[], selectedKey: string) {
+    const selected = new Set(selectedKey.split(','))
+    const touches = (e: E) => selected.has(e.source) || selected.has(e.target)
+    return [...edges.filter(e => !touches(e)), ...edges.filter(touches)].map(e => ({ ...e, selectable: false }))
 }
 
 /** Dots where fan-out wires from one output split apart, as on a schematic. */
