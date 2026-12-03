@@ -4,9 +4,6 @@ A browser-based datapath simulator for computer architecture courses. You step a
 
 It's a frontend-only app built with React, TypeScript and Vite. There's no backend.
 
-## Status
-
-**Target: a live demo on Wed Dec 2, 2026.** The demo is a fixed MIPS single-cycle preset that you can step forward and back through, but not edit. The instruction subset is `add sub and or slt lw sw beq addi`. An editor for building your own datapaths, an assembler and the other planned features come after Dec 2. See [Scope](docs/BroncoSPUR/Scope.md) and [Checkpoints](docs/BroncoSPUR/Checkpoints.md).
 
 ## Getting started
 
