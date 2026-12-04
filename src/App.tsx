@@ -8,7 +8,7 @@ import { Inspector } from '#src/ui/Inspector.tsx'
 import { SimContext, useSimulator, type SimView } from '#src/ui/SimContext.ts'
 import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
-import { TraceStrip } from '#src/ui/TraceStrip.tsx'
+import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
 
 const circuit = mips
 
@@ -72,7 +72,7 @@ function App() {
                     </div>
                 </main>
 
-                <TraceStrip />
+                <ProgramStrip />
             </div>
         </SimContext>
     )

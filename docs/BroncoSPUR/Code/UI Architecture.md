@@ -4,13 +4,13 @@
 
 ## The screen
 
-`App.tsx` lays out a CSS grid: a header across the top, the side panel on the left (`--panel-width`, 18rem) running to the bottom, the canvas filling the rest, and the trace strip under the canvas. It loads the **MIPS** preset (`const circuit = mips`) with the first program from `src/presets/programs.ts` already loaded.
+`App.tsx` lays out a CSS grid: a header across the top, the side panel on the left (`--panel-width`, 18rem) running to the bottom, the canvas filling the rest, and the program strip under the canvas. It loads the **MIPS** preset (`const circuit = mips`) with the first program from `src/presets/programs.ts` already loaded.
 
 | Part | Where | What it does |
 |---|---|---|
 | Header | `App.tsx` | Brand mark and name, the circuit's name, the **program selector** (`view.load(words)`), and **A− / A+** (`TextSize`: Compact 14px / Default 16px / Projector 20px on the root font size, which every `rem` scales with) |
 | Side panel | `StatePanel.tsx`, `Inspector.tsx` | Collapsible sections: Inspector, Registers, Data memory. Each state section renders nothing for a circuit without its component. |
-| Trace strip | `TraceStrip.tsx` | One row per cycle (cycle · PC · instruction · effect), the current one last with its effect pending; clicking a past row calls `backTo(cycle)`. Collapsible; a fixed height while open, so the canvas doesn't resize as it fills. See "The trace" below. |
+| Program strip | `ProgramStrip.tsx` | Under the canvas, in two parts. **Focus**: cycle and PC, the current instruction large with its linked tokens (`InstrTokens`), its hex word lit bit by bit (`InstrHex`), and its effect on Step. **Program**: every loaded instruction (address, word, disassembly) from the InstrMem's state, with ▶ at the PC, kept centred by scrolling, and an end-of-program line. Collapsible; a fixed height, so the canvas doesn't resize. |
 | Error box | `App.tsx` | Shown when Step throws (e.g. a misaligned `lw`), top centre of the canvas |
 | Canvas | `Canvas.tsx` | React Flow: nodes, wires, zoom controls, the layout panel, junction dots |
 | Toolbar | `App.tsx` `Toolbar` | Back · Step · Reset, floating top right |
@@ -32,7 +32,6 @@ What `SimView` carries:
 |---|---|
 | `sim`, `circuit`, `version` | The simulator, the circuit file, the change counter |
 | `step()`, `back()`, `reset()`, `load(words)` | Drive the sim, update change tracking and the trace, bump `version`. `back()` checks `canBack` first. `reset()` and `load()` also clear the pinned wire and the error. |
-| `backTo(cycle)` | Steps back repeatedly to an earlier cycle, as far as `canBack` allows, popping that many snapshots and trace rows |
 | `trace` | The trace rows so far, the current cycle last (empty without an InstrMem) |
 | `error`, `dismissError()` | The message from a Step that threw. `sim.step()` is all or nothing, so the sim is still on the same cycle; Back, Reset and load clear it. |
 | `canStep` | False once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set |
@@ -59,7 +58,7 @@ Lime means "changed on the last clock edge". To know that, the UI keeps one **sn
 
 ## The trace: `trace.ts`
 
-The trace strip's rows work like the change snapshots: one **row** per cycle, kept next to them in `SimContext` (pushed on `step()`, popped on `back()` and `backTo()`, restarted on `reset()` and `load()`, with the same cap).
+Trace rows work like the change snapshots: one **row** per cycle, kept next to them in `SimContext` (pushed on `step()`, popped on `back()`, restarted on `reset()` and `load()`, with the same cap). The current row feeds the program strip's focus; past rows' effects tell the Registers panel which registers were written.
 
 - **`traceRow(circuit, sim)`** takes the row for the current cycle *before* its clock edge: the PC, the instruction word and its tokens (`disassembleTokens`), and its **effect**, what the next Step does. Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, and the strip renders nothing.
 - The effect is read from the inputs of the components that change on the edge, found without assuming ids: a register write when the RegFile's `regWrite` is 1 (with the load address if the DataMem's `memRead` is also 1), a store when `memWrite` is 1, and for `beq`, taken when the value into the PC's `d` isn't PC + 4.
@@ -72,8 +71,8 @@ The trace strip's rows work like the change snapshots: one **row** per cycle, ke
 - **`useFieldLink()`** traces the pinned fields plus the hovered one, together, and gives `labelled(keys)` (values are shown where a pinned key is) and `lit(key)`: whether a token is lit, either because its trace is shown or because the hovered wire, port or Slice is on it.
 - **Hues:** each key has a CSS variable, `--trace-<key>` (`hue(key)`). `hueVars(keys)` puts the first hue in `--tc` for CSS to use, and for several keys a striped gradient (`--tc-stripes`, for chip borders) and a split ring (`--tc-ring`, for end markers). `stripes(keys)` gives the dash settings that draw a combined wire as alternating segments.
 - **`registers`** (from `useFieldLink()`) maps each register named by a lit `rs`/`rt`/`rd` token, read from the current word's bits, to those fields' keys; `RegistersSection` gives that register's chip (or hidden name) the hues with `hueVars`.
-- **`InstrTokens`** renders the current instruction's tokens in the strip's current row and the drum's middle row, each in its field's hue: hover to show, click to pin or unpin.
-- **`InstrHex`** (same file) shows the current row's word in hex under its text. `useFieldLink().bitKeys` gives each of the 32 bits the key of the shown trace it belongs to (from `FIELD_BITS`); a lit digit is painted with a per-bit gradient clipped to the glyph, over a four-segment bit bar. `TraceRow.word` holds the word.
+- **`InstrTokens`** renders the current instruction's tokens in the program strip's focus and the drum's middle row, each in its field's hue: hover to show, click to pin or unpin.
+- **`InstrHex`** (same file) shows the current instruction's word in hex under its text. `useFieldLink().bitKeys` gives each of the 32 bits the key of the shown trace it belongs to (from `FIELD_BITS`); a lit digit is painted with a per-bit gradient clipped to the glyph, over a four-segment bit bar. `TraceRow.word` holds the word.
 - Drawing: `WireEdge` strokes a traced wire in its first key's hue, overlays a dashed path for each other key, and labels it with its value when a pinned key is on it; `ControlBreak` shows a traced control wire's full dashed path in its hue; `ComponentNode` gives traced chips `pv-chip-trace` (and `trace-multi` for a combination), the Slice `node-traced` (whose CSS points the Slice drawing's `--s-accent` at the trace hue, so its callout takes it), and an end port's handle `trace-end` (a ring). `Canvas` draws traced wires last, so they stay on top.
 
 ## End of program: `program.ts`

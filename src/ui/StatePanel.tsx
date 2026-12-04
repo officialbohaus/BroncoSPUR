@@ -10,8 +10,8 @@ import { useSim } from './SimContext.ts'
 import { hueVars, useFieldLink } from './fieldLink.ts'
 
 // The state panel sections below the Inspector (Decisions/UI, "Left panel"):
-// Registers and Data memory. The PC and current instruction moved to the trace strip
-// (TraceStrip.tsx). Each renders nothing for a circuit without the component it shows
+// Registers and Data memory. The PC and current instruction moved to the program strip
+// (ProgramStrip.tsx). Each renders nothing for a circuit without the component it shows
 // (e.g. the stub).
 
 /** A collapsible panel section, optionally with a control in its header. Collapsed state doesn't persist across reloads. */

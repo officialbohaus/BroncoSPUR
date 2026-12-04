@@ -297,9 +297,10 @@ button:disabled { cursor: default; }
 
 .canvas { grid-column: 2; grid-row: 2; position: relative; overflow: hidden; background: var(--bg-canvas); }
 
-/* ---------- Trace strip (under the canvas) ---------- */
+/* ---------- Program strip (under the canvas) ----------
+   Focus on the left (the current instruction, large), the program listing on the right. */
 
-.trace-strip {
+.program-strip {
   grid-column: 2;
   grid-row: 3;
   border-top: 1px solid var(--border);
@@ -307,8 +308,8 @@ button:disabled { cursor: default; }
   min-width: 0;
 }
 
-.trace-head { padding: 0.5rem 1rem; }
-.trace-head-current {
+.strip-head { padding: 0.5rem 1rem; }
+.strip-head-current {
   margin-left: 0.75rem;
   font-family: var(--mono);
   font-size: 0.8125rem;
@@ -318,37 +319,57 @@ button:disabled { cursor: default; }
   color: var(--text-strong);
 }
 
-/* A fixed height (about 6 rows below the column headings), so the canvas doesn't
-   shrink on every Step while the trace fills up. The bottom padding keeps clear space
-   under the last row, so the list ends a little above the bottom of the screen. */
-.trace-scroll { height: 12.25rem; overflow-y: auto; padding: 0 0.5rem 1.25rem; }
-
-.trace-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8125rem; }
-.trace-table th {
-  position: sticky;
-  top: 0;
-  padding: 0.25rem 0.5rem;
-  background: var(--bg-panel);
-  font-family: var(--sans);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--text-faint);
-  text-align: left;
+/* A fixed height, so the canvas doesn't resize while stepping. The bottom padding keeps
+   clear space so the content ends a little above the bottom of the screen. */
+.strip-body {
+  display: grid;
+  grid-template-columns: minmax(24rem, 2fr) 3fr;
+  height: 12.25rem;
+  padding-bottom: 1.25rem;
 }
-.trace-table td { padding: 0.1875rem 0.5rem; white-space: nowrap; }
-.trace-table th:nth-child(-n+2), .trace-table td:nth-child(-n+2) { width: 1%; }
-.trace-table th:nth-child(3), .trace-table td:nth-child(3) { width: 16rem; }
 
-.trace-cycle, .trace-pc { color: var(--text-muted); }
-.trace-past { color: var(--text-dim); cursor: pointer; }
-.trace-past:hover, .trace-past:focus-visible { background: var(--hover-bg); outline: none; }
-.trace-past:hover td, .trace-past:focus-visible td { color: var(--text); }
+.focus {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0 1.5rem 0 1rem;
+  border-right: 1px solid var(--border);
+}
+.focus-meta { display: flex; gap: 1.25rem; font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); }
+.focus-meta strong { font-weight: 400; color: var(--text-bright); }
+.focus-instr { font-family: var(--mono); font-size: 1.625rem; line-height: 1.25; color: var(--text-strong); white-space: nowrap; }
+.focus-instr.muted { font-size: 1.125rem; }
+/* The hex word's digits, gaps and bit bars are sized in em, so it scales with this. */
+.focus-hex .hex-word { font-size: 1.125rem; }
+.focus-hex .hex-bits { height: 4px; }
+.focus-effect { display: flex; align-items: baseline; gap: 0.625rem; margin-top: 0.125rem; font-family: var(--mono); font-size: 0.9375rem; font-style: italic; color: var(--text-soft); }
+.focus-effect-label { font-family: var(--sans); font-size: 0.6875rem; font-style: normal; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
 
-.trace-current td { background: var(--hover-bg); color: var(--text-strong); }
-.trace-current td:first-child { box-shadow: inset 2px 0 0 var(--ink); border-radius: var(--radius) 0 0 var(--radius); }
-.trace-current td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
-.trace-current .trace-cycle, .trace-current .trace-pc { color: var(--text-bright); }
-.trace-effect.pending { color: var(--text-muted); font-style: italic; }
+/* The running line is kept centred, so lines run off both edges: fade them out there. */
+.listing {
+  overflow-y: auto;
+  padding: 0.75rem 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  mask-image: linear-gradient(transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+}
+.listing-line {
+  display: grid;
+  grid-template-columns: 1.25rem 3rem 7.5rem 1fr;
+  align-items: center;
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.listing-pointer { color: var(--ink); font-size: 0.6875rem; }
+.listing-addr { color: var(--text-muted); }
+.listing-word { color: var(--text-faint); }
+.listing-line.current { background: var(--hover-bg); color: var(--text-strong); }
+.listing-line.current .listing-addr, .listing-line.current .listing-word { color: var(--text-bright); }
+.listing-end { grid-template-columns: 1.25rem 1fr; }
 
 .react-flow {
   --xy-background-color: var(--bg-canvas);

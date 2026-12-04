@@ -1,6 +1,7 @@
-// The trace strip (Decisions/UI, "Instruction tracing"): one row per cycle with the
-// PC, the instruction and its effect. A row is taken while its cycle is current,
-// before the clock edge, so its effect is what Step is about to do. The UI keeps one
+// One row per cycle with the PC, the instruction and its effect (Decisions/UI,
+// "Program strip"). A row is taken while its cycle is current, before the clock edge,
+// so its effect is what Step is about to do: the program strip's focus shows the
+// current row, and past rows tell which registers have been written. The UI keeps one
 // row per cycle next to its change snapshots (SimContext): step() pushes, back()
 // pops, reset() starts over.
 import { toSigned } from '#src/sim/bits.ts'

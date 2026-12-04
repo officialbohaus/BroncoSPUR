@@ -20,8 +20,6 @@ export type SimView = {
     step(): void
     back(): void
     reset(): void
-    /** Steps back to an earlier cycle, as far as the history allows (clicking a trace row). */
-    backTo(cycle: number): void
     /** Loads a program (see Simulator.load): cycle 0, empty history, pins and changes cleared. */
     load(words: number[]): void
 
@@ -60,8 +58,9 @@ export type SimView = {
     changed: ReadonlySet<string>
 
     /**
-     * One row per cycle so far, the current cycle last (trace.ts). Empty for a
-     * circuit without an InstrMem.
+     * One row per cycle so far, the current cycle last (trace.ts): the current row
+     * feeds the program strip's focus, and past rows tell which registers were written.
+     * Empty for a circuit without an InstrMem.
      */
     trace: readonly TraceRow[]
 
@@ -152,15 +151,6 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
             sim.back()
             setHistory(h => popSnapshot(h))
             setTrace(t => popSnapshot(t))
-            setError(null)
-            bump()
-        },
-        backTo: (cycle: number) => {
-            let n = 0
-            for (; sim.cycle > cycle && sim.canBack; n++) sim.back()
-            if (n === 0) return
-            setHistory(h => popSnapshot(h, n))
-            setTrace(t => popSnapshot(t, n))
             setError(null)
             bump()
         },
