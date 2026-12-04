@@ -7,6 +7,7 @@ import { Icon } from './Icon.tsx'
 import { dataMemId, regFileId, touchesMemory } from './program.ts'
 import { hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
 import { useSim } from './SimContext.ts'
+import { hueVars, useFieldLink } from './fieldLink.ts'
 
 // The state panel sections below the Inspector (Decisions/UI, "Left panel"):
 // Registers and Data memory. The PC and current instruction moved to the trace strip
@@ -67,10 +68,12 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
  * beneath (`8 · 0x08`), then the value in signed decimal, which shows the full hex word
  * while hovered. The rest are hidden: listed compactly by name, lime if one changed on
  * the last step, white if it holds a nonzero value other than its start. Clicking a
- * name moves it between the two (the choice lasts until reload).
+ * name moves it between the two (the choice lasts until reload). A register named by a
+ * lit instruction field (rs, rt, rd) is highlighted in that field's hue, as on the canvas.
  */
 export function RegistersSection() {
     const { sim, circuit, changed, trace } = useSim()
+    const link = useFieldLink()
     const [open, setOpen] = useState(true)
     const [overrides, setOverrides] = useState<Overrides>(new Map())
     const id = regFileId(circuit)
@@ -79,13 +82,19 @@ export function RegistersSection() {
     const init: Record<number, number> = circuit.components.find(c => c.id === id)?.params?.init ?? {}
     const { listed, hidden } = splitRegisters(regs, init, writtenRegisters(trace), overrides)
     const toggle = (r: number, to: 'shown' | 'hidden') => setOverrides(o => new Map(o).set(r, to))
+    // Registers named by lit instruction fields (rs, rt, rd) take those fields' hues.
+    const traced = (r: number) => {
+        const keys = link.registers.get(r) ?? []
+        return { keys, cls: keys.length ? ` traced${keys.length > 1 ? ' trace-multi' : ''}` : '', style: hueVars(keys) }
+    }
     return (
         <Section title="Registers" open={open} onToggle={() => setOpen(o => !o)}>
             <div className="reg-grid">
                 {listed.map(r => {
                     const isChanged = changed.has(stateKey(id, r))
+                    const t = traced(r)
                     return (
-                        <div key={r} className={`reg-chip${isChanged ? ' changed' : ''}`}>
+                        <div key={r} className={`reg-chip${isChanged ? ' changed' : ''}${t.cls}`} style={t.style}>
                             <button className="reg-chip-name" onClick={() => toggle(r, 'hidden')} title={`Hide ${REG_NAMES[r]}`}>
                                 <span className="reg-chip-reg">{REG_NAMES[r]}</span>
                                 <span className="reg-chip-num">{r} · {formatRegNumber(r)}</span>
@@ -104,7 +113,8 @@ export function RegistersSection() {
                     <div className="reg-hidden-list">
                         {hidden.map(r => (
                             <button key={r}
-                                className={`reg-hidden-name ${hiddenLook(regs[r], startValue(init, r), changed.has(stateKey(id, r)))}`}
+                                className={`reg-hidden-name ${hiddenLook(regs[r], startValue(init, r), changed.has(stateKey(id, r)))}${traced(r).cls}`}
+                                style={traced(r).style}
                                 onClick={() => toggle(r, 'shown')}
                                 title={`${REG_NAMES[r]} / ${r} = ${toSigned(regs[r] >>> 0, 32)} (${formatValue(regs[r], 32, 'hex')}). Click to show.`}>
                                 {REG_NAMES[r]}

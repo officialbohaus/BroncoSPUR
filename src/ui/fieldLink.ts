@@ -5,6 +5,7 @@
 // computed together, so where two meet (rs and rt at the ALU) they go on as a
 // combination, drawn in alternating stripes of their hues.
 import type { CSSProperties } from 'react'
+import { bits } from '#src/sim/bits.ts'
 import type { Field, Token } from '#src/sim/tools/disassembler.ts'
 import { FIELD_BITS, traceFields, type Traces } from './fieldTrace.ts'
 import { useSim } from './SimContext.ts'
@@ -52,6 +53,12 @@ export type FieldLink = {
     lit(key: Field): boolean
     /** For each bit of the instruction word (index = bit number), the key of the shown trace it belongs to. */
     bitKeys: readonly (Field | undefined)[]
+    /**
+     * The registers named by lit register fields (rs, rt, rd), each with those fields'
+     * keys: `$t0` → ['rs', 'rt'] for `add $t0, $t0, $t1` with both lit. The Registers
+     * panel highlights them as the canvas does.
+     */
+    registers: ReadonlyMap<number, readonly Field[]>
 }
 
 export function useFieldLink(): FieldLink {
@@ -74,9 +81,12 @@ export function useFieldLink(): FieldLink {
         const [hi, lo] = FIELD_BITS[f]
         for (let b = lo; b <= hi; b++) bitKeys[b] = g.key
     }
-    return {
+    const word = trace.at(-1)?.word ?? null
+    const registers = new Map<number, Field[]>()
+    const result: FieldLink = {
         shown,
         bitKeys,
+        registers,
         labelled: ks => ks.some(k => fieldPins.includes(k)),
         lit: key => {
             if (groups.some(g => g.key === key)) return true
@@ -86,4 +96,14 @@ export function useFieldLink(): FieldLink {
             return own.length > 0 && on(traceFields(circuit, sim, version, own), key)
         },
     }
+    if (word !== null) for (const key of REGISTER_FIELDS) {
+        if (!fieldsOf(key) || !result.lit(key)) continue
+        const [hi, lo] = FIELD_BITS[key]
+        const r = bits(word, hi, lo)
+        registers.set(r, [...registers.get(r) ?? [], key])
+    }
+    return result
 }
+
+/** The fields that name a register, in KEY_ORDER. */
+const REGISTER_FIELDS: readonly Field[] = ['rs', 'rt', 'rd']

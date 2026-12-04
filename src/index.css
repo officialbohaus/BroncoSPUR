@@ -801,6 +801,12 @@ button.port-name:hover { color: var(--text-strong); }
 .reg-chip-value:hover, .reg-chip-value:focus-visible { background: var(--hover-bg); }
 .reg-chip.changed { border-color: rgba(var(--lime-rgb), 0.7); box-shadow: 0 0 6px rgba(var(--lime-rgb), 0.25); }
 .reg-chip.changed .reg-chip-value { color: var(--lime); }
+/* Named by a lit instruction field (fieldLink.ts): the field's hue, over "changed", as a
+   traced port chip on the canvas. Named by two fields: a striped border. */
+.reg-chip.traced { border-color: var(--tc); box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 50%, transparent); }
+.reg-chip.traced .reg-chip-reg { color: var(--tc); }
+.reg-chip.traced.trace-multi { border-image: var(--tc-stripes) 1; }
+.reg-hidden-name.traced { color: var(--tc); background: color-mix(in srgb, var(--tc) 18%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc) 18%, transparent); border-radius: 2px; }
 
 /* Hidden registers: names only, wrapping. Gray, white if holding a nonzero value other
    than its start, lime with a glow if it changed on the last step. */
