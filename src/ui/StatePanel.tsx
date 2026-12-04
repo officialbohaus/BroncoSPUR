@@ -4,6 +4,7 @@ import { stateKey } from './changes.ts'
 import { formatValue, formatWord, nextPanelFormat, panelFormatLabel, type PanelFormat } from './format.ts'
 import { Icon } from './Icon.tsx'
 import { dataMemId, regFileId, touchesMemory } from './program.ts'
+import { hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
 import { useSim } from './SimContext.ts'
 
 // The state panel sections below the Inspector (Decisions/UI, "Left panel"):
@@ -58,27 +59,56 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
     )
 }
 
-/** All 32 registers as name / number, with one format toggle. */
+/**
+ * The registers, with one format toggle. Listed in full (name / number and value): the
+ * special registers, any whose value isn't its starting value, and any written so far
+ * (registers.ts). The rest are hidden: listed compactly by name, lime if one changed on
+ * the last step, white if it holds a nonzero value other than its start. Clicking a
+ * name moves it between the two (the choice lasts until reload).
+ */
 export function RegistersSection() {
-    const { sim, circuit, changed } = useSim()
+    const { sim, circuit, changed, trace } = useSim()
     const [open, setOpen] = useState(true)
     const [format, setFormat] = useState<PanelFormat>('hex+dec')
+    const [overrides, setOverrides] = useState<Overrides>(new Map())
     const id = regFileId(circuit)
     if (!id) return null
     const regs = sim.inspect<number[]>(id) ?? []
+    const init: Record<number, number> = circuit.components.find(c => c.id === id)?.params?.init ?? {}
+    const { listed, hidden } = splitRegisters(regs, init, writtenRegisters(trace), overrides)
+    const toggle = (r: number, to: 'shown' | 'hidden') => setOverrides(o => new Map(o).set(r, to))
     return (
         <Section title="Registers" open={open} onToggle={() => setOpen(o => !o)}
             action={<FormatToggle format={format} onChange={setFormat} />}>
             <table className="value-table state-table">
                 <tbody>
-                    {regs.map((v, r) => (
+                    {listed.map(r => (
                         <tr key={r}>
-                            <th>{REG_NAMES[r]}<span className="port-width">{r}</span></th>
-                            <Word value={v} format={format} changed={changed.has(stateKey(id, r))} />
+                            <th>
+                                <button className="reg-name" onClick={() => toggle(r, 'hidden')} title={`Hide ${REG_NAMES[r]}`}>
+                                    {REG_NAMES[r]}<span className="port-width">{r}</span>
+                                </button>
+                            </th>
+                            <Word value={regs[r]} format={format} changed={changed.has(stateKey(id, r))} />
                         </tr>
                     ))}
                 </tbody>
             </table>
+            {hidden.length > 0 && (
+                <div className="reg-hidden">
+                    <div className="reg-hidden-label">Hidden</div>
+                    <div className="reg-hidden-list">
+                        {hidden.map(r => (
+                            <button key={r}
+                                className={`reg-hidden-name ${hiddenLook(regs[r], startValue(init, r), changed.has(stateKey(id, r)))}`}
+                                onClick={() => toggle(r, 'shown')}
+                                title={`${REG_NAMES[r]} / ${r} = ${formatWord(regs[r], format).main}. Click to show.`}>
+                                {REG_NAMES[r]}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
         </Section>
     )
 }

@@ -16,7 +16,7 @@
 | Toolbar | `App.tsx` `Toolbar` | Back · Step · Reset, floating top right |
 | Cycle chip | `App.tsx` | `Cycle 004`, bottom left |
 
-`Section` (in `StatePanel.tsx`) keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies. Registers and Data memory each have one format toggle in the header: hex · dec (the default) → hex → bin → dec (`PanelFormat` in `format.ts`). Data memory starts collapsed and opens the first time `touchesMemory()` is true, i.e. an `lw` or `sw` is the current instruction. For a `RegFile`, the Inspector shows only the registers the current instruction reads and writes.
+`Section` (in `StatePanel.tsx`) keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies. Registers lists in full only the special registers, those away from their starting value and those written so far; `splitRegisters` and `writtenRegisters` in `registers.ts` decide (written registers come from the trace rows' past effects), with the user's clicks as `Overrides` (kept in `RegistersSection`'s state), and the rest go in a compact "Hidden" block of names coloured by `hiddenLook`. Registers and Data memory each have one format toggle in the header: hex · dec (the default) → hex → bin → dec (`PanelFormat` in `format.ts`). Data memory starts collapsed and opens the first time `touchesMemory()` is true, i.e. an `lw` or `sw` is the current instruction. For a `RegFile`, the Inspector shows only the registers the current instruction reads and writes.
 
 ## Keeping React in step with the sim: `SimContext`
 
@@ -73,7 +73,7 @@ The trace strip's rows work like the change snapshots: one **row** per cycle, ke
 - **Hues:** each key has a CSS variable, `--trace-<key>` (`hue(key)`). `hueVars(keys)` puts the first hue in `--tc` for CSS to use, and for several keys a striped gradient (`--tc-stripes`, for chip borders) and a split ring (`--tc-ring`, for end markers). `stripes(keys)` gives the dash settings that draw a combined wire as alternating segments.
 - **`InstrTokens`** renders the current instruction's tokens in the strip's current row and the drum's middle row, each in its field's hue: hover to show, click to pin or unpin.
 - **`InstrHex`** (same file) shows the current row's word in hex under its text. `useFieldLink().bitKeys` gives each of the 32 bits the key of the shown trace it belongs to (from `FIELD_BITS`); a lit digit is painted with a per-bit gradient clipped to the glyph, over a four-segment bit bar. `TraceRow.word` holds the word.
-- Drawing: `WireEdge` strokes a traced wire in its first key's hue, overlays a dashed path for each other key, and labels it with its value when a pinned key is on it; `ControlBreak` shows a traced control wire's full dashed path in its hue; `ComponentNode` gives traced chips `pv-chip-trace` (and `trace-multi` for a combination), the Slice `node-traced`, and an end port's handle `trace-end` (a ring). `Canvas` draws traced wires last, so they stay on top.
+- Drawing: `WireEdge` strokes a traced wire in its first key's hue, overlays a dashed path for each other key, and labels it with its value when a pinned key is on it; `ControlBreak` shows a traced control wire's full dashed path in its hue; `ComponentNode` gives traced chips `pv-chip-trace` (and `trace-multi` for a combination), the Slice `node-traced` (whose CSS points the Slice drawing's `--s-accent` at the trace hue, so its callout takes it), and an end port's handle `trace-end` (a ring). `Canvas` draws traced wires last, so they stay on top.
 
 ## End of program: `program.ts`
 
@@ -118,4 +118,4 @@ All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup
 
 ## Tests
 
-`test/ui/changes.test.ts`, `program.test.ts`, `trace.test.ts`, `fieldTrace.test.ts`, `layoutSource.test.ts`, `format.test.ts`, `toFlow.test.ts` and `registry.test.ts` cover the pure logic. The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].
+`test/ui/changes.test.ts`, `program.test.ts`, `trace.test.ts`, `fieldTrace.test.ts`, `registers.test.ts`, `layoutSource.test.ts`, `format.test.ts`, `toFlow.test.ts` and `registry.test.ts` cover the pure logic. The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].
