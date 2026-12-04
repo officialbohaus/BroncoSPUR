@@ -70,13 +70,17 @@ function Listing({ pc }: { pc: number }) {
         .sort(([a], [b]) => a - b)
     const ended = program.length === 0 || pc > program[program.length - 1][0]
 
-    // Keep the running line in the middle of the listing where it can be.
+    // Keep the running line in view, in the middle where it can be, whenever it moves or
+    // the program changes. Measured against the listing itself: a line's offsetTop
+    // counts from a further ancestor, which scrolled the listing to its bottom.
     useEffect(() => {
         const el = scroller.current
         const line = el?.querySelector<HTMLElement>('.listing-line.current')
         if (!el || !line) return
-        el.scrollTop = line.offsetTop - el.clientHeight / 2 + line.offsetHeight / 2
-    }, [pc])
+        const offset = line.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop
+        const target = Math.max(0, offset - (el.clientHeight - line.offsetHeight) / 2)
+        if (Math.abs(el.scrollTop - target) > 1) el.scrollTo({ top: target, behavior: 'smooth' })
+    })
 
     return (
         <div className="listing" ref={scroller} aria-label="Program listing">

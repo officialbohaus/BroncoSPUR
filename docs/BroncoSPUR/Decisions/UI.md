@@ -129,7 +129,7 @@ Settled 2026-12-03 by grilling gaps found in a review of the UI: the canvas show
   - a write to `$zero`: `$zero ← 6 (discarded)`
 
   Values are signed decimal and addresses hex, whatever the panel's format toggles say. Past the last instruction it reads `— end of program —`.
-- **Program** (right): **every loaded instruction** (address, word, disassembly) with a **▶ pointer at the running line**, kept centred by scrolling, the lines fading out at the top and bottom edges. Past the last instruction the pointer moves to an end-of-program line.
+- **Program** (right): **every loaded instruction** (address, word, disassembly) with a **▶ pointer at the running line**, always on screen: whenever the line changes the listing scrolls smoothly to centre it (as far as the ends allow), the lines fading out at the top and bottom edges. Past the last instruction the pointer moves to an end-of-program line.
 - **No cycle history.** The first version (2026-12-03) was a table of one row per cycle (cycle · PC · instruction · effect) where clicking a row stepped back to it; the program listing replaced it, and Back and Reset are the ways back. The UI still keeps one row per cycle internally, for the pending effect and for which registers have been written.
 
 ### Linking the instruction to the datapath
