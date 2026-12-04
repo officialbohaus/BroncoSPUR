@@ -5,7 +5,7 @@ import { programs } from '#src/presets/programs.ts'
 import { Canvas } from '#src/ui/Canvas.tsx'
 import { Icon } from '#src/ui/Icon.tsx'
 import { Inspector } from '#src/ui/Inspector.tsx'
-import { SimContext, useSimulator, type SimView } from '#src/ui/SimContext.ts'
+import { SimContext, useSimulator } from '#src/ui/SimContext.ts'
 import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
@@ -57,7 +57,6 @@ function App() {
                     <ReactFlowProvider>
                         <Canvas onSelect={setSelected} />
                     </ReactFlowProvider>
-                    <Toolbar view={view} />
                     {view.error && (
                         <div className="sim-error" role="alert">
                             <strong>Step failed</strong>
@@ -71,22 +70,6 @@ function App() {
                 <ProgramStrip />
             </div>
         </SimContext>
-    )
-}
-
-function Toolbar({ view }: { view: SimView }) {
-    return (
-        <div className="toolbar">
-            <button className="tool" onClick={view.back} disabled={!view.sim.canBack} title="Back one cycle">
-                <Icon name="back" /><span>Back</span>
-            </button>
-            <button className="tool tool-primary" onClick={view.step} disabled={!view.canStep} title="Step one cycle">
-                <Icon name="step" /><span>Step</span>
-            </button>
-            <button className="tool" onClick={view.reset} title="Reset to cycle 0">
-                <Icon name="reset" /><span>Reset</span>
-            </button>
-        </div>
     )
 }
 

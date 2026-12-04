@@ -18,10 +18,11 @@ Settled 2026-11-28 by grilling the Figma mockup (`mockups/figma-canvas-2026-11-2
 ### Toolbar
 
 - On-screen **Back · Step · Reset** buttons only. There are no keyboard shortcuts yet, and no Start/Run.
+- *(Changed 2026-12-03)* The buttons sit in the **program strip**, beside the current instruction's card (Step first), rather than floating at the top right of the canvas. While the strip is collapsed they move into its header.
 - Back is disabled at cycle 0 or when the history runs out.
 - Step is disabled once the PC is past the last loaded instruction (the same halt condition Run will use). The instruction slot then shows `— end of program —`.
 - The mockup's select/wire/undo/redo palette is left out.
-- A cycle chip at the bottom left shows `Cycle 004`, with no IDLE/RUNNING status. *(Cut 2026-12-03: the program strip's focus shows the cycle.)*
+- A cycle chip at the bottom left shows `Cycle 004`, with no IDLE/RUNNING status. *(Cut 2026-12-03: the program strip's instruction card shows the cycle.)*
 
 ### Left panel
 
@@ -121,14 +122,16 @@ Settled 2026-12-03 by grilling gaps found in a review of the UI: the canvas show
 
 ### Program strip *(replaced the trace strip 2026-12-03)*
 
-- A strip **under the canvas only** (the left panel stays full height), a fixed height, collapsible, not resizable, with clear space at the bottom. The toolbar stays on the canvas, and the canvas's cycle chip was cut *(2026-12-03)*. It replaces the panel's "PC and instruction" section. Collapsed, its header shows the current instruction.
-- **Focus** (left): the cycle and PC, the **current instruction large**, its word in hex beneath it (lit bit by bit by the shown traces), and **what Step will do** (labelled "On Step"):
+- A strip **under the canvas only** (the left panel stays full height), a fixed height, collapsible, not resizable, with clear space at the bottom. The step controls moved into the strip, and the canvas's cycle chip was cut *(both 2026-12-03)*. It replaces the panel's "PC and instruction" section. Collapsed, its header shows the current instruction.
+- **Focus** (left): the current instruction on a **card**, with the cycle and PC, the **current instruction large**, its word in hex beneath it (lit bit by bit by the shown traces), and **what Step will do** (labelled "On Step"):
   - register write: `$t3 ← 8`; a load also names its source: `$t3 ← 8 (mem[0x0])`
   - store: `mem[0x4] ← 3`
   - branch: `taken → 0x18` or `not taken`
   - a write to `$zero`: `$zero ← 6 (discarded)`
 
   Values are signed decimal and addresses hex, whatever the panel's format toggles say. Past the last instruction it reads `— end of program —`.
+- *(Added 2026-12-03)* The **previous instruction** is a card **tucked behind** the current one: only its top edge shows, with its cycle and instruction. **Clicking it is Back**; it lifts on hover and shows a Back hint. It isn't there at cycle 0 or once the history runs out (when Back is disabled).
+- *(Added 2026-12-03)* **Stepping animates the cards**, so a step reads as movement rather than an instant swap: on Step the old card slides back into the tucked slot as the new card rises in front of it; on Back the front card drops out of the panel, uncovering the tucked card as it comes forward. *(Refined 2026-12-03)* A card going back **keeps its cycle and instruction**: they fly from where they sit on the front card into the back card's header (shrinking as they go), while everything else on it (the labels, PC, hex and effect) fades out; coming forward runs the same in reverse. It's snappy, about a fifth of a second, with the new card rising at once rather than after the old one has moved. Reset and program switches jump without animating, and the animation is off under reduced motion. The step controls (Back · Step · Reset) are a column beside the cards.
 - **Program** (right): **every loaded instruction** (address, word, disassembly) with a **▶ pointer at the running line**, always on screen: whenever the line changes the listing scrolls smoothly to centre it (as far as the ends allow), the lines fading out at the top and bottom edges. Past the last instruction the pointer moves to an end-of-program line.
 - **No cycle history.** The first version (2026-12-03) was a table of one row per cycle (cycle · PC · instruction · effect) where clicking a row stepped back to it; the program listing replaced it, and Back and Reset are the ways back. The UI still keeps one row per cycle internally, for the pending effect and for which registers have been written.
 

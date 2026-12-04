@@ -323,20 +323,104 @@ button:disabled { cursor: default; }
    clear space so the content ends a little above the bottom of the screen. */
 .strip-body {
   display: grid;
-  grid-template-columns: minmax(24rem, 2fr) 3fr;
+  grid-template-columns: minmax(32rem, 2fr) 3fr;
   height: 12.25rem;
   padding-bottom: 1.25rem;
 }
 
 .focus {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.375rem;
+  align-items: center;
+  gap: 1rem;
   min-width: 0;
-  padding: 0 1.5rem 0 1rem;
+  padding: 0 1.25rem 0 1rem;
   border-right: 1px solid var(--border);
+  overflow: hidden;
 }
+
+/* The instruction cards (ProgramStrip's CardStack). Every card is one element placed
+   in front or tucked behind, so a step moves the same element between the two: its
+   frame slides with a transition, the cycle number and instruction fly between the
+   front layout and the back card's header (FLIP, in CardStack), and the rest fades. */
+.card-stack { position: relative; flex: 1; min-width: 0; height: 10.5rem; }
+.instr-card {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  transition: top 220ms var(--card-ease), left 220ms var(--card-ease), right 220ms var(--card-ease),
+    bottom 220ms var(--card-ease), background 220ms, border-color 220ms, transform 150ms;
+  --card-ease: cubic-bezier(.2, .8, .2, 1);
+}
+.instr-card.front {
+  top: 1.75rem; left: 0; right: 0; bottom: 0;
+  z-index: 3;
+  background: var(--bg-panel);
+  box-shadow: 0 -0.25rem 0.75rem rgba(var(--shadow-rgb), 0.25);
+}
+.instr-card.back {
+  top: 0; left: 0.75rem; right: 0.75rem; bottom: 1.75rem;
+  z-index: 2;
+  background: var(--chip-bg);
+  cursor: pointer;
+}
+.instr-card.back:hover, .instr-card.back:focus-visible { transform: translateY(-0.1875rem); border-color: var(--text-faint); outline: none; }
+
+/* Front layout. The parts only the front shows fade; the shared parts (cycle number and
+   instruction) switch at once, since the other layout's copy flies in. */
+.ic-front { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.625rem 1rem 0.75rem; }
+.ic-fade { transition: opacity 180ms 60ms; }
+.back .ic-fade { opacity: 0; transition: opacity 70ms; }
+.back .ic-front .ic-shared { visibility: hidden; }
+
+/* Back layout: a header of cycle number, instruction and (on hover) a Back hint. */
+.ic-head {
+  position: absolute;
+  top: 0.3125rem; left: 0.75rem; right: 0.75rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--text-dim);
+}
+.front .ic-head { visibility: hidden; }
+.ic-head-cycle { color: var(--text-faint); }
+/* The instruction truncates itself rather than in a clipping wrapper, which would cut it
+   off while it flies in from the front layout. */
+.ic-head-instr { flex: 1; min-width: 0; }
+.ic-head-instr > [data-flip] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.instr-card.back:hover .ic-head-instr, .instr-card.back:focus-visible .ic-head-instr { color: var(--text-strong); }
+.ic-head-hint { display: flex; align-items: center; gap: 0.25rem; font-family: var(--sans); font-size: 0.6875rem; color: var(--text-faint); opacity: 0; transition: opacity 150ms; }
+.instr-card.back:hover .ic-head-hint, .instr-card.back:focus-visible .ic-head-hint { opacity: 1; }
+/* Inline-block: transforms (the FLIP) do nothing to inline boxes. */
+[data-flip] { display: inline-block; transform-origin: 0 0; }
+
+/* Coming and going. Step: the new card rises in front. Back: the old front card drops
+   out of the panel (the focus column clips it), and the card before slides in behind. */
+.instr-card.enter { animation: card-rise 240ms cubic-bezier(.2, .9, .3, 1.1) backwards; }
+.instr-card.tuck { animation: card-tuck 220ms ease-out 60ms backwards; }
+.instr-card.drop { z-index: 4; pointer-events: none; animation: card-drop 240ms cubic-bezier(.4, 0, .7, .4) forwards; }
+.instr-card.fade { z-index: 1; pointer-events: none; animation: card-fade 200ms ease-out forwards; }
+@keyframes card-rise {
+  from { transform: translateY(2.5rem) scale(0.96); opacity: 0; }
+  35% { opacity: 1; }
+}
+@keyframes card-tuck { from { transform: translateY(0.75rem); opacity: 0; } }
+@keyframes card-drop { to { transform: translateY(110%) rotate(1.5deg); } }
+@keyframes card-fade { to { transform: translateY(-0.5rem); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .instr-card, .ic-fade { transition: none; animation: none !important; }
+  .instr-card.drop, .instr-card.fade { display: none; }
+}
+
+/* Back, Step and Reset beside the cards; a row in the header while collapsed. */
+.strip-controls { display: flex; flex-direction: column; gap: 0.375rem; padding-top: 1.75rem; }
+.strip-controls .tool:not(.tool-primary) { border: 1px solid var(--border); }
+.strip-controls.inline { flex-direction: row; padding: 0 1rem 0 0; }
+.strip-controls.inline .tool { height: 1.75rem; }
+.strip-head-row { display: flex; align-items: center; }
+.strip-head-row .strip-head { flex: 1; min-width: 0; }
 .focus-meta { display: flex; gap: 1.25rem; font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); }
 .focus-meta strong { font-weight: 400; color: var(--text-bright); }
 .focus-instr { font-family: var(--mono); font-size: 1.625rem; line-height: 1.25; color: var(--text-strong); white-space: nowrap; }
@@ -379,18 +463,7 @@ button:disabled { cursor: default; }
   --xy-controls-button-border-color: var(--border);
 }
 
-.toolbar {
-  position: absolute;
-  z-index: 10;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--floating-bg);
-  box-shadow: 0 1rem 2rem rgba(var(--shadow-rgb), 0.35);
-}
-
-.toolbar { top: 1rem; right: 1.25rem; display: flex; gap: 0.25rem; padding: 0.375rem; }
-
-/* React Flow positions this panel; it gets the toolbar's look. */
+/* React Flow positions this panel; it gets a floating toolbar look. */
 .react-flow__panel.layout-panel {
   margin: 1rem;
   display: flex;

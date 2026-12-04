@@ -61,7 +61,8 @@ src/
     theme.ts            dark or light theme, remembered across reloads
     WireEdge.tsx        one wire: routed path, jumps, labels, highlight
     Inspector.tsx       the selected node's ports and state
-    StatePanel.tsx      panel sections: PC and instruction, Registers, Data memory
+    StatePanel.tsx      panel sections: Registers, Data memory
+    ProgramStrip.tsx    the strip under the canvas: instruction cards, step controls, program listing
     registry.ts         how each component type is drawn
     toFlow.ts           circuit → React Flow nodes and edges
     format.ts           hex/bin/dec formatting, stacked (multi-line) values
@@ -76,7 +77,7 @@ src/
       route.ts          libavoid: nodes and ports in, routes out
       geometry.ts       paths, label points, junction dots, wire jumps
       useWireRoutes.ts  the React hook that reroutes when geometry changes
-  App.tsx               header (program selector, A−/A+), side panel, canvas, toolbar, error box
+  App.tsx               header (program selector, A−/A+), side panel, canvas, error box
   index.css             theme tokens and all styles
 test/                   mirrors src/ (test/sim, test/ui, test/presets)
 docs/BroncoSPUR/        this vault
