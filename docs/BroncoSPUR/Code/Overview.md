@@ -76,7 +76,7 @@ src/
       route.ts          libavoid: nodes and ports in, routes out
       geometry.ts       paths, label points, junction dots, wire jumps
       useWireRoutes.ts  the React hook that reroutes when geometry changes
-  App.tsx               header (program selector, A−/A+), side panel, canvas, toolbar, error box, cycle chip
+  App.tsx               header (program selector, A−/A+), side panel, canvas, toolbar, error box
   index.css             theme tokens and all styles
 test/                   mirrors src/ (test/sim, test/ui, test/presets)
 docs/BroncoSPUR/        this vault

@@ -66,10 +66,6 @@ function App() {
                             <button className="sim-error-close" onClick={view.dismissError} title="Dismiss">×</button>
                         </div>
                     )}
-                    <div className="chip cycle-chip">
-                        <span>Cycle</span>
-                        <strong>{String(view.sim.cycle).padStart(3, '0')}</strong>
-                    </div>
                 </main>
 
                 <ProgramStrip />

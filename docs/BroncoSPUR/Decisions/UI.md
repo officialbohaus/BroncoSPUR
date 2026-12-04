@@ -21,7 +21,7 @@ Settled 2026-11-28 by grilling the Figma mockup (`mockups/figma-canvas-2026-11-2
 - Back is disabled at cycle 0 or when the history runs out.
 - Step is disabled once the PC is past the last loaded instruction (the same halt condition Run will use). The instruction slot then shows `— end of program —`.
 - The mockup's select/wire/undo/redo palette is left out.
-- A cycle chip at the bottom left shows `Cycle 004`, with no IDLE/RUNNING status.
+- A cycle chip at the bottom left shows `Cycle 004`, with no IDLE/RUNNING status. *(Cut 2026-12-03: the program strip's focus shows the cycle.)*
 
 ### Left panel
 
@@ -121,7 +121,7 @@ Settled 2026-12-03 by grilling gaps found in a review of the UI: the canvas show
 
 ### Program strip *(replaced the trace strip 2026-12-03)*
 
-- A strip **under the canvas only** (the left panel stays full height), a fixed height, collapsible, not resizable, with clear space at the bottom. The toolbar and cycle chip stay on the canvas. It replaces the panel's "PC and instruction" section. Collapsed, its header shows the current instruction.
+- A strip **under the canvas only** (the left panel stays full height), a fixed height, collapsible, not resizable, with clear space at the bottom. The toolbar stays on the canvas, and the canvas's cycle chip was cut *(2026-12-03)*. It replaces the panel's "PC and instruction" section. Collapsed, its header shows the current instruction.
 - **Focus** (left): the cycle and PC, the **current instruction large**, its word in hex beneath it (lit bit by bit by the shown traces), and **what Step will do** (labelled "On Step"):
   - register write: `$t3 ← 8`; a load also names its source: `$t3 ← 8 (mem[0x0])`
   - store: `mem[0x4] ← 3`

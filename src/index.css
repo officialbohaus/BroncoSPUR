@@ -379,7 +379,7 @@ button:disabled { cursor: default; }
   --xy-controls-button-border-color: var(--border);
 }
 
-.chip, .toolbar {
+.toolbar {
   position: absolute;
   z-index: 10;
   border: 1px solid var(--border);
@@ -425,18 +425,6 @@ button:disabled { cursor: default; }
 
 .tool-primary { background: var(--lime); color: var(--on-lime); font-weight: 600; }
 .tool-primary:not(:disabled):hover { background: var(--lime-hover); color: var(--on-lime); }
-
-.cycle-chip {
-  bottom: 1rem;
-  left: 1rem;
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
-.cycle-chip strong { font-family: var(--mono); color: var(--text-bright); }
 
 /* ---------- Nodes (canvas px, scaled by zoom) ---------- */
 
