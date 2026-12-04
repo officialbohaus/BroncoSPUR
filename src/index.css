@@ -710,6 +710,32 @@ button.port-name:hover { color: var(--text-strong); }
 .state-table th { padding-right: 0.75rem; white-space: nowrap; }
 .state-table td.word-extra.changed { color: var(--lime); }
 
+/* Data memory: column headings, and each address in an outlined key field (short hex,
+   dimmed) so it reads as different from the bright 32-bit value beside it. */
+.mem-table thead th {
+  padding: 0 0 0.375rem;
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.mem-table thead th:last-child { text-align: right; }
+.mem-table tbody th { padding-right: 0.75rem; }
+.mem-addr {
+  display: inline-block;
+  min-width: 3.25rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--chip-bg);
+  color: var(--text-muted);
+  text-align: right;
+}
+.mem-table tbody td:not(.word-extra) { color: var(--text-strong); }
+.mem-table tbody td.changed:not(.word-extra) { color: var(--lime); }
+
 /* Registers: a name toggles it between the full list and the hidden block. */
 .reg-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .reg-name:hover { color: var(--text-strong); text-decoration: underline dotted; text-underline-offset: 3px; }

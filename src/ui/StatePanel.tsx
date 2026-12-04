@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import { stateKey } from './changes.ts'
-import { formatValue, formatWord, nextPanelFormat, panelFormatLabel, type PanelFormat } from './format.ts'
+import { formatAddress, formatValue, formatWord, nextPanelFormat, panelFormatLabel, type PanelFormat } from './format.ts'
 import { Icon } from './Icon.tsx'
 import { dataMemId, regFileId, touchesMemory } from './program.ts'
 import { hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
@@ -115,7 +115,9 @@ export function RegistersSection() {
 
 /**
  * Data memory: only the addresses that were preloaded or written. Starts collapsed,
- * and opens the first time an `lw` or `sw` is the current instruction.
+ * and opens the first time an `lw` or `sw` is the current instruction. Addresses are
+ * short hex in an outlined key field (`0x04`, as on the canvas), set apart from the
+ * full 32-bit values; the format toggle changes only the values.
  */
 export function DataMemorySection() {
     const { sim, circuit, changed } = useSim()
@@ -136,11 +138,14 @@ export function DataMemorySection() {
             action={<FormatToggle format={format} onChange={setFormat} />}>
             {words.length === 0
                 ? <p className="panel-empty">Nothing stored yet.</p>
-                : <table className="value-table state-table">
+                : <table className="value-table state-table mem-table">
+                    <thead>
+                        <tr><th>Address</th><th colSpan={2}>Value</th></tr>
+                    </thead>
                     <tbody>
                         {words.map(([addr, v]) => (
                             <tr key={addr}>
-                                <th>{formatValue(addr, 32, 'hex')}</th>
+                                <th><span className="mem-addr" title={formatValue(addr, 32, 'hex')}>{formatAddress(addr)}</span></th>
                                 <Word value={v} format={format} changed={changed.has(stateKey(id, addr))} />
                             </tr>
                         ))}
