@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { disassemble, REG_NAMES } from '#src/sim/tools/disassembler.ts'
+import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import { stateKey } from './changes.ts'
 import { formatValue, formatWord, nextPanelFormat, panelFormatLabel, type PanelFormat } from './format.ts'
 import { Icon } from './Icon.tsx'
-import { atProgramEnd, dataMemId, pcPort, regFileId, touchesMemory } from './program.ts'
+import { dataMemId, regFileId, touchesMemory } from './program.ts'
 import { useSim } from './SimContext.ts'
 
 // The state panel sections below the Inspector (Decisions/UI, "Left panel"):
-// PC and current instruction, Registers, Data memory. Each renders nothing for a
-// circuit without the component it shows (e.g. the stub).
+// Registers and Data memory. The PC and current instruction moved to the trace strip
+// (TraceStrip.tsx). Each renders nothing for a circuit without the component it shows
+// (e.g. the stub).
 
 /** A collapsible panel section, optionally with a control in its header. Collapsed state doesn't persist across reloads. */
 export function Section({ title, children, open, onToggle, action }: {
@@ -54,25 +55,6 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
             <td className={changed ? 'changed' : undefined}>{main}</td>
             {extra !== undefined && <td className={`word-extra${changed ? ' changed' : ''}`}>{extra}</td>}
         </>
-    )
-}
-
-/** PC and the current instruction, e.g. `0x0000_000C  lw $t3, 0($zero)`. */
-export function ProgramSection() {
-    const { sim, circuit, changed } = useSim()
-    const p = pcPort(circuit)
-    if (!p) return null
-    const pc = sim.get(p.pc)
-    const end = atProgramEnd(circuit, sim)
-    return (
-        <SimpleSection title="PC and instruction">
-            <div className="pc-line">
-                <span className={`pc-value${changed.has(p.pc) ? ' changed' : ''}`}>{formatValue(pc, 32, 'hex')}</span>
-                <span className={end ? 'muted' : 'pc-instr'}>
-                    {end ? '— end of program —' : disassemble(sim.get(`${p.imem}.instr`))}
-                </span>
-            </div>
-        </SimpleSection>
     )
 }
 

@@ -160,7 +160,7 @@ button:disabled { cursor: default; }
 .app {
   display: grid;
   grid-template-columns: var(--panel-width) 1fr;
-  grid-template-rows: var(--header-height) 1fr;
+  grid-template-rows: var(--header-height) minmax(0, 1fr) auto;
   height: 100vh;
   min-width: 1280px;
 }
@@ -206,6 +206,7 @@ button:disabled { cursor: default; }
 /* ---------- Left panel ---------- */
 
 .panel {
+  grid-row: 2 / 4;
   overflow-y: auto;
   border-right: 1px solid var(--border);
   background: var(--bg-panel);
@@ -281,7 +282,59 @@ button:disabled { cursor: default; }
 
 /* ---------- Canvas and overlays ---------- */
 
-.canvas { position: relative; overflow: hidden; background: var(--bg-canvas); }
+.canvas { grid-column: 2; grid-row: 2; position: relative; overflow: hidden; background: var(--bg-canvas); }
+
+/* ---------- Trace strip (under the canvas) ---------- */
+
+.trace-strip {
+  grid-column: 2;
+  grid-row: 3;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+  min-width: 0;
+}
+
+.trace-head { padding: 0.5rem 1rem; }
+.trace-head-current {
+  margin-left: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-strong);
+}
+
+/* A fixed height (about 6 rows below the column headings), so the canvas doesn't
+   shrink on every Step while the trace fills up. */
+.trace-scroll { height: 11.5rem; overflow-y: auto; padding: 0 0.5rem 0.5rem; }
+
+.trace-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8125rem; }
+.trace-table th {
+  position: sticky;
+  top: 0;
+  padding: 0.25rem 0.5rem;
+  background: var(--bg-panel);
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--text-faint);
+  text-align: left;
+}
+.trace-table td { padding: 0.1875rem 0.5rem; white-space: nowrap; }
+.trace-table th:nth-child(-n+2), .trace-table td:nth-child(-n+2) { width: 1%; }
+.trace-table th:nth-child(3), .trace-table td:nth-child(3) { width: 16rem; }
+
+.trace-cycle, .trace-pc { color: var(--text-muted); }
+.trace-past { color: var(--text-dim); cursor: pointer; }
+.trace-past:hover, .trace-past:focus-visible { background: var(--hover-bg); outline: none; }
+.trace-past:hover td, .trace-past:focus-visible td { color: var(--text); }
+
+.trace-current td { background: var(--hover-bg); color: var(--text-strong); }
+.trace-current td:first-child { box-shadow: inset 2px 0 0 var(--ink); border-radius: var(--radius) 0 0 var(--radius); }
+.trace-current td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.trace-current .trace-cycle, .trace-current .trace-pc { color: var(--text-bright); }
+.trace-effect.pending { color: var(--text-muted); font-style: italic; }
 
 .react-flow {
   --xy-background-color: var(--bg-canvas);
@@ -581,11 +634,8 @@ button.port-name:hover { color: var(--text-strong); }
 
 .section-toggle:hover { border-color: var(--border-strong); color: var(--text); }
 
-.pc-line { display: flex; flex-direction: column; gap: 0.25rem; font-family: var(--mono); font-size: 0.875rem; }
-.pc-value { color: var(--text-muted); }
-.pc-instr { color: var(--text-strong); }
 
-.state-table td.changed, .pc-value.changed { color: var(--lime); }
+.state-table td.changed { color: var(--lime); }
 .state-table td.word-extra { width: 5.5rem; color: var(--text-muted); }
 /* keep a gap between an address and its value (both are long hex) */
 .state-table th { padding-right: 0.75rem; white-space: nowrap; }

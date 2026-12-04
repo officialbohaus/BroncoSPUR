@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { disassemble } from '#src/sim/tools/disassembler.ts'
+import { disassemble, disassembleTokens } from '#src/sim/tools/disassembler.ts'
 
 describe('disassemble', () => {
     test.each([
@@ -26,5 +26,23 @@ describe('disassemble', () => {
         expect(disassemble(0x00000000)).toBe('unknown 0x00000000')   // sll $0, $0, 0
         expect(disassemble(0x08000000)).toBe('unknown 0x08000000')   // j
         expect(disassemble(0xFFFFFFFF)).toBe('unknown 0xFFFFFFFF')
+    })
+})
+
+describe('disassembleTokens', () => {
+    const fields = (word: number) => disassembleTokens(word).filter(t => t.fields).map(t => [t.text, t.fields])
+
+    test('each operand comes from its field, and lw/sw split the address', () => {
+        expect(fields(0x8D090004)).toEqual([['lw', ['opcode']], ['$t1', ['rt']], ['4', ['imm']], ['$t0', ['rs']]])
+        expect(fields(0x114B0001)).toEqual([['beq', ['opcode']], ['$t2', ['rs']], ['$t3', ['rt']], ['1', ['imm']]])
+        expect(fields(0x20080005)).toEqual([['addi', ['opcode']], ['$t0', ['rt']], ['$zero', ['rs']], ['5', ['imm']]])
+    })
+
+    test('an R-type mnemonic comes from opcode and funct', () => {
+        expect(fields(0x01095020)).toEqual([['add', ['opcode', 'funct']], ['$t2', ['rd']], ['$t0', ['rs']], ['$t1', ['rt']]])
+    })
+
+    test('unknown words have no fields', () => {
+        expect(fields(0xFFFFFFFF)).toEqual([])
     })
 })

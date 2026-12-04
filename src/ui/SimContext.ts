@@ -5,6 +5,7 @@ import type { CircuitFile } from '#src/sim/types.ts'
 import { changedPorts, popSnapshot, pushSnapshot, stateEntries, type Snapshot } from './changes.ts'
 import { defaultFormat, nextFormat, type Format } from './format.ts'
 import { atProgramEnd } from './program.ts'
+import { traceRow, type TraceRow } from './trace.ts'
 
 // The Simulator is mutable and lives outside React. Every action bumps `version`,
 // which is part of the context value, so everything that reads the sim re-renders.
@@ -18,6 +19,8 @@ export type SimView = {
     step(): void
     back(): void
     reset(): void
+    /** Steps back to an earlier cycle, as far as the history allows (clicking a trace row). */
+    backTo(cycle: number): void
     /** Loads a program (see Simulator.load): cycle 0, empty history, pin and changes cleared. */
     load(words: number[]): void
 
@@ -39,6 +42,12 @@ export type SimView = {
      * and registers and memory words (`stateKey(id, index)`, e.g. "regs[8]").
      */
     changed: ReadonlySet<string>
+
+    /**
+     * One row per cycle so far, the current cycle last (trace.ts). Empty for a
+     * circuit without an InstrMem.
+     */
+    trace: readonly TraceRow[]
 
     /** Display format for a driving port; shared by every wire fanning out from it and by the Inspector. */
     formatOf(port: string, width: number): Format
@@ -68,6 +77,11 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
     ]), [circuit, outputs, sim])
     const [history, setHistory] = useState<Snapshot[]>(() => [snapshot()])
     const changed = useMemo(() => changedPorts(history), [history])
+    const row = useCallback((): TraceRow[] => {
+        const r = traceRow(circuit, sim)
+        return r ? [r] : []
+    }, [circuit, sim])
+    const [trace, setTrace] = useState<TraceRow[]>(row)
     const [version, setVersion] = useState(0)
     const [pinned, setPinned] = useState<string | null>(null)
     const [hovered, setHovered] = useState<string | null>(null)
@@ -90,10 +104,11 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
     // Starts again from cycle 0, after reset() or load().
     const restart = useCallback(() => {
         setHistory([snapshot()])
+        setTrace(row())
         setPinned(null)
         setError(null)
         bump()
-    }, [snapshot, bump])
+    }, [snapshot, row, bump])
 
     return useMemo<SimView>(() => ({
         sim, circuit, version,
@@ -108,12 +123,24 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
             }
             const snap = snapshot()
             setHistory(h => pushSnapshot(h, snap, sim.HISTORY_SIZE))
+            const r = row()
+            setTrace(t => r.length ? pushSnapshot(t, r[0], sim.HISTORY_SIZE) : t)
             bump()
         },
         back: () => {
             if (!sim.canBack) return
             sim.back()
-            setHistory(popSnapshot)
+            setHistory(h => popSnapshot(h))
+            setTrace(t => popSnapshot(t))
+            setError(null)
+            bump()
+        },
+        backTo: (cycle: number) => {
+            let n = 0
+            for (; sim.cycle > cycle && sim.canBack; n++) sim.back()
+            if (n === 0) return
+            setHistory(h => popSnapshot(h, n))
+            setTrace(t => popSnapshot(t, n))
             setError(null)
             bump()
         },
@@ -128,6 +155,6 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
         error,
         dismissError: () => setError(null),
         pinned, setPinned, hovered, setHovered, hoveredPort, setHoveredPort,
-        changed, formatOf, cycleFormat,
-    }), [sim, circuit, version, bump, snapshot, restart, error, pinned, hovered, hoveredPort, changed, formatOf, cycleFormat])
+        changed, trace, formatOf, cycleFormat,
+    }), [sim, circuit, version, bump, snapshot, row, restart, error, pinned, hovered, hoveredPort, changed, trace, formatOf, cycleFormat])
 }

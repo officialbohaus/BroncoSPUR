@@ -28,7 +28,7 @@ Settled 2026-11-28 by grilling the Figma mockup (`mockups/figma-canvas-2026-11-2
 The mockup's library slot becomes the state panel. Every section can be collapsed, and the collapsed state doesn't persist across reloads.
 
 1. **Inspector** (top): the selected node's id and registry name, all its port values, and its state if it has any (the PC value, a memory's touched addresses). For the RegFile, it shows only the registers the current instruction reads or writes. The full list is in Registers.
-2. **PC and current instruction**, both in hex, e.g. `0x0040_0008  lw $t1, 4($t0)`.
+2. **PC and current instruction**, both in hex, e.g. `0x0040_0008  lw $t1, 4($t0)`. *(Replaced 2026-12-03 by the trace strip's current row; see "Instruction tracing".)*
 3. **Registers**: all 32, shown as name and number (`$t0 / 8`). One format toggle in the section header, defaulting to hex plus signed decimal.
 4. **Data memory**: only addresses that have been written or were preloaded. One header toggle. The section starts collapsed and expands the first time a `lw`/`sw` touches memory.
 
@@ -114,6 +114,44 @@ Prototyped on the `control-visuals` branch as one of three variants (A inline, B
 - The canvas scales separately through its own zoom.
 - The smallest supported window is a 1280px laptop. Phones are out of scope.
 - Test on the room's projector during the Tue 12/1 rehearsal.
+
+## Instruction tracing *(settled 2026-12-03, `instruction-tracing` branch)*
+
+Settled 2026-12-03 by grilling gaps found in a review of the UI: the canvas shows *which* parts the current instruction uses, but not how it got there, which field of the instruction a wire carries, or what earlier cycles did. Two features answer that, built in this order: the **trace strip** first, then **linking the instruction to the datapath**, which reuses the strip's per-field disassembly.
+
+### Trace strip
+
+- A strip **under the canvas only** (the left panel stays full height), about 6 rows tall, collapsible, not resizable. The toolbar and cycle chip move up to stay on the canvas. It replaces the panel's "PC and instruction" section.
+- A table with **one row per cycle**, newest at the bottom, auto-scrolling to keep the current row in view. Columns: **cycle · PC · instruction · effect**, with room for more columns later. The raw instruction word is left out (the drum and the Inspector have it).
+- **Effects**, at most one per row in the Dec 2 subset:
+  - register write: `$t3 ← 8`; a load also names its source: `$t3 ← 8 (mem[0x0])`
+  - store: `mem[0x4] ← 3`
+  - branch: `taken → 0x18` or `not taken`
+  - a write to `$zero`: `$zero ← 6 (discarded)`
+
+  Values are signed decimal and addresses hex, whatever the panel's format toggles say: effects are for reading at a glance.
+- The **current row** hasn't clocked yet, so its effect is what Step is about to do, styled as pending. It becomes an ordinary row on Step.
+- **Back removes the newest row**, so the strip always matches the sim's history. **Clicking a past row** steps back to that cycle (within the 1000-cycle history), removing the rows after it.
+- **Reset** and **switching programs** clear the strip back to the cycle-0 row. Past the last instruction, the current row reads `— end of program —`.
+
+### Linking the instruction to the datapath
+
+- **Tokens:** each register maps to its field's slice (`rs`, `rt` or `rd`), the immediate to `imm`, and the mnemonic to `opcode` (plus `funct` for R-type). In `4($t0)`, `4` is `imm` and `$t0` is `rs`.
+- Only the **current instruction** links: the strip's current row and the drum's middle row. Past rows are plain text, since the canvas shows only the current cycle.
+- **Both directions:** hovering a token lights its trace on the canvas; hovering any wire or port on a trace lights its token. Clicking a token **pins** the trace; clicking it again or clicking empty canvas unpins it.
+- **How far a trace reaches:** forward along this cycle's active wires. It continues through a component's output only if every **non-control** input that output depends on this cycle is already on the trace; otherwise it **stops at that input port**. "Depends on" is the dependency rules in `activeWires.ts`, so no component needs a special case. In the MIPS preset: `rs` runs to `alu.a`; `rt` to `alu.b`, `dmem.writeData` or `writeReg` depending on the instruction; `imm` through `signExt` to `alu.b` (and to `branchAdd.b` on `beq`); the mnemonic through Control to its used control signals, and `funct` stops at `aluControl`.
+- **Look:**
+  - one new **trace hue**, shown only while hovered or pinned
+  - the trace's wires and port chips in that hue, its Slice node outlined, and an **end marker** on the port where it stops, so "combined here" is visible
+  - the mnemonic's control wires show their full dashed path
+  - a **pinned** trace shows values along the way (`rs = 8`, `readData1 = 5`, …); a hovered one doesn't, to avoid flicker
+  - precedence: wire hover or tooltip pin > trace > selected node > active/inactive
+
+### To revisit with a working build
+
+- Whether stopping where a field is combined feels right in practice.
+- Whether one trace hue is clear enough.
+- **A pin across Step** is undecided. The first build keeps the pinned *field* across Step (moving to the next instruction's `rs` token, say), lit only while the instruction uses it; the alternative is that Step clears the pin.
 
 ## Arbitrary control sources (Horizon 2)
 

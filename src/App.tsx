@@ -7,7 +7,8 @@ import { Icon } from '#src/ui/Icon.tsx'
 import { Inspector } from '#src/ui/Inspector.tsx'
 import { SimContext, useSimulator, type SimView } from '#src/ui/SimContext.ts'
 import { setTheme, useTheme } from '#src/ui/theme.ts'
-import { DataMemorySection, ProgramSection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
+import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
+import { TraceStrip } from '#src/ui/TraceStrip.tsx'
 
 const circuit = mips
 
@@ -48,7 +49,6 @@ function App() {
                     <SimpleSection title="Inspector">
                         <Inspector selected={selected} />
                     </SimpleSection>
-                    <ProgramSection />
                     <RegistersSection />
                     <DataMemorySection />
                 </aside>
@@ -71,6 +71,8 @@ function App() {
                         <strong>{String(view.sim.cycle).padStart(3, '0')}</strong>
                     </div>
                 </main>
+
+                <TraceStrip />
             </div>
         </SimContext>
     )
