@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
+import { toSigned } from '#src/sim/bits.ts'
 import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import { stateKey } from './changes.ts'
-import { formatAddress, formatValue, formatWord, nextPanelFormat, panelFormatLabel, type PanelFormat } from './format.ts'
+import { formatAddress, formatRegNumber, formatValue, formatWord, nextPanelFormat, panelFormatLabel, type PanelFormat } from './format.ts'
 import { Icon } from './Icon.tsx'
 import { dataMemId, regFileId, touchesMemory } from './program.ts'
 import { hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
@@ -60,16 +61,17 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
 }
 
 /**
- * The registers, with one format toggle. Listed in full (name / number and value): the
- * special registers, any whose value isn't its starting value, and any written so far
- * (registers.ts). The rest are hidden: listed compactly by name, lime if one changed on
+ * The registers. Listed in full: the special registers, any whose value isn't its
+ * starting value, and any written so far (registers.ts), as a two-column grid of chips
+ * like the canvas's port chips: the name (`$t0`) with its number in decimal and hex
+ * beneath (`8 · 0x08`), then the value in signed decimal, which shows the full hex word
+ * while hovered. The rest are hidden: listed compactly by name, lime if one changed on
  * the last step, white if it holds a nonzero value other than its start. Clicking a
  * name moves it between the two (the choice lasts until reload).
  */
 export function RegistersSection() {
     const { sim, circuit, changed, trace } = useSim()
     const [open, setOpen] = useState(true)
-    const [format, setFormat] = useState<PanelFormat>('hex+dec')
     const [overrides, setOverrides] = useState<Overrides>(new Map())
     const id = regFileId(circuit)
     if (!id) return null
@@ -78,22 +80,24 @@ export function RegistersSection() {
     const { listed, hidden } = splitRegisters(regs, init, writtenRegisters(trace), overrides)
     const toggle = (r: number, to: 'shown' | 'hidden') => setOverrides(o => new Map(o).set(r, to))
     return (
-        <Section title="Registers" open={open} onToggle={() => setOpen(o => !o)}
-            action={<FormatToggle format={format} onChange={setFormat} />}>
-            <table className="value-table state-table">
-                <tbody>
-                    {listed.map(r => (
-                        <tr key={r}>
-                            <th>
-                                <button className="reg-name" onClick={() => toggle(r, 'hidden')} title={`Hide ${REG_NAMES[r]}`}>
-                                    {REG_NAMES[r]}<span className="port-width">{r}</span>
-                                </button>
-                            </th>
-                            <Word value={regs[r]} format={format} changed={changed.has(stateKey(id, r))} />
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+        <Section title="Registers" open={open} onToggle={() => setOpen(o => !o)}>
+            <div className="reg-grid">
+                {listed.map(r => {
+                    const isChanged = changed.has(stateKey(id, r))
+                    return (
+                        <div key={r} className={`reg-chip${isChanged ? ' changed' : ''}`}>
+                            <button className="reg-chip-name" onClick={() => toggle(r, 'hidden')} title={`Hide ${REG_NAMES[r]}`}>
+                                <span className="reg-chip-reg">{REG_NAMES[r]}</span>
+                                <span className="reg-chip-num">{r} · {formatRegNumber(r)}</span>
+                            </button>
+                            <span className="reg-chip-value" tabIndex={0} aria-label={`${REG_NAMES[r]} = ${toSigned(regs[r] >>> 0, 32)}, ${formatValue(regs[r], 32, 'hex')}`}>
+                                {toSigned(regs[r] >>> 0, 32)}
+                                <span className="reg-chip-hex" aria-hidden>{formatValue(regs[r], 32, 'hex')}</span>
+                            </span>
+                        </div>
+                    )
+                })}
+            </div>
             {hidden.length > 0 && (
                 <div className="reg-hidden">
                     <div className="reg-hidden-label">Hidden</div>
@@ -102,7 +106,7 @@ export function RegistersSection() {
                             <button key={r}
                                 className={`reg-hidden-name ${hiddenLook(regs[r], startValue(init, r), changed.has(stateKey(id, r)))}`}
                                 onClick={() => toggle(r, 'shown')}
-                                title={`${REG_NAMES[r]} / ${r} = ${formatWord(regs[r], format).main}. Click to show.`}>
+                                title={`${REG_NAMES[r]} / ${r} = ${toSigned(regs[r] >>> 0, 32)} (${formatValue(regs[r], 32, 'hex')}). Click to show.`}>
                                 {REG_NAMES[r]}
                             </button>
                         ))}

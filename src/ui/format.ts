@@ -87,3 +87,5 @@ export function formatWord(value: number, format: PanelFormat): { main: string; 
  */
 export const formatAddress = (a: number) => `0x${(a >>> 0).toString(16).toUpperCase().padStart(2, '0')}`
 
+/** A register's number in two-digit hex, as it appears in an instruction field: `$t0` → `0x08`. */
+export const formatRegNumber = (r: number) => `0x${r.toString(16).toUpperCase().padStart(2, '0')}`
