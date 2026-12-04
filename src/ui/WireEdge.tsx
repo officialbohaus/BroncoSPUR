@@ -7,6 +7,7 @@ import { midpoint, pathD } from './routing/geometry.ts'
 import { useRoutes } from './routing/useWireRoutes.ts'
 import { activeInputs } from './prototype/activeWires.ts'
 import { ControlBreak } from './prototype/ControlBreak.tsx'
+import { hue, stripes, useFieldLink } from './fieldLink.ts'
 
 /**
  * A wire, drawn along its libavoid route (see routing/), jumping wires from other
@@ -18,11 +19,15 @@ import { ControlBreak } from './prototype/ControlBreak.tsx'
  * - Control wires: drawn broken, as two amber stubs (prototype/ControlBreak.tsx).
  * - Hovering a port chip lights up its wires (thicker and brighter).
  * - Selecting a node makes its input and output wires glow green.
+ * - A wire on a shown field trace (fieldLink.ts) is drawn in its field's hue, or in
+ *   alternating stripes where traces combine; on a pinned trace it also shows its value.
+ *   Precedence: hover or pin > trace > selected > active.
  */
 export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const { id, source, target, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
     const { sim, circuit, version, pinned, hovered, hoveredPort, changed, formatOf, cycleFormat } = useSim()
     const { routes, hops } = useRoutes()
+    const link = useFieldLink()
     // Wires into or out of a selected node glow green.
     const selected = useStore(s => !!(s.nodeLookup.get(source)?.selected || s.nodeLookup.get(target)?.selected))
     const route = routes.get(id)
@@ -40,6 +45,8 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     // Lit by hovering a port chip: the output driving this wire, or the input it feeds
     // (the edge id is the destination port). Only the stroke changes, no value label.
     const lit = hoveredPort !== null && (hoveredPort === from || hoveredPort === id)
+    const keys = link.shown?.wires.get(id) ?? []
+    const traced = keys.length > 0
     // Control wires are drawn broken: two stubs, and the driven port's chip names the
     // signal (prototype/ControlBreak.tsx). Lit while either end is hovered or selected,
     // amber while the signal is used and nonzero.
@@ -47,7 +54,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
         <ControlBreak id={id}
             source={{ x: sourceX, y: sourceY }} sourcePosition={sourcePosition}
             target={{ x: targetX, y: targetY }} targetPosition={targetPosition}
-            lit={lit || selected} active={activeInputs(circuit, sim, version).has(id) && value !== 0} />
+            lit={lit || selected} traceColor={traced ? hue(keys[0]) : undefined} active={activeInputs(circuit, sim, version).has(id) && value !== 0} />
     )
     const at = { transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }
 
@@ -56,16 +63,23 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     // selected node wins.
     const stroke = hot || lit ? 'var(--wire-hot)'
         : activeInputs(circuit, sim, version).has(id) ? 'var(--wire-active)' : 'var(--wire-faint)'
+    // A pinned field trace labels its wires with their values (no format toggle there).
+    const label = hot || (traced && link.labelled(keys))
 
     return (
         <>
             <BaseEdge id={id} path={path} interactionWidth={14}
-                style={selected
-                    ? { stroke: 'var(--lime)', strokeWidth: 2, filter: 'drop-shadow(0 0 2px var(--select-glow))' }
-                    : { stroke, strokeWidth: lit ? 2.5 : hot ? 2 : 1.5 }} />
-            {hot && (
+                style={hot || lit ? { stroke, strokeWidth: lit ? 2.5 : 2 }
+                    : traced ? { stroke: hue(keys[0]), strokeWidth: 2, filter: `drop-shadow(0 0 2px color-mix(in srgb, ${hue(keys[0])} 50%, transparent))` }
+                    : selected ? { stroke: 'var(--lime)', strokeWidth: 2, filter: 'drop-shadow(0 0 2px var(--select-glow))' }
+                    : { stroke, strokeWidth: 1.5 }} />
+            {traced && !hot && !lit && stripes(keys).slice(1).map(s => (
+                <path key={s.key} d={path} fill="none" stroke={s.color} strokeWidth={2}
+                    strokeDasharray={s.dash} strokeDashoffset={s.offset} pointerEvents="none" />
+            ))}
+            {label && (
                 <EdgeLabelRenderer>
-                    <div style={at} className={`wire-label${isPinned ? ' wire-label-pinned' : ''}`}>
+                    <div style={{ ...at, ...(!hot && { borderColor: hue(keys[0]) }) }} className={`wire-label${isPinned ? ' wire-label-pinned' : ''}`}>
                         <span className={`wire-label-value${changed.has(from) ? ' changed' : ''}`}><ValueText value={text} /></span>
                         {isPinned && width > 1 && (
                             <button className="format-toggle nodrag nopan" title="Change format (hex → bin → dec)"

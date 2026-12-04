@@ -137,21 +137,24 @@ Settled 2026-12-03 by grilling gaps found in a review of the UI: the canvas show
 ### Linking the instruction to the datapath
 
 - **Tokens:** each register maps to its field's slice (`rs`, `rt` or `rd`), the immediate to `imm`, and the mnemonic to `opcode` (plus `funct` for R-type). In `4($t0)`, `4` is `imm` and `$t0` is `rs`.
-- Only the **current instruction** links: the strip's current row and the drum's middle row. Past rows are plain text, since the canvas shows only the current cycle.
-- **Both directions:** hovering a token lights its trace on the canvas; hovering any wire or port on a trace lights its token. Clicking a token **pins** the trace; clicking it again or clicking empty canvas unpins it.
-- **How far a trace reaches:** forward along this cycle's active wires. It continues through a component's output only if every **non-control** input that output depends on this cycle is already on the trace; otherwise it **stops at that input port**. "Depends on" is the dependency rules in `activeWires.ts`, so no component needs a special case. In the MIPS preset: `rs` runs to `alu.a`; `rt` to `alu.b`, `dmem.writeData` or `writeReg` depending on the instruction; `imm` through `signExt` to `alu.b` (and to `branchAdd.b` on `beq`); the mnemonic through Control to its used control signals, and `funct` stops at `aluControl`.
+- Only the **current instruction** links: the strip's current row and the drum's middle row. *(Added 2026-12-03)* The strip's current row also shows the **instruction word in hex** under the text (`0x8C0B_0000`), lit by the shown traces. Fields don't line up with hex digits (`rs` is bits 25–21), so each digit is coloured **bit by bit**, a digit shared by two fields showing both hues in proportion, with a thin four-segment bar under each digit marking exactly which bits are lit. Past rows are plain text, since the canvas shows only the current cycle.
+- **Both directions:** hovering a token lights its trace on the canvas; hovering any wire or port on a trace lights its token. Clicking a token **pins** the trace; clicking it again unpins it, and clicking empty canvas unpins them all. *(Changed 2026-12-03: several traces can be pinned at once; it was one.)*
+- **How far a trace reaches:** forward along this cycle's active wires. It continues through a component's output only if every **non-control** input that output depends on this cycle is already on the trace; otherwise it **stops at that input port**.
+- **Combining** *(added 2026-12-03)*: the pinned and hovered traces are computed together, and "on the trace" means on *any* of them. So where two meet, they go on as a **combination**: with `rs` and `rt` pinned on an `add`, the ALU's output carries both, through the write-back mux to `writeData`. A single trace still stops at the ALU. An output carries the fields of its non-control inputs; control inputs don't pass theirs on, so a mux's `sel` stays an end for the mnemonic while `rt` goes through. A memory read is treated like the register file: a traced address goes on as the loaded word (`lw`: `rs` + `imm` → `dmem.addr` → `readData` → `writeData`). "Depends on" is the dependency rules in `activeWires.ts`, so no component needs a special case. In the MIPS preset: `rs` runs to `alu.a`; `rt` to `alu.b`, `dmem.writeData` or `writeReg` depending on the instruction; `imm` through `signExt` to `alu.b` (and to `branchAdd.b` on `beq`); the mnemonic through Control to its used control signals, and `funct` stops at `aluControl`.
 - **Look:**
-  - one new **trace hue**, shown only while hovered or pinned
-  - the trace's wires and port chips in that hue, its Slice node outlined, and an **end marker** on the port where it stops, so "combined here" is visible
+  - **one hue per field** *(changed 2026-12-03 from a single trace hue)*, the same every cycle: the mnemonic red, `rs` cyan, `rt` magenta, `rd` blue, `imm` violet (retuned for the light theme). They keep clear of white, gray, lime and amber, and the pairs that combine most (`rs`+`rt`, `rs`+`imm`) are far apart. The tokens in the text take their field's hue too.
+  - a trace's wires and port chips in its hue, its Slice node outlined, and an **end marker** (a ring) on the port where it stops, so "combined here" is visible
+  - a **combination** is drawn in **alternating stripes** of its fields' hues; a combined chip gets a striped border, and a ring where several stop is split between their hues
   - the mnemonic's control wires show their full dashed path
-  - a **pinned** trace shows values along the way (`rs = 8`, `readData1 = 5`, …); a hovered one doesn't, to avoid flicker
+  - a **pinned** trace shows values along the way (`rs = 8`, `readData1 = 5`, …), and so does a combination that includes one; a hovered one doesn't, to avoid flicker
   - precedence: wire hover or tooltip pin > trace > selected node > active/inactive
 
 ### To revisit with a working build
 
 - Whether stopping where a field is combined feels right in practice.
-- Whether one trace hue is clear enough.
-- **A pin across Step** is undecided. The first build keeps the pinned *field* across Step (moving to the next instruction's `rs` token, say), lit only while the instruction uses it; the alternative is that Step clears the pin.
+- Whether five hues and the stripes read well on the projector.
+- **Pins across Step** are undecided. The current build keeps the pinned *fields* across Step (moving to the next instruction's `rs` token, say), each lit only while the instruction uses it; the alternative is that Step clears the pins.
+- Whether a memory read should pass a trace on (address → loaded word) or stop at the address.
 
 ## Arbitrary control sources (Horizon 2)
 

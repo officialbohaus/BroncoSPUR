@@ -49,6 +49,14 @@
   --amber-flare: #ffdd8f;      /* a control signal's pulse */
   --amber-flare-text: #ffe7b0;
   --select-glow: rgba(var(--lime-rgb), 0.45);
+  /* Field traces, one hue per field (Decisions/UI, "Instruction tracing"), clear of
+     white, gray, lime and amber. The pairs that combine most (rs+rt, rs+imm) are far
+     apart. `--trace-opcode` is the mnemonic's. */
+  --trace-opcode: #ff5a5a;
+  --trace-rs: #4fd8f2;
+  --trace-rd: #5f86ff;
+  --trace-imm: #b18cff;
+  --trace-rt: #ff6fd2;
 
   /* One-off surfaces and text */
   --text-soft: #c1c6ce;
@@ -116,6 +124,11 @@
   --shadow-rgb: 40, 50, 65;
   --muted-rgb: 90, 98, 110;
   --select-glow: rgba(var(--lime-rgb), 0.35);
+  --trace-opcode: #c62828;
+  --trace-rs: #0784a8;
+  --trace-rd: #2346d6;
+  --trace-imm: #7a3fe0;
+  --trace-rt: #b8188f;
 
   --wire: #9aa1ab;
   --wire-hot: #2e343c;
@@ -306,8 +319,9 @@ button:disabled { cursor: default; }
 }
 
 /* A fixed height (about 6 rows below the column headings), so the canvas doesn't
-   shrink on every Step while the trace fills up. */
-.trace-scroll { height: 11.5rem; overflow-y: auto; padding: 0 0.5rem 0.5rem; }
+   shrink on every Step while the trace fills up. The bottom padding keeps clear space
+   under the last row, so the list ends a little above the bottom of the screen. */
+.trace-scroll { height: 12.25rem; overflow-y: auto; padding: 0 0.5rem 1.25rem; }
 
 .trace-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8125rem; }
 .trace-table th {
@@ -578,6 +592,61 @@ button.port-name:hover { color: var(--text-strong); }
 }
 
 .wire-label-pinned { border-color: rgba(var(--lime-rgb), 0.55); pointer-events: all; }
+/* ---------- Field traces (fieldLink.ts) ----------
+   Each element gets its hue as `--tc` (inline, from hueVars()); where traces combine,
+   also `--tc-stripes` (alternating hues) and `--tc-ring` (a ring split between them). */
+
+/* Instruction tokens that link to the datapath: in their field's hue while their trace
+   shows (or a wire, port or Slice on it is hovered), underlined while pinned. */
+.tok { border-radius: 3px; cursor: pointer; }
+.tok:hover, .tok:focus-visible, .tok-lit { color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); outline: none; }
+.tok-pinned { color: var(--tc); box-shadow: inset 0 -2px 0 var(--tc); }
+
+/* Above the active, control and selected chip styles: the trace wins over them. */
+.port-chip.pv-chip-trace, .node-selected .port-chip.pv-chip-trace,
+.port-chip.pv-chip-control.pv-chip-trace, .port-chip.pv-chip-control.pv-chip-on.pv-chip-trace {
+  border-color: var(--tc);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.port-chip.pv-chip-trace .port-name, .port-chip.pv-chip-trace .port-value,
+.port-chip.pv-chip-control.pv-chip-trace .port-name, .port-chip.pv-chip-control.pv-chip-trace .port-value,
+.port-chip.pv-chip-control.pv-chip-on.pv-chip-trace .port-name, .port-chip.pv-chip-control.pv-chip-on.pv-chip-trace .port-value { color: var(--tc); }
+/* A combination: striped border, text in the plain foreground (no single hue is right). */
+.port-chip.pv-chip-trace.trace-multi { border-image: var(--tc-stripes) 1; }
+.port-chip.pv-chip-trace.trace-multi .port-name, .port-chip.pv-chip-trace.trace-multi .port-value { color: var(--ink); }
+
+/* Where a trace stops: the handle becomes a ring, split between hues where several stop. */
+.react-flow__handle.trace-end, .node-selected .react-flow__handle.trace-end {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--tc);
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.react-flow__handle.trace-end.trace-multi, .node-selected .react-flow__handle.trace-end.trace-multi {
+  border-color: transparent;
+  background: linear-gradient(var(--bg-canvas), var(--bg-canvas)) padding-box, var(--tc-ring) border-box;
+}
+
+/* The current instruction's word under its text, lit bit by bit (InstrHex). A lit digit
+   is painted with a per-bit gradient clipped to the glyph. */
+.trace-hex { margin-top: 0.1875rem; }
+/* The same size as the instruction text, with each digit spaced out so the word takes
+   about as much room as the decoded instruction (~16 characters), which also widens the
+   bit bars. */
+.hex-word { display: inline-flex; align-items: flex-start; font-size: 0.8125rem; color: var(--text-muted); }
+.hex-prefix { margin-right: 0.15em; }
+.hex-sep { margin: 0 0.1em; }
+.hex-prefix, .hex-sep { color: var(--text-faint); }
+.hex-digit-wrap { display: inline-flex; flex-direction: column; align-items: stretch; padding: 0 0.2em; }
+.hex-digit { text-align: center; }
+.hex-digit.lit { -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 500; }
+.hex-bits { display: flex; gap: 1px; height: 3px; margin-top: 2px; }
+.hex-bits > span { flex: 1; background: rgba(var(--ink-rgb), 0.08); }
+
+/* The Slice a trace starts from. */
+.node-traced { filter: drop-shadow(0 0 3px var(--tc)) drop-shadow(0 0 6px color-mix(in srgb, var(--tc) 50%, transparent)); }
 
 .format-toggle {
   padding: 0 4px;

@@ -12,7 +12,8 @@
 // Values that changed on the last clock edge flash lime, then settle to white or gray.
 import { formatValue } from '../format.ts'
 import { stateKey } from '../changes.ts'
-import { disassemble, REG_NAMES } from '#src/sim/tools/disassembler.ts'
+import { disassemble, disassembleTokens, REG_NAMES } from '#src/sim/tools/disassembler.ts'
+import { InstrTokens } from '../InstrTokens.tsx'
 import type { BodyProps, Proto, SizeContext } from './controlVisuals.tsx'
 
 const ROW_H = 17         // a row's height including its gap
@@ -154,7 +155,8 @@ export const instrMemC: Proto = {
                                         {word === undefined ? '—' : hex(word)}
                                     </Value>
                                 </span>
-                                <span className="pv-note">{word === undefined ? (d === 0 ? 'end of program' : '') : disassemble(word)}</span>
+                                <span className="pv-note">{word === undefined ? (d === 0 ? 'end of program' : '')
+                                    : d === 0 ? <InstrTokens tokens={disassembleTokens(word)} /> : disassemble(word)}</span>
                             </span>
                         )
                     })}

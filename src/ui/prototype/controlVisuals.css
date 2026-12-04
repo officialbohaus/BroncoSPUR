@@ -136,6 +136,7 @@
 .port-chip.pv-chip-control.pv-chip-on .port-name, .port-chip.pv-chip-control.pv-chip-on .port-value { color: var(--amber); }
 .port-chip.pv-chip-control.pv-chip-on .port-value { border-color: rgba(var(--amber-rgb), 0.5); }
 .pv-control-trace { fill: none; stroke: var(--amber); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.7; pointer-events: none; }
+.pv-control-trace.pv-control-trace-field { stroke-width: 1.5; opacity: 0.9; }
 
 /* ---- active vs inactive data (white / gray), changed always lime ---- */
 .pv-chip-on { border-color: rgba(var(--ink-rgb), 0.85); }

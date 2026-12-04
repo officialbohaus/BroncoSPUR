@@ -6,6 +6,7 @@ import { changedPorts, popSnapshot, pushSnapshot, stateEntries, type Snapshot } 
 import { defaultFormat, nextFormat, type Format } from './format.ts'
 import { atProgramEnd } from './program.ts'
 import { traceRow, type TraceRow } from './trace.ts'
+import type { Field } from '#src/sim/tools/disassembler.ts'
 
 // The Simulator is mutable and lives outside React. Every action bumps `version`,
 // which is part of the context value, so everything that reads the sim re-renders.
@@ -21,7 +22,7 @@ export type SimView = {
     reset(): void
     /** Steps back to an earlier cycle, as far as the history allows (clicking a trace row). */
     backTo(cycle: number): void
-    /** Loads a program (see Simulator.load): cycle 0, empty history, pin and changes cleared. */
+    /** Loads a program (see Simulator.load): cycle 0, empty history, pins and changes cleared. */
     load(words: number[]): void
 
     /** The message from the last action that threw (e.g. a misaligned `lw`); cleared by Back, Reset and load. */
@@ -36,6 +37,21 @@ export type SimView = {
     /** The port chip under the mouse ("id.port"): its wires are highlighted. */
     hoveredPort: string | null
     setHoveredPort(port: string | null): void
+    /** The node under the mouse: a traced Slice lights its token. */
+    hoveredNode: string | null
+    setHoveredNode(id: string | null): void
+
+    /**
+     * Linking the instruction to the datapath (fieldLink.ts): the token under the mouse
+     * and the pinned ones, each named by its first field (`rs`; `opcode` for the
+     * mnemonic). Pins name fields, not tokens, so they stay across Step.
+     */
+    fieldHover: Field | null
+    setFieldHover(field: Field | null): void
+    fieldPins: readonly Field[]
+    /** Pins a field, or unpins it if it's pinned. */
+    togglePin(field: Field): void
+    clearPins(): void
 
     /**
      * What changed on the last clock edge, drawn in lime: output ports ("id.port"),
@@ -86,6 +102,9 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
     const [pinned, setPinned] = useState<string | null>(null)
     const [hovered, setHovered] = useState<string | null>(null)
     const [hoveredPort, setHoveredPort] = useState<string | null>(null)
+    const [hoveredNode, setHoveredNode] = useState<string | null>(null)
+    const [fieldHover, setFieldHover] = useState<Field | null>(null)
+    const [fieldPins, setFieldPins] = useState<readonly Field[]>([])
     const [formats, setFormats] = useState<Record<string, Format>>({})
     const [error, setError] = useState<string | null>(null)
 
@@ -106,6 +125,7 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
         setHistory([snapshot()])
         setTrace(row())
         setPinned(null)
+        setFieldPins([])
         setError(null)
         bump()
     }, [snapshot, row, bump])
@@ -154,7 +174,11 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
         },
         error,
         dismissError: () => setError(null),
-        pinned, setPinned, hovered, setHovered, hoveredPort, setHoveredPort,
+        pinned, setPinned, hovered, setHovered, hoveredPort, setHoveredPort, hoveredNode, setHoveredNode,
+        fieldHover, setFieldHover, fieldPins,
+        togglePin: (f: Field) => setFieldPins(p => p.includes(f) ? p.filter(x => x !== f) : [...p, f]),
+        clearPins: () => setFieldPins([]),
         changed, trace, formatOf, cycleFormat,
-    }), [sim, circuit, version, bump, snapshot, row, restart, error, pinned, hovered, hoveredPort, changed, trace, formatOf, cycleFormat])
+    }), [sim, circuit, version, bump, snapshot, row, restart, error, pinned, hovered, hoveredPort, hoveredNode,
+        fieldHover, fieldPins, changed, trace, formatOf, cycleFormat])
 }

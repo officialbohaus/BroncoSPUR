@@ -39,6 +39,8 @@ What `SimView` carries:
 | `pinned` / `setPinned` | The wire whose value tooltip is pinned (an edge id) |
 | `hovered` / `setHovered` | The wire under the mouse |
 | `hoveredPort` / `setHoveredPort` | The port chip under the mouse, whose wires light up |
+| `hoveredNode` / `setHoveredNode` | The node under the mouse (a traced Slice lights its token) |
+| `fieldHover` / `setFieldHover`, `fieldPins`, `togglePin`, `clearPins` | The hovered instruction token and the pinned ones, named by their first field (`rs`; `opcode` for the mnemonic). Pins name fields, so they stay across Step; Reset, load and clicking empty canvas clear them. |
 | `formatOf(port, width)`, `cycleFormat(port, width)` | The display format per **driving** port, shared by its chip, all its wires and the Inspector. Defaults to binary at 5 bits or fewer, hex otherwise. |
 | `changed` | What changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`) |
 
@@ -59,10 +61,19 @@ Lime means "changed on the last clock edge". To know that, the UI keeps one **sn
 
 The trace strip's rows work like the change snapshots: one **row** per cycle, kept next to them in `SimContext` (pushed on `step()`, popped on `back()` and `backTo()`, restarted on `reset()` and `load()`, with the same cap).
 
-- **`traceRow(circuit, sim)`** takes the row for the current cycle *before* its clock edge: the PC, the instruction as tokens (`disassembleTokens`), and its **effect**, what the next Step does. Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, and the strip renders nothing.
+- **`traceRow(circuit, sim)`** takes the row for the current cycle *before* its clock edge: the PC, the instruction word and its tokens (`disassembleTokens`), and its **effect**, what the next Step does. Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, and the strip renders nothing.
 - The effect is read from the inputs of the components that change on the edge, found without assuming ids: a register write when the RegFile's `regWrite` is 1 (with the load address if the DataMem's `memRead` is also 1), a store when `memWrite` is 1, and for `beq`, taken when the value into the PC's `d` isn't PC + 4.
 - **`formatEffect`** prints it in signed decimal with hex addresses: `$t3 ← 8 (mem[0x0])`, `mem[0x4] ← 3`, `taken → 0x18`, `$zero ← 6 (discarded)`.
-- **`disassembleTokens(word)`** (`src/sim/tools/disassembler.ts`) splits the text into tokens tagged with the instruction field each comes from (`rs`, `rt`, `rd`, `imm`; `opcode`, plus `funct` for R-type mnemonics). The strip doesn't use the fields yet; they're for linking the instruction to the datapath (see [[Decisions/UI|UI]], "Instruction tracing").
+- **`disassembleTokens(word)`** (`src/sim/tools/disassembler.ts`) splits the text into tokens tagged with the instruction field each comes from (`rs`, `rt`, `rd`, `imm`; `opcode`, plus `funct` for R-type mnemonics). The current instruction's tokens use them to link to the datapath (below).
+
+## Linking the instruction to the datapath: `fieldTrace.ts`, `fieldLink.ts`
+
+- **`traceFields(circuit, sim, version, groups)`** computes several traces together, each a **key** (its token's first field) and the fields it starts from (the mnemonic is `opcode`, plus `funct` for R-type). It gives every traced port the set of keys reaching it. A trace starts at its fields' Slices (`sliceFor` finds them by bit range, fed by the InstrMem) and enters every input its outputs drive that is used this cycle. An output is traced when it depends on a traced input and every *non-control* input it depends on is traced by some key; it carries the keys of those non-control inputs (or of its traced control inputs if it has none). So one trace stops where it meets an untraced value, and two that meet go on combined. "Depends on" is `dependencies()` in `prototype/activeWires.ts`, the same rules that decide what's active. An input is an **end** for each key that no traced output depending on it carries on. Keys are listed in `KEY_ORDER`, so stripes are always in the same order. Results are cached per sim version; `fieldTrace()` is the single-trace form, as sets. `test/ui/fieldTrace.test.ts` checks the stopping points and the combinations.
+- **`useFieldLink()`** traces the pinned fields plus the hovered one, together, and gives `labelled(keys)` (values are shown where a pinned key is) and `lit(key)`: whether a token is lit, either because its trace is shown or because the hovered wire, port or Slice is on it.
+- **Hues:** each key has a CSS variable, `--trace-<key>` (`hue(key)`). `hueVars(keys)` puts the first hue in `--tc` for CSS to use, and for several keys a striped gradient (`--tc-stripes`, for chip borders) and a split ring (`--tc-ring`, for end markers). `stripes(keys)` gives the dash settings that draw a combined wire as alternating segments.
+- **`InstrTokens`** renders the current instruction's tokens in the strip's current row and the drum's middle row, each in its field's hue: hover to show, click to pin or unpin.
+- **`InstrHex`** (same file) shows the current row's word in hex under its text. `useFieldLink().bitKeys` gives each of the 32 bits the key of the shown trace it belongs to (from `FIELD_BITS`); a lit digit is painted with a per-bit gradient clipped to the glyph, over a four-segment bit bar. `TraceRow.word` holds the word.
+- Drawing: `WireEdge` strokes a traced wire in its first key's hue, overlays a dashed path for each other key, and labels it with its value when a pinned key is on it; `ControlBreak` shows a traced control wire's full dashed path in its hue; `ComponentNode` gives traced chips `pv-chip-trace` (and `trace-multi` for a combination), the Slice `node-traced`, and an end port's handle `trace-end` (a ring). `Canvas` draws traced wires last, so they stay on top.
 
 ## End of program: `program.ts`
 
@@ -107,4 +118,4 @@ All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup
 
 ## Tests
 
-`test/ui/changes.test.ts`, `program.test.ts`, `trace.test.ts`, `layoutSource.test.ts`, `format.test.ts`, `toFlow.test.ts` and `registry.test.ts` cover the pure logic. The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].
+`test/ui/changes.test.ts`, `program.test.ts`, `trace.test.ts`, `fieldTrace.test.ts`, `layoutSource.test.ts`, `format.test.ts`, `toFlow.test.ts` and `registry.test.ts` cover the pure logic. The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].

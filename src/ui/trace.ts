@@ -19,6 +19,8 @@ export type Effect =
 export type TraceRow = {
     cycle: number
     pc: number
+    /** The instruction word at the PC, or null past the end of the program. */
+    word: number | null
     /** The instruction at the PC as tokens, or null past the end of the program. */
     tokens: Token[] | null
     effect: Effect | null
@@ -32,9 +34,10 @@ export function traceRow(circuit: Circuit, sim: Simulator): TraceRow | undefined
     const p = pcPort(circuit)
     if (!p) return undefined
     const pc = sim.get(p.pc)
-    if (atProgramEnd(circuit, sim)) return { cycle: sim.cycle, pc, tokens: null, effect: null }
-    const tokens = disassembleTokens(sim.get(`${p.imem}.instr`))
-    return { cycle: sim.cycle, pc, tokens, effect: effectOf(circuit, sim, pc, tokens) }
+    if (atProgramEnd(circuit, sim)) return { cycle: sim.cycle, pc, word: null, tokens: null, effect: null }
+    const word = sim.get(`${p.imem}.instr`)
+    const tokens = disassembleTokens(word)
+    return { cycle: sim.cycle, pc, word, tokens, effect: effectOf(circuit, sim, pc, tokens) }
 }
 
 function effectOf(circuit: Circuit, sim: Simulator, pc: number, tokens: Token[]): Effect | null {

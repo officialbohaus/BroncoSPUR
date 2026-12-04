@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatValue } from './format.ts'
 import { Icon } from './Icon.tsx'
+import { InstrHex, InstrTokens } from './InstrTokens.tsx'
 import { useSim } from './SimContext.ts'
 import { formatEffect, type TraceRow } from './trace.ts'
 
@@ -8,7 +9,9 @@ import { formatEffect, type TraceRow } from './trace.ts'
  * The trace strip under the canvas (Decisions/UI, "Instruction tracing"): one row
  * per cycle, newest at the bottom, scrolled to keep the current row in view. The
  * current row's effect is pending (it happens on Step). Clicking a past row steps
- * back to it. Collapsible; renders nothing for a circuit without an InstrMem.
+ * back to it. The current instruction's tokens link to the datapath (InstrTokens), and
+ * its word is shown in hex underneath, lit bit by bit by the shown traces (InstrHex).
+ * Collapsible; renders nothing for a circuit without an InstrMem.
  */
 export function TraceStrip() {
     const { trace, backTo } = useSim()
@@ -60,14 +63,18 @@ function Row({ row, current = false, onClick }: { row: TraceRow; current?: boole
             })}>
             <td className="trace-cycle">{String(row.cycle).padStart(3, '0')}</td>
             <td className="trace-pc">{formatValue(row.pc, 32, 'hex')}</td>
-            <td className="trace-instr"><Instruction row={row} /></td>
+            <td className="trace-instr">
+                <Instruction row={row} linked={current} />
+                {current && row.word !== null && <div className="trace-hex"><InstrHex word={row.word} /></div>}
+            </td>
             <td className={`trace-effect${current ? ' pending' : ''}`}
                 title={current && effect ? 'Happens on Step' : undefined}>{effect}</td>
         </tr>
     )
 }
 
-function Instruction({ row }: { row: TraceRow }) {
+/** The instruction's text; only the current one links to the datapath (past rows' values are gone). */
+function Instruction({ row, linked = false }: { row: TraceRow; linked?: boolean }) {
     if (!row.tokens) return <span className="muted">— end of program —</span>
-    return <>{row.tokens.map((t, i) => <span key={i}>{t.text}</span>)}</>
+    return linked ? <InstrTokens tokens={row.tokens} /> : <>{row.tokens.map((t, i) => <span key={i}>{t.text}</span>)}</>
 }
