@@ -75,7 +75,7 @@ const REG_PORTS = [
 // a read row is active data when the output it feeds is used this cycle
 const READ_OUTPUT: Record<string, string> = { readReg1: 'readData1', readReg2: 'readData2' }
 
-function regRows({ id, state, input, isActive }: Pick<BodyProps, 'id' | 'state' | 'input' | 'isActive'>) {
+export function regRows({ id, state, input, isActive }: Pick<BodyProps, 'id' | 'state' | 'input' | 'isActive'>) {
     const regs = (state as number[] | undefined) ?? []
     const regWrite = input('regWrite') === 1
     return REG_PORTS.map(({ port, tag }) => {
@@ -169,7 +169,7 @@ export const instrMemC: Proto = {
 // ---------- DataMem ----------
 // Words that were preloaded or written, plus the address being read or written now.
 
-function dataRows({ state, input }: Pick<SizeContext, 'state' | 'input'>): Row[] {
+export function dataRows({ state, input }: Pick<SizeContext, 'state' | 'input'>): Row[] {
     const mem = (state as Map<number, number> | undefined) ?? new Map<number, number>()
     const addr = input('addr') ?? 0
     const reading = input('memRead') === 1 && addr % 4 === 0

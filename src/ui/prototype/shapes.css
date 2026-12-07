@@ -1,0 +1,84 @@
+/* PROTOTYPE: component shapes (variant.ts). Every node in a shapes variant hides its
+   card box and draws a silhouette on one clipped layer, .sh-bg: an edge colour, and a
+   fill inset by the edge width (the same trick as .pv-shape-bg). Its colour comes from
+   the component's role. Throw away with the variants once one is chosen. */
+
+:root {
+  --sh-state: #4cc9b0;
+  --sh-logic: rgba(var(--ink-rgb), 0.5);
+  --sh-control: var(--amber);
+}
+:root[data-theme="light"] {
+  --sh-state: #0f8a78;
+  --sh-logic: rgba(var(--ink-rgb), 0.55);
+}
+
+.sh-state { --sh-role: var(--sh-state); }
+.sh-logic { --sh-role: var(--sh-logic); }
+.sh-control { --sh-role: var(--sh-control); }
+
+/* A: outline only, filled with the canvas so wires don't show through */
+.sh-a { --sh-w: 1.5px; --sh-edge: var(--sh-role); --sh-fill: var(--bg-canvas); }
+/* B: a role tint, no edge */
+.sh-b { --sh-w: 0px; --sh-edge: transparent; --sh-fill: color-mix(in srgb, var(--sh-role) 22%, var(--card-from)); }
+/* C: a lighter tint with a role-coloured edge */
+.sh-c { --sh-w: 2px; --sh-edge: var(--sh-role); --sh-fill: color-mix(in srgb, var(--sh-role) 11%, var(--card-from)); }
+
+.sh.node, .sh.node:hover, .sh.node.node-selected {
+  isolation: isolate;
+  justify-content: center;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.sh .node-text { align-items: center; }
+/* The drawings' own outlines give way to the silhouette. */
+.sh .pv-shape-bg { display: none; }
+
+.sh-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--sh-edge);
+  filter: drop-shadow(0 6px 14px rgba(var(--shadow-rgb), 0.3));
+}
+.sh-bg::after {
+  content: '';
+  position: absolute;
+  inset: var(--sh-w);
+  background: var(--sh-fill);
+  clip-path: inherit;
+}
+.sh.node-selected { --sh-edge: var(--lime); }
+.sh-b.node-selected { --sh-w: 1.5px; }
+
+/* Silhouettes, after the P&H figures. */
+.sh-rect .sh-bg { clip-path: inset(0 round 6px); }
+.sh-tall .sh-bg { clip-path: inset(0 round 3px); }
+.sh-chevron .sh-bg { clip-path: polygon(0 0, 100% 25%, 100% 75%, 0 100%, 0 62%, 14% 50%, 0 38%); }
+.sh-stadium .sh-bg, .sh-chip .sh-bg { clip-path: inset(0 round 999px); }
+.sh-oval .sh-bg { clip-path: ellipse(50% 50% at 50% 50%); }
+.sh-gate .sh-bg { clip-path: inset(0 round 0 50% 50% 0); }
+.sh-slice .sh-bg { clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+
+/* The floating variant switcher: deliberately not part of the design being judged.
+   Top centre of the canvas, since the program strip has the bottom. */
+.proto-switcher {
+  position: fixed;
+  top: 4.5rem;
+  left: calc(50% + var(--panel-width) / 2);
+  z-index: 1000;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: #f5e663;
+  color: #1a1a1a;
+  font-size: 0.8125rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+.proto-switcher span { padding: 0 0.25rem; white-space: nowrap; }
+.proto-switcher button { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: #1a1a1a; color: #f5e663; font-size: 1rem; cursor: pointer; }
+.proto-switcher em { font-weight: 400; opacity: 0.6; }

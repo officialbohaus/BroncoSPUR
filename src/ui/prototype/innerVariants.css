@@ -1,0 +1,69 @@
+/* PROTOTYPE: internal layouts (innerVariants.tsx). Rows are placed absolutely by y, so
+   they line up with the ports. Throw away with the variants once one is chosen. */
+
+.iv-layer { position: absolute; inset: 0; pointer-events: none; }
+.iv-layer :is(button, [role="button"]) { pointer-events: auto; }
+
+.iv-head {
+  position: absolute;
+  top: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+.iv-head-center { left: 50%; transform: translateX(-50%); }
+.iv-head-title { font-family: var(--mono); font-size: 8.5px; font-weight: 400; color: var(--text-muted); }
+
+.iv-row {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 14px;
+  transform: translateY(-50%);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+.iv-right { justify-content: flex-end; }
+
+.iv-on { color: var(--ink); }
+.iv-off { color: var(--text-muted); }
+.iv-faint { color: var(--text-faint); }
+.iv-amber { color: var(--amber); }
+
+.iv-tag { width: 12px; font-size: 8px; color: var(--text-faint); text-align: right; }
+.iv-num { min-width: 14px; text-align: right; }
+.iv-name { min-width: 34px; opacity: 0.75; }
+.iv-addr { min-width: 26px; opacity: 0.8; }
+.iv-word { margin-left: 0 !important; opacity: 0.8; }
+.iv-instr { overflow: hidden; text-overflow: ellipsis; }
+.iv-note { font-size: 9px; }
+.iv-val { margin-left: auto; }
+.iv-right .iv-val, .iv-tight .iv-val { margin-left: 0; }
+.iv-row { overflow: hidden; }
+.iv-pin-right { flex-shrink: 0; }
+
+/* B: a pin's name just inside the edge, small, beside its handle */
+.iv-pin { min-width: 44px; font-size: 8px; color: var(--text-faint); }
+.iv-pin-right { min-width: 0; margin-left: 6px; text-align: right; }
+.iv-pin-space { min-width: 44px; }
+.iv-row > .iv-pin:first-child { margin-right: 2px; }
+
+/* ALU: the operation, once, large */
+.iv-glyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -45%);
+  font-family: var(--mono);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--amber);
+}
+.iv-glyph-name { margin-top: 2px; font-size: 8.5px; color: var(--text-muted); }
+.iv-alu-bare .pv-shape-bg { inset: 0; }

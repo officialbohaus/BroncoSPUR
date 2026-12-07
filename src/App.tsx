@@ -9,6 +9,10 @@ import { SimContext, useSimulator } from '#src/ui/SimContext.ts'
 import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
+// PROTOTYPE: component shapes
+import { PrototypeSwitcher } from '#src/ui/prototype/PrototypeSwitcher.tsx'
+import { useVariant } from '#src/ui/prototype/variant.ts'
+import { INNER_VARIANTS } from '#src/ui/prototype/innerVariants.tsx'
 
 const circuit = mips
 
@@ -16,6 +20,7 @@ function App() {
     const [programIndex, setProgramIndex] = useState(0)
     const view = useSimulator(circuit, programs[0].words)
     const [selected, setSelected] = useState<string | null>(null)
+    const inner = useVariant('inner', 'A')
 
     const choose = (i: number) => {
         setProgramIndex(i)
@@ -68,6 +73,7 @@ function App() {
                 </main>
 
                 <ProgramStrip />
+                <PrototypeSwitcher param="inner" variants={INNER_VARIANTS} current={inner} />
             </div>
         </SimContext>
     )

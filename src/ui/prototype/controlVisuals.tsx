@@ -58,6 +58,10 @@ export type Proto = {
     fixedHeight?: number
     /** y of the left and right ports, instead of centred (keep it on the 16px grid). */
     portY?: number
+    /** PROTOTYPE (innerVariants.tsx): y of particular left/right ports, from the node's top, to line them up with body rows. */
+    portYs?: Record<string, number>
+    /** PROTOTYPE (innerVariants.tsx): input chips start open, showing their values. */
+    openInputs?: boolean
     /** Whether the body starts collapsed (clicking toggles it from there). */
     startCollapsed?: boolean
     /** Extra class on the node, e.g. to swap its outline for a drawn shape. */

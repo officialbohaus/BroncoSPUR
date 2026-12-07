@@ -13,6 +13,11 @@ import { protoFor } from './prototype/controlVisuals.tsx'
 import { activity, isActivePort } from './prototype/activeWires.ts'
 import { hueVars, useFieldLink } from './fieldLink.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
+// PROTOTYPE: component shapes (?shapes=0|A|B|C)
+import { SHAPES, shortStacked, useShapeVariant, useVariant } from './prototype/variant.ts'
+// PROTOTYPE: internal layouts (?inner=0|A|B)
+import { innerProtoFor } from './prototype/innerVariants.tsx'
+import './prototype/shapes.css'
 
 const POSITION: Record<Side, Position> = {
     left: Position.Left, right: Position.Right, top: Position.Top, bottom: Position.Bottom,
@@ -65,7 +70,13 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const { sim, circuit, version, formatOf, cycleFormat, setHoveredPort, changed } = useSim()
     const shown = useFieldLink().shown
     // A type with a schematic drawing (prototype/controlVisuals.tsx) draws its own body.
-    const proto = protoFor(type)
+    const inner = useVariant('inner', 'A')
+    const proto = innerProtoFor(type, inner) ?? protoFor(type)
+    // PROTOTYPE: the component-shapes variant, and this type's role and silhouette in it.
+    const variant = useShapeVariant()
+    const sh = variant === '0' ? undefined : SHAPES[type]
+    const format = sh || inner !== '0' ? shortStacked : formatStacked
+    const min = sh?.min ?? MIN[visual.tier]
     // Input chips get a value too, mirrored (value | name) and collapsed by default.
     // Active data (used this cycle) is white, inactive gray, changed lime.
     const act = activity(circuit, sim, version)
@@ -101,9 +112,9 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
         // point: an amber chip naming the signal, its value always shown.
         const control = isInput && source !== undefined && controlSource(source)
         const hasValue = isInput ? source !== undefined : showValues
-        const isCollapsed = control ? false : isInput ? !collapsed.has(`>${name}`) : collapsed.has(name)
+        const isCollapsed = control ? false : isInput ? proto?.openInputs === true ? collapsed.has(`>${name}`) : !collapsed.has(`>${name}`) : collapsed.has(name)
         const value = hasValue && !isCollapsed && bits !== undefined && source !== undefined
-            ? formatStacked(sim.get(source), bits, formatOf(source, bits)) : undefined
+            ? format(sim.get(source), bits, formatOf(source, bits)) : undefined
         const size = value ? measure(value) : { width: 0, height: 0 }
         const label = control ? source!.split('.')[1] : proto?.labels?.[name] ?? name
         return {
@@ -161,15 +172,17 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const bodySize = !proto ? undefined
         : typeof proto.size === 'function' ? proto.size({ id, params: params ?? {}, collapsed: bodyCollapsed, state: sim.inspect(id), input }) : proto.size
     // Both round to two grid units, so the centre lines the ports are spaced around are on the grid.
-    const height = proto?.fixedHeight ?? snapSpan(Math.max(MIN[tier].h, sideHeight('left'), sideHeight('right'),
+    const height = proto?.fixedHeight ?? snapSpan(Math.max(min.h, sideHeight('left'), sideHeight('right'),
         bodySize ? along('top') + along('bottom') + bodySize.h : 0))
-    const minWidth = snapSpan(Math.max(MIN[tier].w, rowWidth('top'), rowWidth('bottom'), sideWidth('top'), sideWidth('bottom'),
+    const minWidth = snapSpan(Math.max(min.w, rowWidth('top'), rowWidth('bottom'), sideWidth('top'), sideWidth('bottom'),
         bodySize ? across('left') + across('right') + bodySize.w : 0))
     // Content can make a node wider than minWidth, so top/bottom ports centre on the grid
     // line nearest the middle of its measured width.
     const measuredWidth = useStore(st => st.nodeLookup.get(id)?.measured?.width)
     const portAt = (side: Side, i: number) => {
         const n = portsOn(side).length
+        const fixedY = proto?.portYs?.[portsOn(side)[i]]
+        if ((side === 'left' || side === 'right') && fixedY !== undefined) return fixedY
         return side === 'left' || side === 'right'
             ? (proto?.portY ?? height / 2) + portOffset(i, n, pitch(side))
             : gridCentre(measuredWidth ?? minWidth) + portOffset(i, n, pitch(side))
@@ -213,8 +226,9 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const summary = visual.summary?.(params ?? {})
 
     return (
-        <div className={`node node-${tier}${selected ? ' node-selected' : ''}${shown?.slices.has(id) ? ' node-traced' : ''}${proto ? ` pv-node ${proto.className ?? ''}` : ''}`}
+        <div className={`node node-${tier}${selected ? ' node-selected' : ''}${shown?.slices.has(id) ? ' node-traced' : ''}${proto ? ` pv-node ${proto.className ?? ''}` : ''}${sh ? ` sh sh-${variant.toLowerCase()} sh-${sh.role} sh-${sh.silhouette}` : ''}`}
             style={{ minWidth, height, padding, ...hueVars(shown?.slices.get(id) ?? []) }}>
+            {sh && <span className="sh-bg" aria-hidden="true" />}
             {(Object.entries(ports) as [Side, string[]][]).flatMap(([side, names]) =>
                 names.map((name, i) => {
                     const at = portAt(side, i)
@@ -242,7 +256,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
                 box={{ width: measuredWidth ?? minWidth, padLeft: across('left'), padRight: across('right') }}
                 collapsed={bodyCollapsed} onToggle={() => toggle(BODY)}
                 state={sim.inspect(id)} isChanged={key => changed.has(key)} version={version} /> : <>
-                {tier === 'card' && visual.icon && <span className="node-icon"><Icon name={visual.icon} size="1.25rem" /></span>}
+                {tier === 'card' && visual.icon && !sh && <span className="node-icon"><Icon name={visual.icon} size="1.25rem" /></span>}
                 <span className="node-text">
                     <span className="node-title">{id}</span>
                     <span className="node-id">{visual.title}{summary !== undefined && <span className="node-summary"> {summary}</span>}</span>
