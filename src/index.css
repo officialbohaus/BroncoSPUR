@@ -340,8 +340,8 @@ button:disabled { cursor: default; }
 
 /* The instruction cards (ProgramStrip's CardStack). Every card is one element placed
    in front or tucked behind, so a step moves the same element between the two: its
-   frame slides with a transition, the cycle number and instruction fly between the
-   front layout and the back card's header (FLIP, in CardStack), and the rest fades. */
+   frame slides with a transition, and its two layouts (the front's full contents and
+   the back's header) crossfade. */
 .card-stack { position: relative; flex: 1; min-width: 0; height: 10.5rem; }
 .instr-card {
   position: absolute;
@@ -366,12 +366,10 @@ button:disabled { cursor: default; }
 }
 .instr-card.back:hover, .instr-card.back:focus-visible { transform: translateY(-0.1875rem); border-color: var(--text-faint); outline: none; }
 
-/* Front layout. The parts only the front shows fade; the shared parts (cycle number and
-   instruction) switch at once, since the other layout's copy flies in. */
-.ic-front { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.625rem 1rem 0.75rem; }
-.ic-fade { transition: opacity 180ms 60ms; }
-.back .ic-fade { opacity: 0; transition: opacity 70ms; }
-.back .ic-front .ic-shared { visibility: hidden; }
+/* The crossfade: the outgoing layout fades quickly, so it's mostly gone before the
+   frame has moved far, and the incoming one fades in just behind it. */
+.ic-front { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.625rem 1rem 0.75rem; transition: opacity 160ms 50ms; }
+.back .ic-front { opacity: 0; transition: opacity 80ms; }
 
 /* Back layout: a header of cycle number, instruction and (on hover) a Back hint. */
 .ic-head {
@@ -384,17 +382,13 @@ button:disabled { cursor: default; }
   font-size: 0.8125rem;
   color: var(--text-dim);
 }
-.front .ic-head { visibility: hidden; }
+.ic-head { transition: opacity 160ms 50ms; }
+.front .ic-head { opacity: 0; transition: opacity 80ms; }
 .ic-head-cycle { color: var(--text-faint); }
-/* The instruction truncates itself rather than in a clipping wrapper, which would cut it
-   off while it flies in from the front layout. */
-.ic-head-instr { flex: 1; min-width: 0; }
-.ic-head-instr > [data-flip] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.ic-head-instr { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .instr-card.back:hover .ic-head-instr, .instr-card.back:focus-visible .ic-head-instr { color: var(--text-strong); }
 .ic-head-hint { display: flex; align-items: center; gap: 0.25rem; font-family: var(--sans); font-size: 0.6875rem; color: var(--text-faint); opacity: 0; transition: opacity 150ms; }
 .instr-card.back:hover .ic-head-hint, .instr-card.back:focus-visible .ic-head-hint { opacity: 1; }
-/* Inline-block: transforms (the FLIP) do nothing to inline boxes. */
-[data-flip] { display: inline-block; transform-origin: 0 0; }
 
 /* Coming and going. Step: the new card rises in front. Back: the old front card drops
    out of the panel (the focus column clips it), and the card before slides in behind. */
@@ -410,7 +404,7 @@ button:disabled { cursor: default; }
 @keyframes card-drop { to { transform: translateY(110%) rotate(1.5deg); } }
 @keyframes card-fade { to { transform: translateY(-0.5rem); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .instr-card, .ic-fade { transition: none; animation: none !important; }
+  .instr-card, .ic-front, .ic-head { transition: none; animation: none !important; }
   .instr-card.drop, .instr-card.fade { display: none; }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { disassemble } from '#src/sim/tools/disassembler.ts'
 import { formatAddress, formatValue } from './format.ts'
 import { Icon } from './Icon.tsx'
@@ -72,18 +72,15 @@ type Place = 'front' | 'back'
 /** A card animating away: the old front card dropping (Back), or the old back card fading (Step). */
 type Leaving = { row: TraceRow; how: 'drop' | 'fade' }
 
-const FLIP_MS = 220
-const FLIP_EASE = 'cubic-bezier(.2, .8, .2, 1)'
-
 /**
  * The current instruction's card, with the previous instruction's card tucked behind
  * it: only its header (cycle and instruction) shows, and clicking it steps back (as the
  * Back button). No previous card at cycle 0 or once the history runs out.
  *
  * Cards are keyed by cycle, so on a step of one cycle the same element moves between
- * front and back: CSS slides its frame and fades the parts only the front shows, and
- * the layout effect below flies the cycle number and instruction between the two
- * layouts (FLIP: measured where they were, then animated from there to where they are).
+ * front and back: CSS slides its frame and crossfades its two layouts (the front's
+ * full contents and the back's header). Text doesn't move between them: interpolating
+ * its positions didn't look right, so it fades.
  * Stepping also brings a card in (rising in front on Step, sliding in behind on Back)
  * and sends one away (dropping out on Back, fading behind on Step), kept in `leaving`
  * until its animation ends. Reset and program loads jump without animating.
@@ -106,45 +103,11 @@ function CardStack({ row, prev }: { row: TraceRow; prev?: TraceRow }) {
     }
     const done = (cycle: number) => setSeen(s => ({ ...s, leaving: s.leaving.filter(l => l.row.cycle !== cycle) }))
 
-    // FLIP the shared parts of any card that changed place. Offsets are measured within
-    // the card, since its frame moves by its own transition.
-    const stack = useRef<HTMLDivElement>(null)
-    const last = useRef(new Map<string, { place: string; parts: Map<string, DOMRect> }>())
-    useLayoutEffect(() => {
-        const el = stack.current
-        if (!el) return
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-        const next = new Map<string, { place: string; parts: Map<string, DOMRect> }>()
-        for (const card of el.querySelectorAll<HTMLElement>('[data-card]')) {
-            const box = card.getBoundingClientRect()
-            const parts = new Map<string, DOMRect>()
-            for (const part of card.querySelectorAll<HTMLElement>('[data-flip]')) {
-                const r = part.getBoundingClientRect()
-                parts.set(part.dataset.flip!, new DOMRect(r.left - box.left, r.top - box.top, r.width, r.height))
-            }
-            const id = card.dataset.card!, place = card.dataset.place!
-            const before = last.current.get(id)
-            if (before && before.place !== place && !still) {
-                for (const part of card.querySelectorAll<HTMLElement>('[data-flip]')) {
-                    const from = before.parts.get(part.dataset.flip!), to = parts.get(part.dataset.flip!)
-                    if (!from || !to || to.width === 0) continue
-                    const k = from.width / to.width
-                    part.animate([
-                        { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${k})` },
-                        { transform: 'none' },
-                    ], { duration: FLIP_MS, easing: FLIP_EASE })
-                }
-            }
-            next.set(id, { place, parts })
-        }
-        last.current = next
-    })
-
     const card = (r: TraceRow, place: Place, cls = '', onEnd?: () => void) => (
         <InstrCard key={r.cycle} row={r} place={place} cls={cls} onBack={back} onEnd={onEnd} />
     )
     return (
-        <div className="card-stack" ref={stack}>
+        <div className="card-stack">
             {seen.leaving.filter(l => l.how === 'fade').map(l => card(l.row, 'back', 'fade', () => done(l.row.cycle)))}
             {behind && card(behind, 'back', seen.motion === 'back' ? 'tuck' : '')}
             {card(row, 'front', seen.motion === 'fwd' ? 'enter' : '')}
@@ -158,7 +121,7 @@ const plainText = (row: TraceRow) => row.tokens ? row.tokens.map(t => t.text).jo
 /**
  * One instruction card, in front (everything, the tokens linked to the datapath) or
  * tucked behind (a header of cycle and instruction; clicking it is Back). Both layouts
- * are always there, so the shared parts (`data-flip`) can fly from one to the other.
+ * are always there, so CSS can crossfade them when the card changes place.
  */
 function InstrCard({ row, place, cls, onBack, onEnd }: {
     row: TraceRow; place: Place; cls: string; onBack(): void; onEnd?: () => void
@@ -168,7 +131,6 @@ function InstrCard({ row, place, cls, onBack, onEnd }: {
     const live = front && !away
     const clickable = !front && !away
     const effect = row.effect ? formatEffect(row.effect) : null
-    const flip = (name: string, on: boolean) => on ? { 'data-flip': name } : {}
     return (
         <div className={`instr-card ${place}${cls ? ` ${cls}` : ''}`} data-card={away ? undefined : row.cycle} data-place={place}
             aria-hidden={away || undefined}
@@ -179,23 +141,21 @@ function InstrCard({ row, place, cls, onBack, onEnd }: {
             }}>
             <div className="ic-front" aria-hidden={!front || undefined}>
                 <div className="focus-meta">
-                    <span><span className="ic-fade">Cycle </span><strong className="ic-shared" {...flip('cycle', front)}>{cycleText(row.cycle)}</strong></span>
-                    <span className="ic-fade">PC <strong>{formatValue(row.pc, 32, 'hex')}</strong></span>
+                    <span>Cycle <strong>{cycleText(row.cycle)}</strong></span>
+                    <span>PC <strong>{formatValue(row.pc, 32, 'hex')}</strong></span>
                 </div>
                 {row.tokens && row.word !== null ? <>
-                    <div className="focus-instr"><span className="ic-shared" {...flip('instr', front)}>
-                        {live ? <InstrTokens tokens={row.tokens} /> : plainText(row)}
-                    </span></div>
-                    <div className="focus-hex ic-fade"><InstrHex word={row.word} /></div>
-                    <div className="focus-effect ic-fade">
+                    <div className="focus-instr">{live ? <InstrTokens tokens={row.tokens} /> : plainText(row)}</div>
+                    <div className="focus-hex"><InstrHex word={row.word} /></div>
+                    <div className="focus-effect">
                         <span className="focus-effect-label">On Step</span>
                         {effect ?? <span className="muted">no register, memory or branch effect</span>}
                     </div>
-                </> : <div className="focus-instr muted"><span className="ic-shared" {...flip('instr', front)}>— end of program —</span></div>}
+                </> : <div className="focus-instr muted">— end of program —</div>}
             </div>
             <div className="ic-head" aria-hidden={front || undefined}>
-                <span className="ic-head-cycle" {...flip('cycle', !front)}>{cycleText(row.cycle)}</span>
-                <span className="ic-head-instr"><span {...flip('instr', !front)}>{plainText(row)}</span></span>
+                <span className="ic-head-cycle">{cycleText(row.cycle)}</span>
+                <span className="ic-head-instr">{plainText(row)}</span>
                 <span className="ic-head-hint"><Icon name="back" size="0.75rem" />Back</span>
             </div>
         </div>
