@@ -4,18 +4,17 @@
 
 ## The screen
 
-`App.tsx` lays out a CSS grid: a header across the top, the side panel on the left (`--panel-width`, 18rem), and the canvas filling the rest. It loads the **MIPS** preset (`const circuit = mips`) with the first program from `src/presets/programs.ts` already loaded.
+`App.tsx` lays out a CSS grid: a header across the top, the side panel on the left (`--panel-width`, 18rem) running to the bottom, the canvas filling the rest, and the program strip under the canvas. It loads the **MIPS** preset (`const circuit = mips`) with the first program from `src/presets/programs.ts` already loaded.
 
 | Part | Where | What it does |
 |---|---|---|
 | Header | `App.tsx` | Brand mark and name, the circuit's name, the **program selector** (`view.load(words)`), and **A− / A+** (`TextSize`: Compact 14px / Default 16px / Projector 20px on the root font size, which every `rem` scales with) |
-| Side panel | `StatePanel.tsx`, `Inspector.tsx` | Collapsible sections: Inspector, PC and instruction, Registers, Data memory. Each state section renders nothing for a circuit without its component. |
+| Side panel | `StatePanel.tsx`, `Inspector.tsx` | Collapsible sections: Inspector, Registers, Data memory. Each state section renders nothing for a circuit without its component. |
+| Program strip | `ProgramStrip.tsx` | Under the canvas, in two parts. **Focus**: the current instruction's card (cycle and PC, the instruction large with its linked tokens (`InstrTokens`), its hex word lit bit by bit (`InstrHex`), and its effect on Step), the previous instruction's card tucked behind it (`CardStack`; clicking it calls `back()`; each card is one `InstrCard`, keyed by cycle and placed `front` or `back`, so a one-cycle step moves the same element: CSS transitions slide its frame and crossfade its two layouts (the front contents and the back header, both always rendered); the step direction comes from comparing with the last row shown, cards coming in get keyframes (`enter`, `tuck`), and cards going (`drop`, `fade`) are kept in `leaving` until their animation ends), and the step controls beside them (`StepControls`: Step · Back · Reset, in the header while collapsed). **Program**: every loaded instruction (address, word, disassembly) from the InstrMem's state, with ▶ at the PC, kept centred by a smooth scroll whenever it moves or the program changes (measured with `getBoundingClientRect` against the listing, since a line's `offsetTop` counts from a further ancestor), and an end-of-program line. Collapsible; a fixed height, so the canvas doesn't resize. |
 | Error box | `App.tsx` | Shown when Step throws (e.g. a misaligned `lw`), top centre of the canvas |
 | Canvas | `Canvas.tsx` | React Flow: nodes, wires, zoom controls, the layout panel, junction dots |
-| Toolbar | `App.tsx` `Toolbar` | Back · Step · Reset, floating top right |
-| Cycle chip | `App.tsx` | `Cycle 004`, bottom left |
 
-`Section` (in `StatePanel.tsx`) keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies. Registers and Data memory each have one format toggle in the header: hex · dec (the default) → hex → bin → dec (`PanelFormat` in `format.ts`). Data memory starts collapsed and opens the first time `touchesMemory()` is true, i.e. an `lw` or `sw` is the current instruction. For a `RegFile`, the Inspector shows only the registers the current instruction reads and writes.
+`Section` (in `StatePanel.tsx`) keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies. Registers lists in full only the special registers, those away from their starting value and those written so far; `splitRegisters` and `writtenRegisters` in `registers.ts` decide (written registers come from the trace rows' past effects), with the user's clicks as `Overrides` (kept in `RegistersSection`'s state), and the rest go in a compact "Hidden" block of names coloured by `hiddenLook`. Listed registers are chips in a two-column grid (`.reg-chip`): name with `n · formatRegNumber(n)` beneath, and the value in signed decimal with the hex word in a CSS-only pop-up (`.reg-chip-hex`, shown on hover or focus). Data memory has a format toggle in the header: hex · dec (the default) → hex → bin → dec (`PanelFormat` in `format.ts`); Registers has none, since its values are decimal with hex on hover. Data memory starts collapsed and opens the first time `touchesMemory()` is true, i.e. an `lw` or `sw` is the current instruction. For a `RegFile`, the Inspector shows only the registers the current instruction reads and writes.
 
 ## Keeping React in step with the sim: `SimContext`
 
@@ -30,12 +29,15 @@ What `SimView` carries:
 | Member | Purpose |
 |---|---|
 | `sim`, `circuit`, `version` | The simulator, the circuit file, the change counter |
-| `step()`, `back()`, `reset()`, `load(words)` | Drive the sim, update change tracking, bump `version`. `back()` checks `canBack` first. `reset()` and `load()` also clear the pinned wire and the error. |
+| `step()`, `back()`, `reset()`, `load(words)` | Drive the sim, update change tracking and the trace, bump `version`. `back()` checks `canBack` first. `reset()` and `load()` also clear the pinned wire and the error. |
+| `trace` | The trace rows so far, the current cycle last (empty without an InstrMem) |
 | `error`, `dismissError()` | The message from a Step that threw. `sim.step()` is all or nothing, so the sim is still on the same cycle; Back, Reset and load clear it. |
 | `canStep` | False once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set |
 | `pinned` / `setPinned` | The wire whose value tooltip is pinned (an edge id) |
 | `hovered` / `setHovered` | The wire under the mouse |
 | `hoveredPort` / `setHoveredPort` | The port chip under the mouse, whose wires light up |
+| `hoveredNode` / `setHoveredNode` | The node under the mouse (a traced Slice lights its token) |
+| `fieldHover` / `setFieldHover`, `fieldPins`, `togglePin`, `clearPins` | The hovered instruction token and the pinned ones, named by their first field (`rs`; `opcode` for the mnemonic). Pins name fields, so they stay across Step; Reset, load and clicking empty canvas clear them. |
 | `formatOf(port, width)`, `cycleFormat(port, width)` | The display format per **driving** port, shared by its chip, all its wires and the Inspector. Defaults to binary at 5 bits or fewer, hex otherwise. |
 | `changed` | What changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`) |
 
@@ -51,6 +53,25 @@ Lime means "changed on the last clock edge". To know that, the UI keeps one **sn
 - `reset()`: start over with a fresh cycle-0 snapshot.
 
 `changedPorts(history)` compares the last two snapshots. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it. The functions are pure and tested in `test/ui/changes.test.ts`. Registers and memory are in the same snapshots: `stateEntries(id, inspect(id))` turns an array state into `id[i]` entries and a Map state into `id[address]` entries, so a word written for the first time counts as changed.
+
+## The trace: `trace.ts`
+
+Trace rows work like the change snapshots: one **row** per cycle, kept next to them in `SimContext` (pushed on `step()`, popped on `back()`, restarted on `reset()` and `load()`, with the same cap). The current row feeds the program strip's focus; past rows' effects tell the Registers panel which registers were written.
+
+- **`traceRow(circuit, sim)`** takes the row for the current cycle *before* its clock edge: the PC, the instruction word and its tokens (`disassembleTokens`), and its **effect**, what the next Step does. Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, and the strip renders nothing.
+- The effect is read from the inputs of the components that change on the edge, found without assuming ids: a register write when the RegFile's `regWrite` is 1 (with the load address if the DataMem's `memRead` is also 1), a store when `memWrite` is 1, and for `beq`, taken when the value into the PC's `d` isn't PC + 4.
+- **`formatEffect`** prints it in signed decimal with hex addresses: `$t3 ← 8 (mem[0x0])`, `mem[0x4] ← 3`, `taken → 0x18`, `$zero ← 6 (discarded)`.
+- **`disassembleTokens(word)`** (`src/sim/tools/disassembler.ts`) splits the text into tokens tagged with the instruction field each comes from (`rs`, `rt`, `rd`, `imm`; `opcode`, plus `funct` for R-type mnemonics). The current instruction's tokens use them to link to the datapath (below).
+
+## Linking the instruction to the datapath: `fieldTrace.ts`, `fieldLink.ts`
+
+- **`traceFields(circuit, sim, version, groups)`** computes several traces together, each a **key** (its token's first field) and the fields it starts from (the mnemonic is `opcode`, plus `funct` for R-type). It gives every traced port the set of keys reaching it. A trace starts at its fields' Slices (`sliceFor` finds them by bit range, fed by the InstrMem) and enters every input its outputs drive that is used this cycle. An output is traced when it depends on a traced input and every *non-control* input it depends on is traced by some key; it carries the keys of those non-control inputs (or of its traced control inputs if it has none). So one trace stops where it meets an untraced value, and two that meet go on combined. "Depends on" is `dependencies()` in `prototype/activeWires.ts`, the same rules that decide what's active. An input is an **end** for each key that no traced output depending on it carries on. Keys are listed in `KEY_ORDER`, so stripes are always in the same order. Results are cached per sim version; `fieldTrace()` is the single-trace form, as sets. `test/ui/fieldTrace.test.ts` checks the stopping points and the combinations.
+- **`useFieldLink()`** traces the pinned fields plus the hovered one, together, and gives `labelled(keys)` (values are shown where a pinned key is) and `lit(key)`: whether a token is lit, either because its trace is shown or because the hovered wire, port or Slice is on it.
+- **Hues:** each key has a CSS variable, `--trace-<key>` (`hue(key)`). `hueVars(keys)` puts the first hue in `--tc` for CSS to use, and for several keys a striped gradient (`--tc-stripes`, for chip borders) and a split ring (`--tc-ring`, for end markers). `stripes(keys)` gives the dash settings that draw a combined wire as alternating segments.
+- **`registers`** (from `useFieldLink()`) maps each register named by a lit `rs`/`rt`/`rd` token, read from the current word's bits, to those fields' keys; `RegistersSection` gives that register's chip (or hidden name) the hues with `hueVars`.
+- **`InstrTokens`** renders the current instruction's tokens in the program strip's focus and the drum's middle row, each in its field's hue: hover to show, click to pin or unpin.
+- **`InstrHex`** (same file) shows the current instruction's word in hex under its text. `useFieldLink().bitKeys` gives each of the 32 bits the key of the shown trace it belongs to (from `FIELD_BITS`); a lit digit is painted with a per-bit gradient clipped to the glyph, over a four-segment bit bar. `TraceRow.word` holds the word.
+- Drawing: `WireEdge` strokes a traced wire in its first key's hue, overlays a dashed path for each other key, and labels it with its value when a pinned key is on it; `ControlBreak` shows a traced control wire's full dashed path in its hue; `ComponentNode` gives traced chips `pv-chip-trace` (and `trace-multi` for a combination), the Slice `node-traced` (whose CSS points the Slice drawing's `--s-accent` at the trace hue, so its callout takes it), and an end port's handle `trace-end` (a ring). `Canvas` draws traced wires last, so they stay on top.
 
 ## End of program: `program.ts`
 
@@ -95,4 +116,4 @@ All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup
 
 ## Tests
 
-`test/ui/changes.test.ts`, `program.test.ts`, `layoutSource.test.ts`, `format.test.ts`, `toFlow.test.ts` and `registry.test.ts` cover the pure logic. The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].
+`test/ui/changes.test.ts`, `program.test.ts`, `trace.test.ts`, `fieldTrace.test.ts`, `registers.test.ts`, `layoutSource.test.ts`, `format.test.ts`, `toFlow.test.ts` and `registry.test.ts` cover the pure logic. The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].

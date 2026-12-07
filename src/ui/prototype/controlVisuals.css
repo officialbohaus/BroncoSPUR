@@ -80,6 +80,11 @@
 .pv-s-box { fill: rgba(var(--ink-rgb), 0.05); }
 .pv-s-digit { font-family: var(--mono); font-size: 9.5px; fill: var(--s-accent); }
 .pv-s-index { font-family: var(--mono); font-size: 7.5px; fill: var(--s-accent); opacity: 0.8; }
+/* On a field trace (fieldLink.ts), the slice's own callout (the range on the strip, the
+   lens and leaders, the sliced bits and their indices) takes the trace's hue, --tc. */
+.node-traced .pv-slice-svg { --s-accent: var(--tc); --s-accent-soft: color-mix(in srgb, var(--tc) 45%, transparent); }
+.node-traced .pv-s-box { fill: color-mix(in srgb, var(--tc) 14%, transparent); }
+.node-traced .pv-s-funnel { stroke-width: 1; }
 /* no chips, so the shape runs to the node's edges where the bare handles are */
 .pv-shape-slice .pv-shape-bg { inset: 0; }
 /* P&H mux: a trapezoid, wide on the input side */
@@ -136,6 +141,7 @@
 .port-chip.pv-chip-control.pv-chip-on .port-name, .port-chip.pv-chip-control.pv-chip-on .port-value { color: var(--amber); }
 .port-chip.pv-chip-control.pv-chip-on .port-value { border-color: rgba(var(--amber-rgb), 0.5); }
 .pv-control-trace { fill: none; stroke: var(--amber); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.7; pointer-events: none; }
+.pv-control-trace.pv-control-trace-field { stroke-width: 1.5; opacity: 0.9; }
 
 /* ---- active vs inactive data (white / gray), changed always lime ---- */
 .pv-chip-on { border-color: rgba(var(--ink-rgb), 0.85); }

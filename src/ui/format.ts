@@ -80,3 +80,12 @@ export function formatWord(value: number, format: PanelFormat): { main: string; 
     if (format === 'hex+dec') return { main: formatValue(value, 32, 'hex'), extra: formatValue(value, 32, 'dec') }
     return { main: formatValue(value, 32, format) }
 }
+
+/**
+ * A memory address in short hex (`0x04`, at least two digits), so it reads as different
+ * from the full 32-bit words stored there (`0x0000_0008`).
+ */
+export const formatAddress = (a: number) => `0x${(a >>> 0).toString(16).toUpperCase().padStart(2, '0')}`
+
+/** A register's number in two-digit hex, as it appears in an instruction field: `$t0` → `0x08`. */
+export const formatRegNumber = (r: number) => `0x${r.toString(16).toUpperCase().padStart(2, '0')}`

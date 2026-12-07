@@ -6,6 +6,7 @@ import { layoutSource } from './layoutSource.ts'
 import { useSim } from './SimContext.ts'
 import { toFlow, type ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { WireEdge } from './WireEdge.tsx'
+import { useFieldLink } from './fieldLink.ts'
 import { useTheme } from './theme.ts'
 import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWireRoutes.ts'
 
@@ -16,16 +17,20 @@ const GRID = 16   // matches the background dots
 /**
  * The datapath canvas. Wires are routed around nodes by libavoid (see routing/). Nodes can be dragged to rearrange the layout (snapped to the
  * grid), but nothing can be connected or deleted. Clicking a node selects it (for the
- * Inspector); clicking a wire pins its value; clicking empty canvas clears both.
+ * Inspector); clicking a wire pins its value; clicking empty canvas clears both, and
+ * unpins every field trace.
  */
 export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
-    const { circuit, setPinned, setHovered } = useSim()
+    const { circuit, setPinned, setHovered, setHoveredNode, clearPins } = useSim()
+    const shown = useFieldLink().shown
     const flow = useMemo(() => toFlow(circuit), [circuit])
     const [nodes, setNodes, onNodesChange] = useNodesState(flow.nodes)
     // Edges draw in array order, so the selected node's wires go last: where wires share
     // a path, the highlighted one is on top instead of under the others.
+    // A shown field trace goes above those, since it wins over the selection.
     const selectedKey = nodes.filter(n => n.selected).map(n => n.id).join(',')
-    const edges = useMemo(() => selectedLast(flow.edges, selectedKey), [flow, selectedKey])
+    const tracedKey = shown ? [...shown.wires.keys()].sort().join(',') : ''
+    const edges = useMemo(() => selectedLast(flow.edges, selectedKey, tracedKey), [flow, selectedKey, tracedKey])
     // Control wires are drawn broken, not routed, so data wires get the room (prototype/ControlBreak.tsx).
     const routed = useMemo(() => flow.edges.filter(e => !e.data?.control), [flow])
     const routing = useWireRoutes(routed)
@@ -55,7 +60,9 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
             onEdgeClick={(_, edge) => setPinned(edge.id)}
             onEdgeMouseEnter={(_, edge) => setHovered(edge.id)}
             onEdgeMouseLeave={() => setHovered(null)}
-            onPaneClick={() => setPinned(null)}
+            onNodeMouseEnter={(_, node) => setHoveredNode(node.id)}
+            onNodeMouseLeave={() => setHoveredNode(null)}
+            onPaneClick={() => { setPinned(null); clearPins() }}
             proOptions={{ hideAttribution: true }}
         >
             <Background variant={BackgroundVariant.Dots} gap={GRID} size={1} color="var(--grid-dot)" />
@@ -67,11 +74,15 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
     )
 }
 
-/** The edges, unselectable, with those touching a selected node (ids in `selectedKey`) last. */
-function selectedLast<E extends { source: string; target: string }>(edges: E[], selectedKey: string) {
+/**
+ * The edges, unselectable, with those touching a selected node (ids in `selectedKey`)
+ * after the rest, and those on the field trace (edge ids in `tracedKey`) last of all.
+ */
+function selectedLast<E extends { id: string; source: string; target: string }>(edges: E[], selectedKey: string, tracedKey: string) {
     const selected = new Set(selectedKey.split(','))
-    const touches = (e: E) => selected.has(e.source) || selected.has(e.target)
-    return [...edges.filter(e => !touches(e)), ...edges.filter(touches)].map(e => ({ ...e, selectable: false }))
+    const traced = new Set(tracedKey.split(','))
+    const rank = (e: E) => traced.has(e.id) ? 2 : selected.has(e.source) || selected.has(e.target) ? 1 : 0
+    return [0, 1, 2].flatMap(r => edges.filter(e => rank(e) === r)).map(e => ({ ...e, selectable: false }))
 }
 
 /** Dots where fan-out wires from one output split apart, as on a schematic. */

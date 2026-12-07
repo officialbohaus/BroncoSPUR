@@ -85,6 +85,25 @@ function compute(circuit: Circuit, sim: Simulator): Activity {
     return { used, live: liveOutputs }
 }
 
+/**
+ * The inputs of component `id` that its `output` depends on this cycle (the same rules
+ * as above: a mux only its `sel` and selected input, and so on). Field tracing
+ * (fieldTrace.ts) uses it to follow a value forward.
+ */
+export function dependencies(circuit: Circuit, sim: Simulator, id: string, output: string): string[] {
+    const c = circuit.components.find(c => c.id === id)
+    if (!c) return []
+    const inputs = describe(c.type, c.params).inputs.map(p => p.name)
+    const deps = RULES[c.type]?.deps
+    if (!deps) return inputs
+    const v: Values = {}
+    for (const name of inputs) {
+        const src = circuit.wires.find(w => w.to === `${id}.${name}`)?.from
+        v[name] = src === undefined ? 0 : sim.get(src)
+    }
+    return deps(output, v)
+}
+
 // One computation per sim version, shared by every wire and node.
 let cache: { sim: Simulator; version: number; activity: Activity } | undefined
 

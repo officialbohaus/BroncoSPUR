@@ -47,21 +47,25 @@ export type ControlBreakProps = {
     lit: boolean
     /** Used this cycle (active-wire highlighting). */
     active: boolean
+    /** On a shown field trace (the mnemonic's): its hue. The full path shows, in that hue. */
+    traceColor?: string
 }
 
-export function ControlBreak({ id, source, sourcePosition, target, targetPosition, lit, active }: ControlBreakProps) {
+export function ControlBreak({ id, source, sourcePosition, target, targetPosition, lit, active, traceColor }: ControlBreakProps) {
+    const traced = traceColor !== undefined
     const from = stub(source, sourcePosition)
     const to = stub(target, targetPosition)
-    const stroke = lit || active ? 'var(--control)' : 'var(--control-faint)'
+    const stroke = traced && !lit ? traceColor : lit || active ? 'var(--control)' : 'var(--control-faint)'
     const [full] = getSmoothStepPath({
         sourceX: source.x, sourceY: source.y, sourcePosition,
         targetX: target.x, targetY: target.y, targetPosition, borderRadius: 0,
     })
     return (
         <>
-            {lit && <path d={full} className="pv-control-trace" />}
+            {(lit || traced) && <path d={full} className={`pv-control-trace${traced && !lit ? ' pv-control-trace-field' : ''}`}
+                style={traced && !lit ? { stroke: traceColor } : undefined} />}
             <BaseEdge id={id} path={`${from.d} ${to.d}`} interactionWidth={10}
-                style={{ stroke, strokeWidth: lit ? 2 : 1.25, fill: 'none', transition: 'stroke 0.6s ease' }} />
+                style={{ stroke, strokeWidth: lit || traced ? 2 : 1.25, fill: 'none', transition: 'stroke 0.6s ease' }} />
         </>
     )
 }

@@ -49,6 +49,14 @@
   --amber-flare: #ffdd8f;      /* a control signal's pulse */
   --amber-flare-text: #ffe7b0;
   --select-glow: rgba(var(--lime-rgb), 0.45);
+  /* Field traces, one hue per field (Decisions/UI, "Instruction tracing"), clear of
+     white, gray, lime and amber. The pairs that combine most (rs+rt, rs+imm) are far
+     apart. `--trace-opcode` is the mnemonic's. */
+  --trace-opcode: #ff5a5a;
+  --trace-rs: #4fd8f2;
+  --trace-rd: #5f86ff;
+  --trace-imm: #b18cff;
+  --trace-rt: #ff6fd2;
 
   /* One-off surfaces and text */
   --text-soft: #c1c6ce;
@@ -116,6 +124,11 @@
   --shadow-rgb: 40, 50, 65;
   --muted-rgb: 90, 98, 110;
   --select-glow: rgba(var(--lime-rgb), 0.35);
+  --trace-opcode: #c62828;
+  --trace-rs: #0784a8;
+  --trace-rd: #2346d6;
+  --trace-imm: #7a3fe0;
+  --trace-rt: #b8188f;
 
   --wire: #9aa1ab;
   --wire-hot: #2e343c;
@@ -160,7 +173,7 @@ button:disabled { cursor: default; }
 .app {
   display: grid;
   grid-template-columns: var(--panel-width) 1fr;
-  grid-template-rows: var(--header-height) 1fr;
+  grid-template-rows: var(--header-height) minmax(0, 1fr) auto;
   height: 100vh;
   min-width: 1280px;
 }
@@ -206,6 +219,7 @@ button:disabled { cursor: default; }
 /* ---------- Left panel ---------- */
 
 .panel {
+  grid-row: 2 / 4;
   overflow-y: auto;
   border-right: 1px solid var(--border);
   background: var(--bg-panel);
@@ -281,7 +295,159 @@ button:disabled { cursor: default; }
 
 /* ---------- Canvas and overlays ---------- */
 
-.canvas { position: relative; overflow: hidden; background: var(--bg-canvas); }
+.canvas { grid-column: 2; grid-row: 2; position: relative; overflow: hidden; background: var(--bg-canvas); }
+
+/* ---------- Program strip (under the canvas) ----------
+   Focus on the left (the current instruction, large), the program listing on the right. */
+
+.program-strip {
+  grid-column: 2;
+  grid-row: 3;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+  min-width: 0;
+}
+
+.strip-head { padding: 0.5rem 1rem; }
+.strip-head-current {
+  margin-left: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-strong);
+}
+
+/* A fixed height, so the canvas doesn't resize while stepping. The bottom padding keeps
+   clear space so the content ends a little above the bottom of the screen. */
+.strip-body {
+  display: grid;
+  grid-template-columns: minmax(32rem, 2fr) 3fr;
+  height: 12.25rem;
+  padding-bottom: 1.25rem;
+}
+
+.focus {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0 1.25rem 0 1rem;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+/* The instruction cards (ProgramStrip's CardStack). Every card is one element placed
+   in front or tucked behind, so a step moves the same element between the two: its
+   frame slides with a transition, and its two layouts (the front's full contents and
+   the back's header) crossfade. */
+.card-stack { position: relative; flex: 1; min-width: 0; height: 10.5rem; }
+.instr-card {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  transition: top 220ms var(--card-ease), left 220ms var(--card-ease), right 220ms var(--card-ease),
+    bottom 220ms var(--card-ease), background 220ms, border-color 220ms, transform 150ms;
+  --card-ease: cubic-bezier(.2, .8, .2, 1);
+}
+.instr-card.front {
+  top: 1.75rem; left: 0; right: 0; bottom: 0;
+  z-index: 3;
+  background: var(--bg-panel);
+  box-shadow: 0 -0.25rem 0.75rem rgba(var(--shadow-rgb), 0.25);
+}
+.instr-card.back {
+  top: 0; left: 0.75rem; right: 0.75rem; bottom: 1.75rem;
+  z-index: 2;
+  background: var(--chip-bg);
+  cursor: pointer;
+}
+.instr-card.back:hover, .instr-card.back:focus-visible { transform: translateY(-0.1875rem); border-color: var(--text-faint); outline: none; }
+
+/* The crossfade: the outgoing layout fades quickly, so it's mostly gone before the
+   frame has moved far, and the incoming one fades in just behind it. */
+.ic-front { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.625rem 1rem 0.75rem; transition: opacity 160ms 50ms; }
+.back .ic-front { opacity: 0; transition: opacity 80ms; }
+
+/* Back layout: a header of cycle number, instruction and (on hover) a Back hint. */
+.ic-head {
+  position: absolute;
+  top: 0.3125rem; left: 0.75rem; right: 0.75rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--text-dim);
+}
+.ic-head { transition: opacity 160ms 50ms; }
+.front .ic-head { opacity: 0; transition: opacity 80ms; }
+.ic-head-cycle { color: var(--text-faint); }
+.ic-head-instr { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.instr-card.back:hover .ic-head-instr, .instr-card.back:focus-visible .ic-head-instr { color: var(--text-strong); }
+.ic-head-hint { display: flex; align-items: center; gap: 0.25rem; font-family: var(--sans); font-size: 0.6875rem; color: var(--text-faint); opacity: 0; transition: opacity 150ms; }
+.instr-card.back:hover .ic-head-hint, .instr-card.back:focus-visible .ic-head-hint { opacity: 1; }
+
+/* Coming and going. Step: the new card rises in front. Back: the old front card drops
+   out of the panel (the focus column clips it), and the card before slides in behind. */
+.instr-card.enter { animation: card-rise 240ms cubic-bezier(.2, .9, .3, 1.1) backwards; }
+.instr-card.tuck { animation: card-tuck 220ms ease-out 60ms backwards; }
+.instr-card.drop { z-index: 4; pointer-events: none; animation: card-drop 240ms cubic-bezier(.4, 0, .7, .4) forwards; }
+.instr-card.fade { z-index: 1; pointer-events: none; animation: card-fade 200ms ease-out forwards; }
+@keyframes card-rise {
+  from { transform: translateY(2.5rem) scale(0.96); opacity: 0; }
+  35% { opacity: 1; }
+}
+@keyframes card-tuck { from { transform: translateY(0.75rem); opacity: 0; } }
+@keyframes card-drop { to { transform: translateY(110%) rotate(1.5deg); } }
+@keyframes card-fade { to { transform: translateY(-0.5rem); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .instr-card, .ic-front, .ic-head { transition: none; animation: none !important; }
+  .instr-card.drop, .instr-card.fade { display: none; }
+}
+
+/* Back, Step and Reset beside the cards; a row in the header while collapsed. */
+.strip-controls { display: flex; flex-direction: column; gap: 0.375rem; padding-top: 1.75rem; }
+.strip-controls .tool:not(.tool-primary) { border: 1px solid var(--border); }
+.strip-controls.inline { flex-direction: row; padding: 0 1rem 0 0; }
+.strip-controls.inline .tool { height: 1.75rem; }
+.strip-head-row { display: flex; align-items: center; }
+.strip-head-row .strip-head { flex: 1; min-width: 0; }
+.focus-meta { display: flex; gap: 1.25rem; font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); }
+.focus-meta strong { font-weight: 400; color: var(--text-bright); }
+.focus-instr { font-family: var(--mono); font-size: 1.625rem; line-height: 1.25; color: var(--text-strong); white-space: nowrap; }
+.focus-instr.muted { font-size: 1.125rem; }
+/* The hex word's digits, gaps and bit bars are sized in em, so it scales with this. */
+.focus-hex .hex-word { font-size: 1.125rem; }
+.focus-hex .hex-bits { height: 4px; }
+.focus-effect { display: flex; align-items: baseline; gap: 0.625rem; margin-top: 0.125rem; font-family: var(--mono); font-size: 0.9375rem; font-style: italic; color: var(--text-soft); }
+.focus-effect-label { font-family: var(--sans); font-size: 0.6875rem; font-style: normal; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+
+/* The running line is kept centred, so lines run off both edges: fade them out there. */
+.listing {
+  overflow-y: auto;
+  padding: 0.75rem 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  mask-image: linear-gradient(transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+}
+.listing-line {
+  display: grid;
+  grid-template-columns: 1.25rem 3rem 7.5rem 1fr;
+  align-items: center;
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.listing-pointer { color: var(--ink); font-size: 0.6875rem; }
+.listing-addr { color: var(--text-muted); }
+.listing-word { color: var(--text-faint); }
+.listing-line.current { background: var(--hover-bg); color: var(--text-strong); }
+.listing-line.current .listing-addr, .listing-line.current .listing-word { color: var(--text-bright); }
+.listing-end { grid-template-columns: 1.25rem 1fr; }
 
 .react-flow {
   --xy-background-color: var(--bg-canvas);
@@ -291,18 +457,7 @@ button:disabled { cursor: default; }
   --xy-controls-button-border-color: var(--border);
 }
 
-.chip, .toolbar {
-  position: absolute;
-  z-index: 10;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--floating-bg);
-  box-shadow: 0 1rem 2rem rgba(var(--shadow-rgb), 0.35);
-}
-
-.toolbar { top: 1rem; right: 1.25rem; display: flex; gap: 0.25rem; padding: 0.375rem; }
-
-/* React Flow positions this panel; it gets the toolbar's look. */
+/* React Flow positions this panel; it gets a floating toolbar look. */
 .react-flow__panel.layout-panel {
   margin: 1rem;
   display: flex;
@@ -337,18 +492,6 @@ button:disabled { cursor: default; }
 
 .tool-primary { background: var(--lime); color: var(--on-lime); font-weight: 600; }
 .tool-primary:not(:disabled):hover { background: var(--lime-hover); color: var(--on-lime); }
-
-.cycle-chip {
-  bottom: 1rem;
-  left: 1rem;
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
-.cycle-chip strong { font-family: var(--mono); color: var(--text-bright); }
 
 /* ---------- Nodes (canvas px, scaled by zoom) ---------- */
 
@@ -525,6 +668,61 @@ button.port-name:hover { color: var(--text-strong); }
 }
 
 .wire-label-pinned { border-color: rgba(var(--lime-rgb), 0.55); pointer-events: all; }
+/* ---------- Field traces (fieldLink.ts) ----------
+   Each element gets its hue as `--tc` (inline, from hueVars()); where traces combine,
+   also `--tc-stripes` (alternating hues) and `--tc-ring` (a ring split between them). */
+
+/* Instruction tokens that link to the datapath: in their field's hue while their trace
+   shows (or a wire, port or Slice on it is hovered), underlined while pinned. */
+.tok { border-radius: 3px; cursor: pointer; }
+.tok:hover, .tok:focus-visible, .tok-lit { color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); outline: none; }
+.tok-pinned { color: var(--tc); box-shadow: inset 0 -2px 0 var(--tc); }
+
+/* Above the active, control and selected chip styles: the trace wins over them. */
+.port-chip.pv-chip-trace, .node-selected .port-chip.pv-chip-trace,
+.port-chip.pv-chip-control.pv-chip-trace, .port-chip.pv-chip-control.pv-chip-on.pv-chip-trace {
+  border-color: var(--tc);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.port-chip.pv-chip-trace .port-name, .port-chip.pv-chip-trace .port-value,
+.port-chip.pv-chip-control.pv-chip-trace .port-name, .port-chip.pv-chip-control.pv-chip-trace .port-value,
+.port-chip.pv-chip-control.pv-chip-on.pv-chip-trace .port-name, .port-chip.pv-chip-control.pv-chip-on.pv-chip-trace .port-value { color: var(--tc); }
+/* A combination: striped border, text in the plain foreground (no single hue is right). */
+.port-chip.pv-chip-trace.trace-multi { border-image: var(--tc-stripes) 1; }
+.port-chip.pv-chip-trace.trace-multi .port-name, .port-chip.pv-chip-trace.trace-multi .port-value { color: var(--ink); }
+
+/* Where a trace stops: the handle becomes a ring, split between hues where several stop. */
+.react-flow__handle.trace-end, .node-selected .react-flow__handle.trace-end {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--tc);
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.react-flow__handle.trace-end.trace-multi, .node-selected .react-flow__handle.trace-end.trace-multi {
+  border-color: transparent;
+  background: linear-gradient(var(--bg-canvas), var(--bg-canvas)) padding-box, var(--tc-ring) border-box;
+}
+
+/* The current instruction's word under its text, lit bit by bit (InstrHex). A lit digit
+   is painted with a per-bit gradient clipped to the glyph. */
+.trace-hex { margin-top: 0.1875rem; }
+/* The same size as the instruction text, with each digit spaced out so the word takes
+   about as much room as the decoded instruction (~16 characters), which also widens the
+   bit bars. */
+.hex-word { display: inline-flex; align-items: flex-start; font-size: 0.8125rem; color: var(--text-muted); }
+.hex-prefix { margin-right: 0.15em; }
+.hex-sep { margin: 0 0.1em; }
+.hex-prefix, .hex-sep { color: var(--text-faint); }
+.hex-digit-wrap { display: inline-flex; flex-direction: column; align-items: stretch; padding: 0 0.2em; }
+.hex-digit { text-align: center; }
+.hex-digit.lit { -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 500; }
+.hex-bits { display: flex; gap: 1px; height: 3px; margin-top: 2px; }
+.hex-bits > span { flex: 1; background: rgba(var(--ink-rgb), 0.08); }
+
+/* The Slice a trace starts from. */
+.node-traced { filter: drop-shadow(0 0 3px var(--tc)) drop-shadow(0 0 6px color-mix(in srgb, var(--tc) 50%, transparent)); }
 
 .format-toggle {
   padding: 0 4px;
@@ -581,15 +779,128 @@ button.port-name:hover { color: var(--text-strong); }
 
 .section-toggle:hover { border-color: var(--border-strong); color: var(--text); }
 
-.pc-line { display: flex; flex-direction: column; gap: 0.25rem; font-family: var(--mono); font-size: 0.875rem; }
-.pc-value { color: var(--text-muted); }
-.pc-instr { color: var(--text-strong); }
 
-.state-table td.changed, .pc-value.changed { color: var(--lime); }
+.state-table td.changed { color: var(--lime); }
 .state-table td.word-extra { width: 5.5rem; color: var(--text-muted); }
 /* keep a gap between an address and its value (both are long hex) */
 .state-table th { padding-right: 0.75rem; white-space: nowrap; }
 .state-table td.word-extra.changed { color: var(--lime); }
+
+/* Data memory: column headings, and each address in an outlined key field (short hex,
+   dimmed) so it reads as different from the bright 32-bit value beside it. */
+.mem-table thead th {
+  padding: 0 0 0.375rem;
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.mem-table thead th:last-child { text-align: right; }
+.mem-table tbody th { padding-right: 0.75rem; }
+.mem-addr {
+  display: inline-block;
+  min-width: 3.25rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--chip-bg);
+  color: var(--text-muted);
+  text-align: right;
+}
+.mem-table tbody td:not(.word-extra) { color: var(--text-strong); }
+.mem-table tbody td.changed:not(.word-extra) { color: var(--lime); }
+
+/* Registers: a two-column grid of chips, like the canvas's port chips. Name side: the
+   register name, with its number in decimal and hex beneath; clicking it hides the
+   register. Value side: signed decimal, the full hex word popping up while hovered. */
+.reg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3125rem; }
+.reg-chip {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid rgba(var(--ink-rgb), 0.16);
+  border-radius: 4px;
+  background: var(--chip-bg);
+  font-family: var(--mono);
+}
+.reg-chip-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.25rem 0.4375rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.reg-chip-reg { font-size: 0.8125rem; line-height: 1.2; color: var(--text-strong); }
+.reg-chip-num { font-size: 0.625rem; line-height: 1.3; color: var(--text-faint); white-space: nowrap; }
+/* A very wide value (-2147483648) squeezes the name side: truncate it, don't overflow. */
+.reg-chip-reg, .reg-chip-num { overflow: hidden; text-overflow: ellipsis; }
+.reg-chip-name:hover .reg-chip-reg { text-decoration: underline dotted; text-underline-offset: 3px; }
+.reg-chip-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 2.5rem;
+  padding: 0 0.5rem;
+  border-left: 1px solid rgba(var(--ink-rgb), 0.16);
+  font-size: 0.875rem;
+  color: var(--text-strong);
+  cursor: default;
+  outline: none;
+}
+/* The hex word, floating above the chip while the value is hovered or focused. */
+.reg-chip-hex {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  right: -1px;
+  z-index: 5;
+  display: none;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--tooltip-bg);
+  box-shadow: 0 4px 12px rgba(var(--shadow-rgb), 0.4);
+  font-size: 0.75rem;
+  color: var(--text-strong);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.reg-chip-value:hover .reg-chip-hex, .reg-chip-value:focus-visible .reg-chip-hex { display: block; }
+.reg-chip-value:hover, .reg-chip-value:focus-visible { background: var(--hover-bg); }
+.reg-chip.changed { border-color: rgba(var(--lime-rgb), 0.7); box-shadow: 0 0 6px rgba(var(--lime-rgb), 0.25); }
+.reg-chip.changed .reg-chip-value { color: var(--lime); }
+/* Named by a lit instruction field (fieldLink.ts): the field's hue, over "changed", as a
+   traced port chip on the canvas. Named by two fields: a striped border. */
+.reg-chip.traced { border-color: var(--tc); box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 50%, transparent); }
+.reg-chip.traced .reg-chip-reg { color: var(--tc); }
+.reg-chip.traced.trace-multi { border-image: var(--tc-stripes) 1; }
+.reg-hidden-name.traced { color: var(--tc); background: color-mix(in srgb, var(--tc) 18%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc) 18%, transparent); border-radius: 2px; }
+
+/* Hidden registers: names only, wrapping. Gray, white if holding a nonzero value other
+   than its start, lime with a glow if it changed on the last step. */
+.reg-hidden { margin-top: 0.625rem; padding-top: 0.5rem; border-top: 1px dashed var(--border); }
+.reg-hidden-label { margin-bottom: 0.375rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted); }
+.reg-hidden-list { display: flex; flex-wrap: wrap; gap: 0.25rem 0.625rem; }
+.reg-hidden-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.reg-hidden-name:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.reg-hidden-name.set { color: var(--ink); }
+.reg-hidden-name.changed { color: var(--lime); text-shadow: 0 0 6px rgba(var(--lime-rgb), 0.8); }
 
 /* ---------- Errors ---------- */
 

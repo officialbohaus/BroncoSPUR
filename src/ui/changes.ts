@@ -10,12 +10,12 @@ export type Snapshot = ReadonlyMap<string, number>
  * Adds the snapshot for a new cycle, keeping at most `cap + 1` entries (the sim can
  * only step back `cap` cycles, so older ones are never compared again).
  */
-export const pushSnapshot = (history: Snapshot[], snap: Snapshot, cap: number): Snapshot[] =>
+export const pushSnapshot = <T = Snapshot>(history: T[], snap: T, cap: number): T[] =>
     [...history.slice(Math.max(0, history.length - cap)), snap]
 
-/** The history after stepping back one cycle. */
-export const popSnapshot = (history: Snapshot[]): Snapshot[] =>
-    history.length > 1 ? history.slice(0, -1) : history
+/** The history after stepping back `n` cycles (one by default), always keeping cycle 0's entry. */
+export const popSnapshot = <T = Snapshot>(history: T[], n = 1): T[] =>
+    history.length > 1 ? history.slice(0, Math.max(1, history.length - n)) : history
 
 /** Ports whose value differs between the last two snapshots (none at cycle 0). */
 export function changedPorts(history: Snapshot[]): ReadonlySet<string> {

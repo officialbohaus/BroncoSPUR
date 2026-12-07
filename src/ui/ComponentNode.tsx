@@ -11,6 +11,8 @@ import { gridCentre, portOffset, portPitch, snapSpan } from './portGrid.ts'
 import { driverOf } from './program.ts'
 import { protoFor } from './prototype/controlVisuals.tsx'
 import { activity, isActivePort } from './prototype/activeWires.ts'
+import { hueVars, useFieldLink } from './fieldLink.ts'
+import type { Field } from '#src/sim/tools/disassembler.ts'
 
 const POSITION: Record<Side, Position> = {
     left: Position.Left, right: Position.Right, top: Position.Top, bottom: Position.Bottom,
@@ -38,6 +40,8 @@ type Chip = {
     control: boolean
     /** Used this cycle: white when true, gray when false. */
     active: boolean
+    /** The field traces (fieldLink.ts) this port is on, by key: drawn in their hues. */
+    traced: readonly Field[]
     /** An input chip: its value comes from the output driving it, and it sits before the name. */
     input: boolean
     /** Whether the chip has a value to show or fold away (a peek when collapsed). */
@@ -59,6 +63,7 @@ type Chip = {
 export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) {
     const { visual, id, params, type } = data
     const { sim, circuit, version, formatOf, cycleFormat, setHoveredPort, changed } = useSim()
+    const shown = useFieldLink().shown
     // A type with a schematic drawing (prototype/controlVisuals.tsx) draws its own body.
     const proto = protoFor(type)
     // Input chips get a value too, mirrored (value | name) and collapsed by default.
@@ -106,6 +111,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
             // A control chip is lit only while used and nonzero: a 0 control
             // signal (even a multi-bit one like ALUOp) reads as "off", so it stays dim.
             active: isActive(port) && !(control && sim.get(source!) === 0),
+            traced: shown?.ports.get(port) ?? [],
             name, label, value, port, bits: bits ?? 0, changed: source !== undefined && changed.has(source),
             width: label.length * CHAR + CHIP_PAD + (value ? DIVIDER + size.width : hasValue ? PEEK : 0),
             height: Math.max(CHIP_H, size.height + CHIP_VPAD),
@@ -202,12 +208,13 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
         lastHandleLayout.current = handleLayout
         updateNodeInternals(id)
     }, [handleLayout, id, updateNodeInternals])
+    const endKeys = (name: string) => shown?.ends.get(`${id}.${name}`)
     const padding = `${along('top')}px ${across('right')}px ${along('bottom')}px ${across('left')}px`
     const summary = visual.summary?.(params ?? {})
 
     return (
-        <div className={`node node-${tier}${selected ? ' node-selected' : ''}${proto ? ` pv-node ${proto.className ?? ''}` : ''}`}
-            style={{ minWidth, height, padding }}>
+        <div className={`node node-${tier}${selected ? ' node-selected' : ''}${shown?.slices.has(id) ? ' node-traced' : ''}${proto ? ` pv-node ${proto.className ?? ''}` : ''}`}
+            style={{ minWidth, height, padding, ...hueVars(shown?.slices.get(id) ?? []) }}>
             {(Object.entries(ports) as [Side, string[]][]).flatMap(([side, names]) =>
                 names.map((name, i) => {
                     const at = portAt(side, i)
@@ -218,8 +225,10 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
                         : insetOn(side) ? { ...pos, [side]: insetOn(side) } : pos
                     return (
                         <div key={name}>
+                            {/* Where a field trace stops, the handle becomes its end marker. */}
                             <Handle id={name} type={widths.has(name) ? 'source' : 'target'}
-                                position={POSITION[side]} isConnectable={false} style={handlePos} />
+                                className={endKeys(name) ? `trace-end${endKeys(name)!.length > 1 ? ' trace-multi' : ''}` : undefined}
+                                position={POSITION[side]} isConnectable={false} style={{ ...handlePos, ...hueVars(endKeys(name) ?? []) }} />
                             {/* keyed by version when changed, so the "updated" flash replays every step */}
                             {chip && <PortChip key={chip.control ? (pulses(chip) ? `pulse${version}` : 'chip') : chip.changed ? `flash${version}` : 'chip'}
                                 chip={chip} pulse={chip.control && pulses(chip)} side={side} style={pos} onHover={setHoveredPort}
@@ -277,7 +286,8 @@ function PortChip({ chip, side, style, pulse, onToggle, onCycle, onHover }: Chip
         </button>
     )
     return (
-        <span className={`port-chip port-chip-${side}${!chip.input && hasValue ? ' port-chip-out' : ''}${chip.active ? ' pv-chip-on' : ' pv-chip-off'}${chip.changed && !chip.control ? ' pv-flash' : ''}${chip.control ? ' pv-chip-control' : ''}${pulse ? ' pv-pulse' : ''}`} style={style}
+        <span className={`port-chip port-chip-${side}${!chip.input && hasValue ? ' port-chip-out' : ''}${chip.active ? ' pv-chip-on' : ' pv-chip-off'}${chip.traced.length ? ' pv-chip-trace' : ''}${chip.traced.length > 1 ? ' trace-multi' : ''}${chip.changed && !chip.control ? ' pv-flash' : ''}${chip.control ? ' pv-chip-control' : ''}${pulse ? ' pv-pulse' : ''}`}
+            style={{ ...style, ...hueVars(chip.traced) }}
             onMouseEnter={() => onHover(chip.port)} onMouseLeave={() => onHover(null)}>
             {chip.input ? [peek, value, name] : [name, peek, value]}
         </span>

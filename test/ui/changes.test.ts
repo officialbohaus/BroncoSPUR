@@ -27,6 +27,12 @@ describe('change tracking', () => {
         expect(changedPorts(h)).toEqual(atCycle1)
     })
 
+    test('stepping back several cycles at once keeps cycle 0', () => {
+        const h = [0, 1, 2, 3].map(x => snap({ x }))
+        expect(popSnapshot(h, 2).map(s => s.get('x'))).toEqual([0, 1])
+        expect(popSnapshot(h, 10).map(s => s.get('x'))).toEqual([0])
+    })
+
     test('history is capped at cap + 1 snapshots', () => {
         let h = [snap({ x: 0 })]
         for (let i = 1; i <= 5; i++) h = pushSnapshot(h, snap({ x: i }), 3)

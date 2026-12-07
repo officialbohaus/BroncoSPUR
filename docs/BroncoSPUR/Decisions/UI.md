@@ -18,19 +18,20 @@ Settled 2026-11-28 by grilling the Figma mockup (`mockups/figma-canvas-2026-11-2
 ### Toolbar
 
 - On-screen **Back · Step · Reset** buttons only. There are no keyboard shortcuts yet, and no Start/Run.
+- *(Changed 2026-12-03)* The buttons sit in the **program strip**, beside the current instruction's card (Step first), rather than floating at the top right of the canvas. While the strip is collapsed they move into its header.
 - Back is disabled at cycle 0 or when the history runs out.
 - Step is disabled once the PC is past the last loaded instruction (the same halt condition Run will use). The instruction slot then shows `— end of program —`.
 - The mockup's select/wire/undo/redo palette is left out.
-- A cycle chip at the bottom left shows `Cycle 004`, with no IDLE/RUNNING status.
+- A cycle chip at the bottom left shows `Cycle 004`, with no IDLE/RUNNING status. *(Cut 2026-12-03: the program strip's instruction card shows the cycle.)*
 
 ### Left panel
 
 The mockup's library slot becomes the state panel. Every section can be collapsed, and the collapsed state doesn't persist across reloads.
 
 1. **Inspector** (top): the selected node's id and registry name, all its port values, and its state if it has any (the PC value, a memory's touched addresses). For the RegFile, it shows only the registers the current instruction reads or writes. The full list is in Registers.
-2. **PC and current instruction**, both in hex, e.g. `0x0040_0008  lw $t1, 4($t0)`.
-3. **Registers**: all 32, shown as name and number (`$t0 / 8`). One format toggle in the section header, defaulting to hex plus signed decimal.
-4. **Data memory**: only addresses that have been written or were preloaded. One header toggle. The section starts collapsed and expands the first time a `lw`/`sw` touches memory.
+2. **PC and current instruction**, both in hex, e.g. `0x0040_0008  lw $t1, 4($t0)`. *(Replaced 2026-12-03 by the program strip's focus; see "Instruction tracing".)*
+3. **Registers**: all 32, shown as name and number (`$t0 / 8`). One format toggle in the section header, defaulting to hex plus signed decimal. *(Changed 2026-12-03: the toggle is gone, and listed registers are chips; see below.)* Only some are listed in full: the **special** registers (`$zero`, `$gp`, `$sp`, `$fp`, `$ra`), any whose value isn't its **starting value** (the RegFile's `init`, else 0), and any that has been **written**, even back to the same value. Listed registers are a **two-column grid of chips**, like the canvas's port chips: the name side has the register name as the most prominent text (`$t0`) with its number in decimal and hex beneath (`8 · 0x08`); the value side shows the value in **signed decimal**, and the full hex word (`0x0000_0005`) pops up while it's hovered or focused. A register that changed on the last step has a lime border and value. *(Chosen 2026-12-03 from a prototype of three options, chip rows, a chip grid and a register-file layout like the canvas node, kept on the local branch `prototype/register-chips`; the chip grid won, with the name, number and hex added.)* The rest are **hidden**: listed compactly by name in a wrapping block headed "Hidden"; hovering a name shows its number and value. **Clicking a register's name** moves it between the full list and Hidden, overriding the automatic choice either way; the choice lasts across Step, Back, Reset and program switches, and clears on reload. A hidden name is **lime with a glow** if the register changed on the last step, **white** if it holds a nonzero value other than its starting value, and gray otherwise.
+4. **Data memory**: only addresses that have been written or were preloaded. One header toggle. *(Added 2026-12-03)* Address and value are distinct fields under **Address** and **Value** headings: the address in short hex (`0x04`, as on the canvas's data memory node) in a dimmed, outlined key field, and the value as the full bright 32-bit word (`0x0000_0008`) with its decimal beside it. The toggle changes only the value. The section starts collapsed and expands the first time a `lw`/`sw` touches memory.
 
 All four start expanded except Data memory.
 
@@ -114,6 +115,48 @@ Prototyped on the `control-visuals` branch as one of three variants (A inline, B
 - The canvas scales separately through its own zoom.
 - The smallest supported window is a 1280px laptop. Phones are out of scope.
 - Test on the room's projector during the Tue 12/1 rehearsal.
+
+## Instruction tracing *(settled 2026-12-03, `instruction-tracing` branch)*
+
+Settled 2026-12-03 by grilling gaps found in a review of the UI: the canvas shows *which* parts the current instruction uses, but not how it got there, which field of the instruction a wire carries, or what earlier cycles did. Two features answer that, built in this order: the **trace strip** (now the program strip) first, then **linking the instruction to the datapath**, which reuses the strip's per-field disassembly.
+
+### Program strip *(replaced the trace strip 2026-12-03)*
+
+- A strip **under the canvas only** (the left panel stays full height), a fixed height, collapsible, not resizable, with clear space at the bottom. The step controls moved into the strip, and the canvas's cycle chip was cut *(both 2026-12-03)*. It replaces the panel's "PC and instruction" section. Collapsed, its header shows the current instruction.
+- **Focus** (left): the current instruction on a **card**, with the cycle and PC, the **current instruction large**, its word in hex beneath it (lit bit by bit by the shown traces), and **what Step will do** (labelled "On Step"):
+  - register write: `$t3 ← 8`; a load also names its source: `$t3 ← 8 (mem[0x0])`
+  - store: `mem[0x4] ← 3`
+  - branch: `taken → 0x18` or `not taken`
+  - a write to `$zero`: `$zero ← 6 (discarded)`
+
+  Values are signed decimal and addresses hex, whatever the panel's format toggles say. Past the last instruction it reads `— end of program —`.
+- *(Added 2026-12-03)* The **previous instruction** is a card **tucked behind** the current one: only its top edge shows, with its cycle and instruction. **Clicking it is Back**; it lifts on hover and shows a Back hint. It isn't there at cycle 0 or once the history runs out (when Back is disabled).
+- *(Added 2026-12-03)* **Stepping animates the cards**, so a step reads as movement rather than an instant swap: on Step the old card slides back into the tucked slot as the new card rises in front of it; on Back the front card drops out of the panel, uncovering the tucked card as it comes forward. *(Refined 2026-12-03)* A card going back **crossfades** from its full front contents to the back card's header (cycle and instruction), and coming forward runs the same in reverse. A version that flew the cycle and instruction from their front positions into the header was tried and dropped: the moving text didn't look right. It's snappy, about a fifth of a second, with the new card rising at once rather than after the old one has moved. Reset and program switches jump without animating, and the animation is off under reduced motion. The step controls (Back · Step · Reset) are a column beside the cards.
+- **Program** (right): **every loaded instruction** (address, word, disassembly) with a **▶ pointer at the running line**, always on screen: whenever the line changes the listing scrolls smoothly to centre it (as far as the ends allow), the lines fading out at the top and bottom edges. Past the last instruction the pointer moves to an end-of-program line.
+- **No cycle history.** The first version (2026-12-03) was a table of one row per cycle (cycle · PC · instruction · effect) where clicking a row stepped back to it; the program listing replaced it, and Back and Reset are the ways back. The UI still keeps one row per cycle internally, for the pending effect and for which registers have been written.
+
+### Linking the instruction to the datapath
+
+- **Tokens:** each register maps to its field's slice (`rs`, `rt` or `rd`), the immediate to `imm`, and the mnemonic to `opcode` (plus `funct` for R-type). In `4($t0)`, `4` is `imm` and `$t0` is `rs`.
+- Only the **current instruction** links: the program strip's focus and the drum's middle row. *(Added 2026-12-03)* The focus also shows the **instruction word in hex** under the text (`0x8C0B_0000`), lit by the shown traces. Fields don't line up with hex digits (`rs` is bits 25–21), so each digit is coloured **bit by bit**, a digit shared by two fields showing both hues in proportion, with a thin four-segment bar under each digit marking exactly which bits are lit.
+- **Both directions:** hovering a token lights its trace on the canvas; hovering any wire or port on a trace lights its token. Clicking a token **pins** the trace; clicking it again unpins it, and clicking empty canvas unpins them all. *(Changed 2026-12-03: several traces can be pinned at once; it was one.)*
+- **How far a trace reaches:** forward along this cycle's active wires. It continues through a component's output only if every **non-control** input that output depends on this cycle is already on the trace; otherwise it **stops at that input port**.
+- **Combining** *(added 2026-12-03)*: the pinned and hovered traces are computed together, and "on the trace" means on *any* of them. So where two meet, they go on as a **combination**: with `rs` and `rt` pinned on an `add`, the ALU's output carries both, through the write-back mux to `writeData`. A single trace still stops at the ALU. An output carries the fields of its non-control inputs; control inputs don't pass theirs on, so a mux's `sel` stays an end for the mnemonic while `rt` goes through. A memory read is treated like the register file: a traced address goes on as the loaded word (`lw`: `rs` + `imm` → `dmem.addr` → `readData` → `writeData`). "Depends on" is the dependency rules in `activeWires.ts`, so no component needs a special case. In the MIPS preset: `rs` runs to `alu.a`; `rt` to `alu.b`, `dmem.writeData` or `writeReg` depending on the instruction; `imm` through `signExt` to `alu.b` (and to `branchAdd.b` on `beq`); the mnemonic through Control to its used control signals, and `funct` stops at `aluControl`.
+- **Look:**
+  - **one hue per field** *(changed 2026-12-03 from a single trace hue)*, the same every cycle: the mnemonic red, `rs` cyan, `rt` magenta, `rd` blue, `imm` violet (retuned for the light theme). They keep clear of white, gray, lime and amber, and the pairs that combine most (`rs`+`rt`, `rs`+`imm`) are far apart. The tokens in the text take their field's hue too.
+  - a trace's wires and port chips in its hue, its Slice node outlined with the Slice's own callout (the range on its bit strip, the lens and leaders, the sliced bits and their indices) in that hue *(callout added 2026-12-03)*, and an **end marker** (a ring) on the port where it stops, so "combined here" is visible
+  - *(added 2026-12-03)* a register named by a lit register field (`rs`, `rt`, `rd`) is highlighted in the **Registers panel** in that field's hue, as on the canvas: a listed register's chip gets a coloured border and name (striped if two fields name it, as `$t1` in `add $t1, $t1, $t0`), and a hidden register's name is tinted. "Lit" is the same as for the tokens, so hovering a wire on a register field's trace lights the register too
+  - a **combination** is drawn in **alternating stripes** of its fields' hues; a combined chip gets a striped border, and a ring where several stop is split between their hues
+  - the mnemonic's control wires show their full dashed path
+  - a **pinned** trace shows values along the way (`rs = 8`, `readData1 = 5`, …), and so does a combination that includes one; a hovered one doesn't, to avoid flicker
+  - precedence: wire hover or tooltip pin > trace > selected node > active/inactive
+
+### To revisit with a working build
+
+- Whether stopping where a field is combined feels right in practice.
+- Whether five hues and the stripes read well on the projector.
+- **Pins across Step** are undecided. The current build keeps the pinned *fields* across Step (moving to the next instruction's `rs` token, say), each lit only while the instruction uses it; the alternative is that Step clears the pins.
+- Whether a memory read should pass a trace on (address → loaded word) or stop at the address.
 
 ## Arbitrary control sources (Horizon 2)
 
