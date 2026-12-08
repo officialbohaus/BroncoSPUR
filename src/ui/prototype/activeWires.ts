@@ -15,6 +15,7 @@ import { describe } from '#src/sim/library.ts'
 import type { Simulator } from '#src/sim/simulator.ts'
 import type { Circuit, Values } from '#src/sim/types.ts'
 
+/** How one component type uses its inputs. */
 type Uses = {
     /** Inputs consumed on the clock edge. */
     clock?(v: Values): string[]
@@ -22,6 +23,10 @@ type Uses = {
     deps?(output: string, v: Values): string[]
 }
 
+/**
+ * Per-type rules. A type that isn't here uses every input for every output and
+ * consumes nothing on the clock edge. A new stateful type needs an entry.
+ */
 const RULES: Record<string, Uses> = {
     Register: { clock: () => ['d'], deps: () => [] },
     Constant: { deps: () => [] },
@@ -40,6 +45,7 @@ const RULES: Record<string, Uses> = {
     AluControl: { deps: (_, v) => v.ALUOp === 0b10 ? ['ALUOp', 'funct'] : ['ALUOp'] },
 }
 
+/** What's in use this cycle. */
 export type Activity = {
     /** Input ports ("id.port") used this cycle. */
     used: Set<string>
@@ -47,6 +53,7 @@ export type Activity = {
     live: Set<string>
 }
 
+/** Marks the clock-edge inputs used, then walks back through drivers and their dependencies. */
 function compute(circuit: Circuit, sim: Simulator): Activity {
     const driver = new Map(circuit.wires.map(w => [w.to, w.from]))
     const comps = new Map(circuit.components.map(c => [c.id, { ...c, ports: describe(c.type, c.params) }]))
@@ -107,6 +114,7 @@ export function dependencies(circuit: Circuit, sim: Simulator, id: string, outpu
 // One computation per sim version, shared by every wire and node.
 let cache: { sim: Simulator; version: number; activity: Activity } | undefined
 
+/** The used inputs and live outputs this cycle. Computed once per sim version and shared. */
 export function activity(circuit: Circuit, sim: Simulator, version: number): Activity {
     if (cache?.sim !== sim || cache.version !== version) cache = { sim, version, activity: compute(circuit, sim) }
     return cache.activity

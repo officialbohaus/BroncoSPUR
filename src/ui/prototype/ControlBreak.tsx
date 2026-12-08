@@ -14,6 +14,7 @@ const TICK_GAP = 2.5 // half the gap between the two ticks
 
 type Pt = { x: number; y: number }
 
+/** The unit direction a port on each side faces, out of the node. */
 const DIR: Record<Position, Pt> = {
     [Position.Top]: { x: 0, y: -1 },
     [Position.Bottom]: { x: 0, y: 1 },
@@ -39,6 +40,7 @@ function stub(port: Pt, side: Position): { d: string; end: Pt } {
     }
 }
 
+/** Where a control wire's ends are, and how lit it is. */
 export type ControlBreakProps = {
     id: string
     source: Pt; sourcePosition: Position
@@ -51,6 +53,12 @@ export type ControlBreakProps = {
     traceColor?: string
 }
 
+/**
+ * A control wire drawn broken: a stub with a break mark at each end. While lit or on a
+ * trace, the full path is drawn too, dashed, so the signal can be followed.
+ * Amber while lit, or while the signal is used and nonzero; faint otherwise. On a trace
+ * and not lit, it takes the trace's hue.
+ */
 export function ControlBreak({ id, source, sourcePosition, target, targetPosition, lit, active, traceColor }: ControlBreakProps) {
     const traced = traceColor !== undefined
     const from = stub(source, sourcePosition)

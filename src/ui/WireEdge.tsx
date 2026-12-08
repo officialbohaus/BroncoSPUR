@@ -7,7 +7,7 @@ import { midpoint, pathD } from './routing/geometry.ts'
 import { useRoutes } from './routing/useWireRoutes.ts'
 import { activeInputs } from './prototype/activeWires.ts'
 import { ControlBreak } from './prototype/ControlBreak.tsx'
-import { hue, stripes, useFieldLink } from './fieldLink.ts'
+import { hue, stripes, useFieldLink, withSelected } from './fieldLink.ts'
 
 /**
  * A wire, drawn along its libavoid route (see routing/), jumping wires from other
@@ -21,7 +21,8 @@ import { hue, stripes, useFieldLink } from './fieldLink.ts'
  * - Selecting a node makes its input and output wires glow green.
  * - A wire on a shown field trace (fieldLink.ts) is drawn in its field's hue, or in
  *   alternating stripes where traces combine; on a pinned trace it also shows its value.
- *   Precedence: hover or pin > trace > selected > active.
+ *   A traced wire of the selected node adds a lime stripe to the combination.
+ *   Precedence: hover or pin > trace (with selection) > selected > active.
  */
 export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const { id, source, target, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
@@ -47,6 +48,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const lit = hoveredPort !== null && (hoveredPort === from || hoveredPort === id)
     const keys = link.shown?.wires.get(id) ?? []
     const traced = keys.length > 0
+    const { base, overlays } = stripes(traced && selected ? withSelected(keys) : keys)
     // Control wires are drawn broken: two stubs, and the driven port's chip names the
     // signal (prototype/ControlBreak.tsx). Lit while either end is hovered or selected,
     // amber while the signal is used and nonzero.
@@ -70,10 +72,10 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
         <>
             <BaseEdge id={id} path={path} interactionWidth={14}
                 style={hot || lit ? { stroke, strokeWidth: lit ? 2.5 : 2 }
-                    : traced ? { stroke: hue(keys[0]), strokeWidth: 2, filter: `drop-shadow(0 0 2px color-mix(in srgb, ${hue(keys[0])} 50%, transparent))` }
+                    : traced ? { stroke: base ?? stroke, strokeWidth: 2, filter: `drop-shadow(0 0 2px color-mix(in srgb, ${hue(keys[0])} 50%, transparent))` }
                     : selected ? { stroke: 'var(--lime)', strokeWidth: 2, filter: 'drop-shadow(0 0 2px var(--select-glow))' }
                     : { stroke, strokeWidth: 1.5 }} />
-            {traced && !hot && !lit && stripes(keys).slice(1).map(s => (
+            {traced && !hot && !lit && overlays.map(s => (
                 <path key={s.key} d={path} fill="none" stroke={s.color} strokeWidth={2}
                     strokeDasharray={s.dash} strokeDashoffset={s.offset} pointerEvents="none" />
             ))}

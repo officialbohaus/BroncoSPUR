@@ -6,6 +6,7 @@ import type { WireData } from '../toFlow.ts'
 import { findHops, junctions, type Hop, type Pt } from './geometry.ts'
 import { routeWires, type NodeGeom } from './route.ts'
 
+/** The routing result every wire reads. */
 export type WireRoutes = {
     /** Routed points per edge id; edges missing here are drawn as plain step edges. */
     routes: Map<string, Pt[]>
@@ -16,7 +17,9 @@ export type WireRoutes = {
 }
 
 const EMPTY: WireRoutes = { routes: new Map(), dots: [], hops: new Map() }
+/** Provides the routes from `useWireRoutes`; Canvas wraps React Flow in it. Empty until routing is ready. */
 export const RoutesContext = createContext<WireRoutes>(EMPTY)
+/** The current routes, for a WireEdge to find its own. */
 export const useRoutes = () => useContext(RoutesContext)
 
 // The wasm module loads once per page. Until it's ready, wires are plain step edges.

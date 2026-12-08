@@ -17,11 +17,11 @@ Slice: { title: 'Slice', tier: 'pill', ports: { left: ['in'], right: ['out'] },
 | `title` | The type name (`ALU`, `Mux`), shown as the node's subtitle. The title is always the component's id. |
 | `tier` | `card` for major units (PC register, memories, ALU, and later RegFile, Control): bigger, with an icon. `pill` for everything else. |
 | `icon` | For cards: `register`, `memory`, `alu`, `cpu` or `regfile` (`Icon.tsx`) |
-| `ports` | Every port, by side (`left`, `right`, `top`, `bottom`), in drawing order |
+| `ports` | Every port, by side (`left`, `right`, `top`, `bottom`), in drawing order. A function of the params when the ports depend on them (a `SwitchBank`'s signals); read it with `portsOf(visual, params)`. |
 | `summary` | Optional text after the title, from the component's params: a Constant's value, a Slice's bit range |
 | `showValues` | `false` hides values on the outputs, for Constants (the value is in the title) |
 
-Also here: `isControlSource(type)` (true for `Control` and `AluControl`, whose output wires are drawn as control wires), `visualFor(type)` (throws on an unregistered type) and `sideOf(visual, port)`.
+Also here: `isControlSource(type)` (true for `Control`, `AluControl` and `SwitchBank`, whose output wires are drawn as control wires), `visualFor(type)` (throws on an unregistered type), `portsOf(visual, params)` and `sideOf(visual, port, params)`.
 
 `test/ui/registry.test.ts` checks that **every library type has an entry** and that **each entry places exactly the ports `describe()` reports**, once each. Adding a sim component makes this fail until its entry is added, by design.
 
@@ -43,7 +43,7 @@ Each node renders its title, id and summary, an icon for cards, and one **port c
 A port chip is a small tab on the node's edge, sticking out 8px (`OUT`), with the port's React Flow handle at its tip, so wires meet the port and not the body.
 - **Output chips** read `name │ value`. Clicking the **name** collapses the value; a collapsed chip keeps a hatched sliver after the divider so it's clear a value is folded away, and clicking the sliver expands it again. Clicking the **value** cycles hex → bin → dec for that port.
 - **Input chips** also have a value, mirrored (`value │ name`) and collapsed by default; clicking the name opens it.
-- **Control chips** (schematic visuals): an input driven by `Control`/`AluControl` is the entry point of its broken control wire. Its label is the signal's name, its value is always shown and can't be cycled, and it's amber only while the signal is used and nonzero (see "Schematic visuals" below).
+- **Control chips** (schematic visuals): an input driven by a control source (`Control`, `AluControl`, `SwitchBank`) is the entry point of its broken control wire. Its label is the signal's name, its value is always shown and can't be cycled, and it's amber only while the signal is used and nonzero (see "Schematic visuals" below).
 - Hovering a chip lights up its wires (see [[Code/UI Architecture|UI Architecture]], `hoveredPort`).
 - A value that changed on the last clock edge is lime, including the hatch of a collapsed chip. In the schematic visuals it flashes lime and fades: the chip is re-created with a React key built from the sim `version`, so the CSS animation replays on every step.
 
@@ -89,6 +89,7 @@ The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") i
 | `controlVisuals.tsx` | The `Proto` and `BodyProps` types, the Mux, ALU and Slice drawings, and `protoFor(type)` |
 | `memoryBodies.tsx` | RegFile, InstrMem and DataMem contents |
 | `controlBody.tsx` | Control as a microcode word over its bottom ports |
+| `switchBody.tsx` | SwitchBank as a row of switches beside its output ports; clicking one calls `set()` from `SimContext` |
 | `activeWires.ts` | Which inputs are used this cycle, worked backwards from the clock edge |
 | `ControlBreak.tsx` | A control wire as two stubs with break marks |
 | `controlVisuals.css` | All `pv-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |

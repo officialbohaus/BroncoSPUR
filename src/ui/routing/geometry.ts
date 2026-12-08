@@ -1,5 +1,6 @@
 // Pure helpers for routed wires: polylines of { x, y } points in canvas px.
 
+/** A point in canvas px. */
 export type Pt = { x: number; y: number }
 
 const EPS = 0.5

@@ -3,18 +3,25 @@ import { describe } from '#src/sim/library.ts'
 import type { CircuitFile, Port } from '#src/sim/types.ts'
 import { isControlSource, visualFor, type Visual } from './registry.ts'
 
+/** What each React Flow node carries: the component, how it's drawn, and its ports. */
 export type ComponentData = {
+    /** The component id (also the node id). */
     id: string
+    /** The library type name, e.g. "Mux2". */
     type: string
     params?: Record<string, any>
+    /** Its visual registry entry. */
     visual: Visual
+    /** Its ports and widths, from `describe(type, params)`. */
     inputs: Port[]
     outputs: Port[]
 }
 
+/** What each React Flow edge carries, besides its endpoints. */
 export type WireData = {
     /** The driving output port, e.g. "alu.out": what `sim.get()` reads for this wire. */
     from: string
+    /** Bit width of the driving port. */
     width: number
     /** Driven by a Control/AluControl output: drawn thin and amber with an always-on label. */
     control: boolean
@@ -22,9 +29,12 @@ export type WireData = {
     signal: string
 }
 
+/** A node on the canvas, rendered by ComponentNode.tsx. */
 export type ComponentNode = Node<ComponentData, 'component'>
+/** A wire on the canvas, rendered by WireEdge.tsx. Its id is the input port it feeds. */
 export type WireEdge = Edge<WireData, 'wire'>
 
+/** "alu.out" → ["alu", "out"]. */
 const split = (ref: string) => {
     const dot = ref.indexOf('.')
     return [ref.slice(0, dot), ref.slice(dot + 1)] as const

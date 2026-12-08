@@ -86,9 +86,12 @@ function StepControls({ inline = false }: { inline?: boolean }) {
     )
 }
 
+/** A cycle number as the strip shows it, three digits: `007`. */
 const cycleText = (cycle: number) => String(cycle).padStart(3, '0')
 
+/** Which way the cycle moved since the last render: one step forward, one back, or a jump (Reset, load). */
 type Motion = 'fwd' | 'back' | 'none'
+/** Where a card sits: in front (the current instruction) or tucked behind (the previous one). */
 type Place = 'front' | 'back'
 /** A card animating away: the old front card dropping (Back), or the old back card fading (Step). */
 type Leaving = { row: TraceRow; how: 'drop' | 'fade' }
@@ -157,6 +160,7 @@ function tornEdges(row: TraceRow, first?: number, last?: number): string {
     return `${row.pc > first ? ' torn-top' : ''}${row.pc < last ? ' torn-bottom' : ''}`
 }
 
+/** A row's instruction as plain text, or the end-of-program line. */
 const plainText = (row: TraceRow) => row.tokens ? row.tokens.map(t => t.text).join('') : '— end of program —'
 
 /**

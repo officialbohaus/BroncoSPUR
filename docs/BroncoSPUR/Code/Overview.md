@@ -52,9 +52,10 @@ src/
   presets/
     mips.ts             single-cycle MIPS (P&H 4.17 without jump) with its layout
     programs.ts         demo programs with their expected end state
-    stub.ts             the 8-component test circuit with its layout
+    stub.ts             the PC incrementer: the small test circuit with its layout
+    index.ts            the presets the header's circuit picker offers, with their programs
   ui/
-    SimContext.ts       owns the Simulator; step/back/reset, pin and hover, formats, change tracking
+    SimContext.ts       owns the Simulator; step/back/reset/load/set, pin and hover, formats, change tracking
     Canvas.tsx          React Flow setup, interactions, layout panel, junction dots
     ComponentNode.tsx   one node: card or pill, port chips with values
     portGrid.ts         port spacing on the 16px grid
@@ -69,6 +70,11 @@ src/
     measure.ts          size of a formatted value, for node sizing
     ValueText.tsx       draws a stacked value
     changes.ts          per-cycle snapshots: what changed on the last clock edge
+    trace.ts            one row per cycle: PC, instruction tokens, what Step will do
+    registers.ts        which registers the Registers panel lists in full
+    fieldTrace.ts       where each instruction field's value goes this cycle
+    fieldLink.ts        hovered and pinned traces, hues and stripes
+    InstrTokens.tsx     the current instruction's linked tokens and its hex word
     program.ts          finds the PC, RegFile and DataMem; end of program; memory access
     layoutSource.ts     Copy layout: positions → preset source code
     Icon.tsx            line icons
@@ -77,7 +83,7 @@ src/
       route.ts          libavoid: nodes and ports in, routes out
       geometry.ts       paths, label points, junction dots, wire jumps
       useWireRoutes.ts  the React hook that reroutes when geometry changes
-  App.tsx               header (program selector, A−/A+), side panel, canvas, error box
+  App.tsx               header (circuit and program pickers, A−/A+, theme), side panel, canvas, error box
   index.css             theme tokens and all styles
 test/                   mirrors src/ (test/sim, test/ui, test/presets)
 docs/BroncoSPUR/        this vault
@@ -90,6 +96,7 @@ scripts/                docs site generator (npm run docs:site)
 |---|---|
 | [[Code/Simulator\|Simulator]] | How a circuit is built, settled, stepped, rewound and reset; history; errors |
 | [[Code/Component Library\|Component Library]] | Every component, the library, `describe()`, the bit helpers, and the checklist for adding a component |
+| [[Code/UI Overview\|UI Overview]] | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
 | [[Code/UI Architecture\|UI Architecture]] | App layout, `SimContext`, how the UI re-renders around a mutable sim, the canvas, the Inspector, change tracking, layout tools |
 | [[Code/Nodes and Port Chips\|Nodes and Port Chips]] | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
 | [[Code/Wire Routing\|Wire Routing]] | libavoid setup and why each setting is what it is, fan-out, junctions, wire jumps, performance |

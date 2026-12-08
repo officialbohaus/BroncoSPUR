@@ -82,6 +82,10 @@ function RegsInUse({ regs, read, write }: { regs: number[]; read: (number | unde
     )
 }
 
+/**
+ * A component's state as a table, in hex: a number (a Register), a Map of address to
+ * word (memory, by address), or an array (`$0`…). Anything else is shown as JSON.
+ */
 function State({ state }: { state: unknown }) {
     let rows: [string, string][]
     if (typeof state === 'number') rows = [['value', hex32(state)]]

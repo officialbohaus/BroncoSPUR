@@ -13,8 +13,14 @@ const paths = {
     step: <><path d="m7 5 9 7-9 7Z" /><path d="M19 5v14" /></>,
 } satisfies Record<string, ReactNode>
 
+/** The icons available: `alu`, `back`, `chevron`, `cpu`, `memory`, `register`, `regfile`, `reset`, `step`. */
 export type IconName = keyof typeof paths
 
+/**
+ * A line icon in the current text color. Decorative (`aria-hidden`), so give the
+ * button or label around it its own text.
+ * @param size CSS width and height, `1rem` by default so it scales with the text
+ */
 export function Icon({ name, size = '1rem' }: { name: IconName; size?: string }) {
     return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"

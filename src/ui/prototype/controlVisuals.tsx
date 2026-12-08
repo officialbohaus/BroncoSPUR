@@ -11,8 +11,11 @@ import { dataMemC, instrMemC, regFileC } from './memoryBodies.tsx'
 import { controlC } from './controlBody.tsx'
 import { switchBankC } from './switchBody.tsx'
 
+/** What ComponentNode passes a drawing's `Body`, so it can draw the component's state lined up with its ports. */
 export type BodyProps = {
+    /** The component id. */
     id: string
+    /** The component's params, from the circuit file. */
     params: Record<string, any>
     /** The value on an input port (from its driver), or undefined if unconnected. */
     input(port: string): number | undefined
@@ -26,6 +29,7 @@ export type BodyProps = {
     box: { width: number; padLeft: number; padRight: number }
     /** Whether the body is collapsed (kept with the node's chip collapse state). */
     collapsed: boolean
+    /** Collapses or expands the body. */
     onToggle(): void
     /** A copy of the component's state (sim.inspect), e.g. the registers. */
     state: unknown
@@ -38,8 +42,14 @@ export type BodyProps = {
 }
 
 type Size = { w: number; h: number }
+/** What a `Proto.size` function gets: enough to size the body before it renders. */
 export type SizeContext = Pick<BodyProps, 'id' | 'params' | 'collapsed' | 'state' | 'input'>
 
+/**
+ * A schematic drawing for one component type: a `Body` that replaces the node's default
+ * title and icon, its size, and optional overrides of how ComponentNode places ports and
+ * chips around it. Registered in `TABLE` below.
+ */
 export type Proto = {
     /** Minimum size of the body, between the chips. A function when it depends on params or collapsing. */
     size: Size | ((ctx: SizeContext) => Size)
@@ -63,11 +73,13 @@ export type Proto = {
     startCollapsed?: boolean
     /** Extra class on the node, e.g. to swap its outline for a drawn shape. */
     className?: string
+    /** Draws the body, between the chips. */
     Body(props: BodyProps): ReactNode
 }
 
 // ---------- shared ----------
 
+/** The ALU's operations, in the order its op strip shows them, with the glyph for each. */
 const OPS: { name: keyof typeof ALU_OP; glyph: string }[] = [
     { name: 'and', glyph: '&' },
     { name: 'or', glyph: '|' },
@@ -75,6 +87,7 @@ const OPS: { name: keyof typeof ALU_OP; glyph: string }[] = [
     { name: 'sub', glyph: '−' },
     { name: 'slt', glyph: '<' },
 ]
+/** An `op` input's operation name, or undefined for a code that isn't one. */
 const opName = (op: number | undefined) => OPS.find(o => ALU_OP[o.name] === op)?.name
 
 /** Bits of `value`, most significant first, as { index, bit }. */
@@ -84,18 +97,22 @@ const bitsOf = (value: number, width: number) =>
         return { index, bit: Math.floor(value / 2 ** index) % 2 }
     })
 
+/** A Slice's params with their defaults filled in: input width, and the bit range `hi`..`lo`. */
 const sliceParams = (p: Record<string, any>) => {
     const width = p.width ?? 32
     return { width, hi: p.hi ?? width - 1, lo: p.lo ?? 0 }
 }
 
+/** A mux's inputs are labelled by the `sel` value that picks them. */
 const MUX_LABELS = { a: '0', b: '1' }
 
 
+/** The component id, written inside a drawn shape. */
 function NodeId({ id }: { id: string }) {
     return <span className="pv-id">{id}</span>
 }
 
+/** Mux2 as a trapezoid with a switch inside: a lever from the output to whichever input `sel` picks. */
 const muxC: Proto = {
     size: { w: 56, h: 0 },
     labels: MUX_LABELS,
@@ -130,6 +147,7 @@ const muxC: Proto = {
     },
 }
 
+/** The ALU as the notched P&H outline, showing `a <op> b` and the strip of operations with the current one lit. */
 const aluC: Proto = {
     size: { w: 96, h: 96 },
     className: 'pv-shape pv-shape-alu',
@@ -192,6 +210,7 @@ const valueRowWidth = (hi: number, lo: number) =>
 /** Rounds a node width up to two grid units (as ComponentNode does), returning the body's share. */
 const bodyWidthFor = (content: number) => Math.ceil((content + 2 * SLICE_PAD) / 32) * 32 - 2 * SLICE_PAD
 
+/** Every x position in a Slice's drawing (strip ticks, the range, the value box), from its params. */
 function sliceLayout(params: Record<string, any>) {
     const { width, hi, lo } = sliceParams(params)
     const { xs: digitX, w: valueW } = digitRun(hi, lo)
@@ -214,6 +233,7 @@ function sliceLayout(params: Record<string, any>) {
     return { width, hi, lo, W, tickX, tickW, rangeL, rangeR, valueX, valueW, digitX }
 }
 
+/** Slice as a parallelogram showing every input bit, with the sliced range magnified (see the comment above). */
 const sliceC: Proto = {
     // The body shows the value and the input is plainly the instruction bus, so port
     // chips would only repeat them.
@@ -267,6 +287,7 @@ const sliceC: Proto = {
     },
 }
 
+/** The drawing for each type that has one. Types missing here get ComponentNode's default card or pill. */
 const TABLE: Record<string, Proto> = {
     Mux2: muxC, Alu: aluC, Slice: sliceC, RegFile: regFileC, InstrMem: instrMemC, DataMem: dataMemC, Control: controlC,
     SwitchBank: switchBankC,

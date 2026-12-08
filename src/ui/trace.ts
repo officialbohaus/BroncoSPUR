@@ -17,13 +17,17 @@ export type Effect =
     | { kind: 'mem'; addr: number; value: number }
     | { kind: 'branch'; taken: boolean; target: number }
 
+/** One cycle of the program as the strip shows it, taken while the cycle is current (before its clock edge). */
 export type TraceRow = {
+    /** The sim's cycle number. */
     cycle: number
+    /** The PC's value. */
     pc: number
     /** The instruction word at the PC, or null past the end of the program. */
     word: number | null
     /** The instruction at the PC as tokens, or null past the end of the program. */
     tokens: Token[] | null
+    /** What the next Step does, or null when it writes nothing and isn't a branch. */
     effect: Effect | null
 }
 
@@ -41,6 +45,12 @@ export function traceRow(circuit: Circuit, sim: Simulator): TraceRow | undefined
     return { cycle: sim.cycle, pc, word, tokens, effect: effectOf(circuit, sim, pc, tokens) }
 }
 
+/**
+ * What the instruction at `pc` will do on the next clock edge, read from the inputs of
+ * the components that change on it (found by type, not id): a register write when the
+ * RegFile's `regWrite` is 1, a store when the DataMem's `memWrite` is 1, and for `beq`,
+ * whether the PC's next value is anything but PC + 4.
+ */
 function effectOf(circuit: Circuit, sim: Simulator, pc: number, tokens: Token[]): Effect | null {
     // The value on an input port this cycle (0 if nothing drives it).
     const input = (port: string) => {
