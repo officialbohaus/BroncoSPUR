@@ -12,7 +12,7 @@ import { driverOf } from './program.ts'
 import { protoFor } from './prototype/controlVisuals.tsx'
 import { activity, isActivePort } from './prototype/activeWires.ts'
 import { hueVars, useFieldLink } from './fieldLink.ts'
-import type { Field } from '#src/sim/tools/disassembler.ts'
+import type { TraceKey } from './fieldTrace.ts'
 
 const POSITION: Record<Side, Position> = {
     left: Position.Left, right: Position.Right, top: Position.Top, bottom: Position.Bottom,
@@ -35,17 +35,19 @@ const BARE = { card: { across: 18, along: 12 }, pill: { across: 16, along: 0 } }
 // Key in `collapsed` for a drawn body's own collapse (never a port name, which can't contain '#').
 const BODY = '#body'
 
+/** Everything needed to size and draw one port chip, worked out before render. */
 type Chip = {
     /** an input driven by a control signal, drawn as the signal's amber entry point. */
     control: boolean
     /** Used this cycle: white when true, gray when false. */
     active: boolean
     /** The field traces (fieldLink.ts) this port is on, by key: drawn in their hues. */
-    traced: readonly Field[]
+    traced: readonly TraceKey[]
     /** An input chip: its value comes from the output driving it, and it sits before the name. */
     input: boolean
     /** Whether the chip has a value to show or fold away (a peek when collapsed). */
     hasValue: boolean
+    /** Whether the value is folded away to a hatched peek. */
     collapsed: boolean
     /** The output port whose value, format and change state the chip shows. */
     source: string
@@ -252,6 +254,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     )
 }
 
+/** Props for a PortChip. */
 type ChipProps = {
     chip: Chip; side: Side; style: CSSProperties
     /** a control chip whose value changed while staying in use. */

@@ -7,11 +7,14 @@
 import { CONTROL_SIGNALS, MIPS_CONTROL, type ControlRow } from '#src/sim/components/decodeTables.ts'
 import type { Proto } from './controlVisuals.tsx'
 
+/** The instruction class each opcode stands for, shown in the header. */
 const MNEMONIC: Record<number, string> = { 0x00: 'R-type', 0x23: 'lw', 0x2B: 'sw', 0x04: 'beq', 0x08: 'addi' }
 const CELL = 32   // the bottom port pitch (portGrid: 8 ports, at least 24px apart)
 
+/** A control signal's width in bits: ALUOp is 2, the rest 1. */
 const width = (signal: string) => signal === 'ALUOp' ? 2 : 1
 
+/** Control as a microcode word: the decode table's current row, one cell above each output port. */
 export const controlC: Proto = {
     size: { w: 320, h: 104 },
     ports: { left: ['opcode'], bottom: [...CONTROL_SIGNALS] },

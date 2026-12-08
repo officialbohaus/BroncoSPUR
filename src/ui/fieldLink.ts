@@ -3,17 +3,31 @@
 // (`rs`, or `opcode` for the mnemonic, whose trace also includes `funct` on R-type),
 // and each has its own hue, `--trace-<key>`. The pinned traces and the hovered one are
 // computed together, so where two meet (rs and rt at the ALU) they go on as a
-// combination, drawn in alternating stripes of their hues.
+// combination, drawn in alternating stripes of their hues. A trace combined with
+// something untraced goes on with an `other` stripe, which has no hue: there the wire
+// shows as it would untraced.
 import type { CSSProperties } from 'react'
 import { bits } from '#src/sim/bits.ts'
 import type { Field, Token } from '#src/sim/tools/disassembler.ts'
-import { FIELD_BITS, traceFields, type Traces } from './fieldTrace.ts'
+import { FIELD_BITS, traceFields, type TraceKey, type Traces } from './fieldTrace.ts'
 import { useSim } from './SimContext.ts'
 
+/** The key a token's trace goes by: its first field (`rs`; `opcode` for the mnemonic), or undefined for punctuation. */
 export const tokenKey = (t: Token): Field | undefined => t.fields?.[0]
 
-/** A key's hue, as a CSS color. */
-export const hue = (key: Field) => `var(--trace-${key})`
+/**
+ * What a stripe can be drawn for: a trace key, or `selected`, a wire into or out of the
+ * selected node, which joins the combination in the selection's lime.
+ */
+export type StripeKey = TraceKey | 'selected'
+
+/** A key's hue, as a CSS color. `other` (the untraced part of a value) has none. */
+export const hue = (key: StripeKey) =>
+    key === 'other' ? 'transparent' : key === 'selected' ? 'var(--lime)' : `var(--trace-${key})`
+
+/** A traced wire's keys with the selection added, before `other` so the order stays fixed. */
+export const withSelected = (keys: readonly TraceKey[]): StripeKey[] =>
+    keys.includes('other') ? [...keys.filter(k => k !== 'other'), 'selected', 'other'] : [...keys, 'selected']
 
 /** Stripe length along a combined wire, px. */
 const STRIPE = 8
@@ -23,7 +37,7 @@ const STRIPE = 8
  * first hue; with several, `--tc-stripes` is a striped gradient (for borders) and
  * `--tc-ring` a ring split between them (for end markers).
  */
-export function hueVars(keys: readonly Field[]): CSSProperties {
+export function hueVars(keys: readonly TraceKey[]): CSSProperties {
     if (keys.length === 0) return {}
     const vars: Record<string, string> = { '--tc': hue(keys[0]) }
     if (keys.length > 1) {
@@ -35,20 +49,33 @@ export function hueVars(keys: readonly Field[]): CSSProperties {
     return vars as CSSProperties
 }
 
-/** Dash settings for each key's stroke, so the keys alternate along a combined wire. */
-export const stripes = (keys: readonly Field[]) => keys.map((key, i) => ({
-    key,
-    color: hue(key),
-    // The first is drawn solid underneath; each other key covers its own slot in the cycle.
-    dash: i === 0 ? undefined : `${STRIPE} ${STRIPE * (keys.length - 1)}`,
-    offset: -i * STRIPE,
-}))
+/**
+ * How to stroke a wire in these keys' hues, so they alternate along it. `base` is the
+ * hue drawn solid underneath (the first key's), or undefined when `other` is among
+ * them: its slots are left showing the wire as it would be untraced. Each overlay
+ * covers its own key's slot in the cycle.
+ */
+export function stripes(keys: readonly StripeKey[]) {
+    const n = keys.length
+    const slots = keys.map((key, i) => ({
+        key,
+        color: hue(key),
+        dash: n > 1 ? `${STRIPE} ${STRIPE * (n - 1)}` : undefined,
+        offset: -i * STRIPE,
+    }))
+    const plain = keys.includes('other')
+    return {
+        base: plain ? undefined : hue(keys[0]),
+        overlays: slots.filter((s, i) => s.key !== 'other' && (plain || i > 0)),
+    }
+}
 
+/** What `useFieldLink()` gives: the traces to draw, and which tokens, bits and registers to light. */
 export type FieldLink = {
     /** The traces to draw (pinned and hovered together), or null if none. */
     shown: Traces | null
     /** Whether any of these keys is pinned: a pinned trace shows values along the way. */
-    labelled(keys: readonly Field[]): boolean
+    labelled(keys: readonly TraceKey[]): boolean
     /** Whether a token should be lit: its trace is shown, or the hovered wire, port or Slice is on it. */
     lit(key: Field): boolean
     /** For each bit of the instruction word (index = bit number), the key of the shown trace it belongs to. */
@@ -61,6 +88,12 @@ export type FieldLink = {
     registers: ReadonlyMap<number, readonly Field[]>
 }
 
+/**
+ * The field traces for the current hover and pins, for the canvas, the program strip
+ * and the Registers panel. The pinned keys and the hovered one are traced together
+ * (traceFields), so they combine where they meet. Cheap to call from every wire and
+ * node: the traces are cached per sim version.
+ */
 export function useFieldLink(): FieldLink {
     const { sim, circuit, version, trace, fieldHover, fieldPins, hovered, hoveredPort, hoveredNode } = useSim()
     const tokens = trace.at(-1)?.tokens ?? []
@@ -87,7 +120,7 @@ export function useFieldLink(): FieldLink {
         shown,
         bitKeys,
         registers,
-        labelled: ks => ks.some(k => fieldPins.includes(k)),
+        labelled: ks => ks.some(k => k !== 'other' && fieldPins.includes(k)),
         lit: key => {
             if (groups.some(g => g.key === key)) return true
             if (hovered === null && hoveredPort === null && hoveredNode === null) return false

@@ -11,14 +11,26 @@ import type { Field } from '#src/sim/tools/disassembler.ts'
 // The Simulator is mutable and lives outside React. Every action bumps `version`,
 // which is part of the context value, so everything that reads the sim re-renders.
 
+/**
+ * What `useSim()` gives every component: the simulator, the actions that drive it, and
+ * the UI state several components share (hover, pins, formats, change highlighting).
+ * Read sim values from `sim` during render; change the sim only through the actions
+ * here, so `version` (and every cache keyed by it) moves on.
+ */
 export type SimView = {
+    /** The simulator. Read with `get` and `inspect`; don't call its mutating methods directly. */
     sim: Simulator
+    /** The circuit being simulated, as loaded (components, wires and layout). */
     circuit: CircuitFile
+    /** Goes up on every action that changes the sim. Caches of per-cycle analyses are keyed by it. */
     version: number
     /** False at the end of the program, and while `error` is showing. */
     canStep: boolean
+    /** One clock edge. On an error the sim stays on this cycle and `error` is set. */
     step(): void
+    /** Undoes the last clock edge, if the sim's history allows (`sim.canBack`). Clears `error`. */
     back(): void
+    /** Back to cycle 0 with the program still loaded; pins, changes and the error are cleared. */
     reset(): void
     /** Loads a program (see Simulator.load): cycle 0, empty history, pins and changes cleared. */
     load(words: number[]): void
@@ -35,6 +47,7 @@ export type SimView = {
     /** The wire whose value tooltip is pinned (an edge id, i.e. its `to` port). */
     pinned: string | null
     setPinned(id: string | null): void
+    /** The wire under the mouse (an edge id): it shows its value. */
     hovered: string | null
     setHovered(id: string | null): void
     /** The port chip under the mouse ("id.port"): its wires are highlighted. */
@@ -71,18 +84,27 @@ export type SimView = {
 
     /** Display format for a driving port; shared by every wire fanning out from it and by the Inspector. */
     formatOf(port: string, width: number): Format
+    /** Moves a driving port on to its next format (hex → bin → dec). */
     cycleFormat(port: string, width: number): void
 }
 
+/** Provides the `SimView` from `useSimulator()`; `Workbench` (App.tsx) wraps the whole screen in it. */
 export const SimContext = createContext<SimView | null>(null)
 
+/** The current `SimView`. Re-renders the caller on every sim action. Throws outside `<SimContext>`. */
 export function useSim(): SimView {
     const v = useContext(SimContext)
     if (!v) throw new Error('useSim() outside <SimContext>')
     return v
 }
 
-/** @param program words to load at start, if any (see Simulator.load) */
+/**
+ * Creates the simulator for `circuit` once, and returns the `SimView` that drives it.
+ * Keeps the per-cycle histories (change snapshots and trace rows, pushed on Step and
+ * popped on Back) and the shared UI state. To start over with another circuit, remount
+ * the caller (App keys `Workbench` by preset): the circuit is only read on the first render.
+ * @param program words to load at start, if any (see Simulator.load)
+ */
 export function useSimulator(circuit: CircuitFile, program?: number[]): SimView {
     const [sim] = useState(() => {
         const s = new Simulator(circuit)

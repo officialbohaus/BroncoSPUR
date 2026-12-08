@@ -9,8 +9,10 @@ import type { Proto } from './controlVisuals.tsx'
 const ROW = 24      // the right-side port pitch (portGrid: at least 24px apart on a card)
 const HEAD = 28     // room above the first row for the title
 
+/** A SwitchBank's signals and their widths (its `signals` param; one 1-bit `out` by default). */
 const signalsOf = (params: Record<string, any>): Record<string, number> => params.signals ?? { out: 1 }
 
+/** SwitchBank: a switch per signal beside its output port. Clicking one sets the signal between clock edges. */
 export const switchBankC: Proto = {
     size: ({ params }) => ({ w: 136, h: HEAD + Object.keys(signalsOf(params)).length * ROW }),
     bareSides: ['right'],

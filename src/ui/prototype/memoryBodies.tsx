@@ -22,6 +22,7 @@ const TITLE_H = 20
 const hex = (v: number) => formatValue(v, 32, 'hex')
 const shortAddr = formatAddress
 
+/** One entry shown in a memory's body: a register or an address, and its value. */
 type Row = {
     key: number
     label: string
@@ -38,10 +39,12 @@ function Value({ changed, version, children }: { changed: boolean; version: numb
     return <span key={changed ? `flash${version}` : 'v'} className={`pv-cell-value${changed ? ' pv-flash' : ''}`}>{children}</span>
 }
 
+/** A memory body's heading: the id, then the type name, muted. */
 function Title({ title, id }: { title: string; id: string }) {
     return <span className="node-title">{id} <span className="pv-muted">{title}</span></span>
 }
 
+/** Rows as divided cells (key | value), with an incoming value or a note after each; `empty` when there are none. */
 function Rows({ id, rows, isChanged, version, empty }: { id: string; rows: Row[]; isChanged: BodyProps['isChanged']; version: number; empty?: string }) {
     if (rows.length === 0) return <span className="pv-muted">{empty}</span>
     return (
@@ -75,6 +78,7 @@ const REG_PORTS = [
 // a read row is active data when the output it feeds is used this cycle
 const READ_OUTPUT: Record<string, string> = { readReg1: 'readData1', readReg2: 'readData2' }
 
+/** The RegFile's three rows (r1, r2, w): which register each port names, its value, and how to mark it. */
 function regRows({ id, state, input, isActive }: Pick<BodyProps, 'id' | 'state' | 'input' | 'isActive'>) {
     const regs = (state as number[] | undefined) ?? []
     const regWrite = input('regWrite') === 1
@@ -92,6 +96,7 @@ function regRows({ id, state, input, isActive }: Pick<BodyProps, 'id' | 'state' 
     })
 }
 
+/** RegFile: the registers on its read and write ports, the write row amber with its incoming value. */
 export const regFileC: Proto = {
     size: { w: 214, h: TITLE_H + REG_PORTS.length * ROW_H },
     Body({ id, state, input, isChanged, isActive, version }) {
@@ -128,6 +133,7 @@ const DRUM_REACH = 2   // rows shown on each side of the PC
 const DRUM_SCALE = [1, 0.82, 0.55]
 const DRUM_OPACITY = [1, 0.55, 0.22]
 
+/** InstrMem: a drum of instructions around the PC, the current one's tokens linked to the datapath. */
 export const instrMemC: Proto = {
     size: { w: 236, h: TITLE_H + (2 * DRUM_REACH + 1) * ROW_H },
     Body({ id, state, input, isChanged, version }) {
@@ -169,6 +175,7 @@ export const instrMemC: Proto = {
 // ---------- DataMem ----------
 // Words that were preloaded or written, plus the address being read or written now.
 
+/** DataMem's rows: every stored word, plus the address read or written this cycle, marked. */
 function dataRows({ state, input }: Pick<SizeContext, 'state' | 'input'>): Row[] {
     const mem = (state as Map<number, number> | undefined) ?? new Map<number, number>()
     const addr = input('addr') ?? 0
@@ -183,6 +190,7 @@ function dataRows({ state, input }: Pick<SizeContext, 'state' | 'input'>): Row[]
     }))
 }
 
+/** DataMem: its stored words, the one being read or written marked amber. Grows with the number of words. */
 export const dataMemC: Proto = {
     size: ctx => ({ w: 196, h: TITLE_H + Math.max(1, dataRows(ctx).length) * ROW_H }),
     Body({ id, state, input, isChanged, version }) {

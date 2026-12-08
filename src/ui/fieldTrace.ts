@@ -1,19 +1,21 @@
 // Linking the instruction to the datapath (Decisions/UI, "Instruction tracing"): the
 // paths instruction fields take this cycle, from their Slices forward along the active
-// wires until they're combined with something that isn't traced.
+// wires, through every component, to where they're consumed on the clock edge.
 //
 // Several traces are computed together, each named by a key (its token's first field:
 // `rs`, or `opcode` for the mnemonic, which also traces `funct` on R-type). Every port
 // gets the set of keys that reach it. The rule: a trace enters every input its outputs
 // drive that is used this cycle (prototype/activeWires.ts). An output is traced when it
-// depends on a traced input this cycle and every *non-control* input it depends on is
-// traced (by any key); it carries the keys of those non-control inputs, or of its
-// traced control inputs if it has no others. So one trace stops where it meets an
-// untraced value (the ALU's other operand), and two traces that meet go on together as
-// a combination (`rs` + `rt` through the ALU). Control inputs (driven by Control or
-// AluControl) don't count as combining and don't pass their keys on, so a mux passes
-// data through its selected input, and the mnemonic's trace runs through Control to its
-// signals and stops at the ports they drive. Where a key stops is an end for that key.
+// depends on a traced input this cycle. It carries the keys of its traced *non-control*
+// inputs, plus `other` if some non-control input it depends on isn't traced: so `rs`
+// meeting an untraced operand at the ALU goes on as `rs` + `other`, and two traces that
+// meet go on together as a combination (`rs` + `rt` through the ALU). `other` has no
+// hue: it's the part of the value that came from something not traced. Control inputs
+// (driven by Control or AluControl) don't count as combining and don't pass their keys
+// on, so a mux passes data through its selected input; an output with no non-control
+// inputs carries its traced control inputs' keys, so the mnemonic's trace runs through
+// Control to its signals and stops at the ports they drive. Where a key stops is an end
+// for that key.
 import { describe } from '#src/sim/library.ts'
 import type { Simulator } from '#src/sim/simulator.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
@@ -27,8 +29,14 @@ export const FIELD_BITS: Record<Field, [hi: number, lo: number]> = {
     opcode: [31, 26], rs: [25, 21], rt: [20, 16], rd: [15, 11], imm: [15, 0], funct: [5, 0],
 }
 
+/**
+ * What a trace is keyed by: a field, or `other`, the untraced part of a value a trace
+ * was combined with. `other` is drawn in no hue.
+ */
+export type TraceKey = Field | 'other'
+
 /** The order keys are listed in, so a combination's stripes are always in the same order. */
-export const KEY_ORDER: readonly Field[] = ['opcode', 'rs', 'rt', 'rd', 'imm', 'funct']
+export const KEY_ORDER: readonly TraceKey[] = ['opcode', 'rs', 'rt', 'rd', 'imm', 'funct', 'other']
 
 /** One trace to compute: its key, and the fields it starts from. */
 export type TraceGroup = { key: Field; fields: readonly Field[] }
@@ -38,11 +46,11 @@ export type Traces = {
     /** The Slice nodes the traces start from. */
     slices: ReadonlyMap<string, readonly Field[]>
     /** Wires, by edge id (the input port each feeds). */
-    wires: ReadonlyMap<string, readonly Field[]>
+    wires: ReadonlyMap<string, readonly TraceKey[]>
     /** Every traced port, inputs and outputs ("id.port"). */
-    ports: ReadonlyMap<string, readonly Field[]>
-    /** Input ports where a key stops (combined with something untraced, or consumed on the clock edge). */
-    ends: ReadonlyMap<string, readonly Field[]>
+    ports: ReadonlyMap<string, readonly TraceKey[]>
+    /** Input ports where a key stops (consumed on the clock edge, or a control input). */
+    ends: ReadonlyMap<string, readonly TraceKey[]>
 }
 
 /** A single trace as sets (the parts of `Traces` for one key). */
@@ -65,9 +73,15 @@ export function sliceFor(circuit: Circuit, field: Field): string | undefined {
         circuit.wires.some(w => w.to === `${c.id}.in` && w.from.startsWith(`${imem}.`)))?.id
 }
 
+/** "alu.out" → "alu". */
 const idOf = (port: string) => port.slice(0, port.indexOf('.'))
+/** "alu.out" → "out". */
 const nameOf = (port: string) => port.slice(port.indexOf('.') + 1)
-const ordered = (keys: Iterable<Field>) => KEY_ORDER.filter(k => new Set(keys).has(k))
+/** The distinct keys, in KEY_ORDER. */
+const ordered = <K extends TraceKey>(keys: Iterable<K>): K[] => {
+    const set = new Set<TraceKey>(keys)
+    return KEY_ORDER.filter(k => set.has(k)) as K[]
+}
 
 // Traces per sim version, shared by every wire and node that asks.
 let cache: { sim: Simulator; version: number; traces: Map<string, Traces> } | undefined
@@ -87,6 +101,11 @@ export function fieldTrace(circuit: Circuit, sim: Simulator, version: number, fi
     return { slices: new Set(t.slices.keys()), wires: new Set(t.wires.keys()), ports: new Set(t.ports.keys()), ends: new Set(t.ends.keys()) }
 }
 
+/**
+ * Walks the traces forward from their Slices (the rule is in the header comment): a
+ * worklist of ports whose keys changed, re-evaluating a component's outputs whenever
+ * one of its inputs changes, until nothing does. Then finds the ends.
+ */
 function compute(circuit: Circuit, sim: Simulator, version: number, groups: readonly TraceGroup[]): Traces {
     const act = activity(circuit, sim, version)
     const comps = new Map(circuit.components.map(c => [c.id, c]))
@@ -103,46 +122,58 @@ function compute(circuit: Circuit, sim: Simulator, version: number, groups: read
     }
     const depsOf = (out: string) => dependencies(circuit, sim, idOf(out), nameOf(out)).map(d => `${idOf(out)}.${d}`)
 
-    // Keys per port. They only ever grow, so the loop below settles.
-    const keys = new Map<string, Set<Field>>()
-    const add = (port: string, more: Iterable<Field>) => {
-        const set = keys.get(port) ?? new Set<Field>()
-        const before = set.size
-        for (const k of more) set.add(k)
-        keys.set(port, set)
-        return set.size > before
+    // Keys per port, recomputed from a component's inputs whenever they change rather
+    // than only added to, so a combination that completes later (rt reaching the ALU
+    // after rs) replaces the `other` it was first given. The active combinational paths
+    // form a DAG (a clocked component's outputs depend on none of its inputs), so this
+    // settles.
+    const keys = new Map<string, TraceKey[]>()
+    const assign = (port: string, next: TraceKey[]) => {
+        const prev = keys.get(port) ?? []
+        if (prev.length === next.length && prev.every((k, i) => k === next[i])) return false
+        if (next.length) keys.set(port, next)
+        else keys.delete(port)
+        return true
     }
 
     const slices = new Map<string, Field[]>()
-    const work: string[] = []
     for (const g of groups) for (const f of g.fields) {
         const slice = sliceFor(circuit, f)
-        if (!slice) continue
-        slices.set(slice, ordered([...slices.get(slice) ?? [], g.key]))
-        for (const out of outputsOf(slice)) if (add(out, [g.key])) work.push(out)
+        if (slice) slices.set(slice, ordered([...slices.get(slice) ?? [], g.key]))
+    }
+    const seeded = new Set<string>()
+    const work: string[] = []
+    for (const [slice, ks] of slices) for (const out of outputsOf(slice)) {
+        seeded.add(out)
+        assign(out, ks)
+        work.push(out)
     }
 
-    // Re-evaluate a component's outputs whenever one of its inputs gains keys: an output
-    // may have been waiting for its other operand.
     const evaluate = (id: string) => {
         for (const out of outputsOf(id)) {
-            if (!act.live.has(out)) continue
-            const deps = depsOf(out)
-            const traced = deps.filter(d => keys.has(d))
-            const data = deps.filter(d => !isControl(d))
-            if (traced.length === 0 || !data.every(d => keys.has(d))) continue
-            if (add(out, (data.length ? data : traced).flatMap(d => [...keys.get(d)!]))) work.push(out)
+            if (seeded.has(out)) continue
+            let next: TraceKey[] = []
+            if (act.live.has(out)) {
+                const deps = depsOf(out)
+                const data = deps.filter(d => !isControl(d))
+                const tracedData = data.filter(d => keys.has(d))
+                const from = tracedData.length ? tracedData : data.length ? [] : deps.filter(d => keys.has(d))
+                const carried: TraceKey[] = from.flatMap(d => keys.get(d)!)
+                if (tracedData.length && tracedData.length < data.length) carried.push('other')
+                next = ordered(carried)
+            }
+            if (assign(out, next)) work.push(out)
         }
     }
     while (work.length) {
         const out = work.pop()!
         for (const input of consumers.get(out) ?? []) {
-            if (act.used.has(input) && add(input, keys.get(out)!)) evaluate(idOf(input))
+            if (act.used.has(input) && assign(input, keys.get(out) ?? [])) evaluate(idOf(input))
         }
     }
 
     // An input is an end for each of its keys that no traced output depending on it carries on.
-    const ends = new Map<string, Field[]>()
+    const ends = new Map<string, TraceKey[]>()
     const inputs = [...keys.keys()].filter(p => !outputsOf(idOf(p)).includes(p))
     for (const input of inputs) {
         const onward = new Set(outputsOf(idOf(input))

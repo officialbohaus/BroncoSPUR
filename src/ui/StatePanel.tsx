@@ -51,6 +51,7 @@ function FormatToggle({ format, onChange }: { format: PanelFormat; onChange(f: P
     )
 }
 
+/** A data memory word's table cells in a panel format: one cell, or two for `hex+dec`. Lime when changed. */
 function Word({ value, format, changed }: { value: number; format: PanelFormat; changed: boolean }) {
     const { main, extra } = formatWord(value, format)
     return (

@@ -3,18 +3,22 @@
 // A test checks that every library type has an entry, and that each entry
 // places exactly the ports `describe()` reports.
 
+/** A side of a node that ports can sit on. */
 export type Side = 'left' | 'right' | 'top' | 'bottom'
 
+/** The card icons (Icon.tsx) a registry entry can use. */
 export type IconName = 'register' | 'memory' | 'alu' | 'cpu' | 'regfile'
 
 /** Port names by side, each side in drawing order (top→bottom or left→right). */
 export type PortSides = Partial<Record<Side, string[]>>
 
+/** How one component type is drawn on the canvas. */
 export type Visual = {
-    /** Card title, e.g. "Mux". The subtitle is always the component id. */
+    /** The type's display name, e.g. "Mux", shown as the node's subtitle. The title is always the component id. */
     title: string
     /** Major units are full cards with an icon; everything else is a compact pill. */
     tier: 'card' | 'pill'
+    /** A card's icon. Pills have none. */
     icon?: IconName
     /**
      * Every port, by side, in drawing order. A function when the ports depend on the
@@ -27,8 +31,10 @@ export type Visual = {
     showValues?: boolean
 }
 
+/** A two-input gate: `a` and `b` on the left, `out` on the right. */
 const gate2 = (title: string): Visual => ({ title, tier: 'pill', ports: { left: ['a', 'b'], right: ['out'] } })
 
+/** Every library type's visual, keyed by type name. */
 export const registry: Record<string, Visual> = {
     Register: { title: 'Register', tier: 'card', icon: 'register', ports: { left: ['d'], right: ['q'] } },
     InstrMem: { title: 'Instruction memory', tier: 'card', icon: 'memory', ports: { left: ['addr'], right: ['instr'] } },
@@ -69,8 +75,10 @@ export const registry: Record<string, Visual> = {
 
 /** Component types whose outputs are control signals (see "Control wires" in Decisions/UI). */
 const CONTROL_SOURCES = new Set(['Control', 'AluControl', 'SwitchBank'])
+/** Whether a type's outputs are control signals, drawn as broken amber wires and left out of routing. */
 export const isControlSource = (type: string) => CONTROL_SOURCES.has(type)
 
+/** A type's visual. Throws for a type with no registry entry. */
 export function visualFor(type: string): Visual {
     const v = registry[type]
     if (!v) throw new Error(`No visual registry entry for component type "${type}"`)

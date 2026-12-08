@@ -3,11 +3,13 @@
 // localStorage so a reload during a talk doesn't flip it back.
 import { useSyncExternalStore } from 'react'
 
+/** The color theme: dark by default, light for projectors in bright rooms. */
 export type Theme = 'dark' | 'light'
 
 const KEY = 'broncospur-theme'
 const EVENT = 'broncospur-theme'
 
+/** The remembered theme, or dark if there's none or storage is blocked. */
 function stored(): Theme {
     try {
         return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'
@@ -19,6 +21,7 @@ function stored(): Theme {
 let current: Theme = stored()
 document.documentElement.dataset.theme = current   // before the first render, so there's no flash
 
+/** Switches the theme: sets `data-theme` on <html>, remembers it, and tells every `useTheme()`. */
 export function setTheme(theme: Theme) {
     current = theme
     document.documentElement.dataset.theme = theme
@@ -31,4 +34,5 @@ const subscribe = (f: () => void) => {
     return () => window.removeEventListener(EVENT, f)
 }
 
+/** The current theme; re-renders the caller when `setTheme` changes it. */
 export const useTheme = (): Theme => useSyncExternalStore(subscribe, () => current, () => 'dark')

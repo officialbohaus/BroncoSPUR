@@ -9,6 +9,10 @@ import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
 
+/**
+ * The root: holds which circuit is picked and renders a Workbench for it. The layout
+ * of the screen is in Workbench; how it works is in docs/BroncoSPUR/Code/UI Overview.md.
+ */
 function App() {
     const [presetIndex, setPresetIndex] = useState(DEFAULT_PRESET)
     // Keyed by preset, so picking another circuit starts over with a new simulator,
@@ -92,6 +96,7 @@ const SIZES = [
     { name: 'Projector', px: 20 },
 ]
 
+/** A−/A+: steps the root font size through SIZES. */
 function TextSize() {
     const [i, setI] = useState(1)
     useEffect(() => {

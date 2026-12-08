@@ -38,12 +38,12 @@ describe('sliceFor', () => {
 })
 
 describe('fieldTrace', () => {
-    test('add: rs, rt and rd stop where the ALU combines them, or at the register write', () => {
+    test('add: rs and rt go on through the ALU to the register write, rd to the register number', () => {
         const trace = at(2)
-        expect(sorted(trace('rs').ends)).toEqual(['alu.a'])
-        expect(sorted(trace('rs').wires)).toEqual(['alu.a', 'regs.readReg1'])
-        expect(sorted(trace('rt').ends)).toEqual(['alu.b'])
-        expect(sorted(trace('rt').wires)).toEqual(['alu.b', 'aluSrcMux.a', 'regs.readReg2'])
+        expect(sorted(trace('rs').ends)).toEqual(['regs.writeData'])
+        expect(sorted(trace('rs').wires)).toEqual(['alu.a', 'memToRegMux.a', 'regs.readReg1', 'regs.writeData'])
+        expect(sorted(trace('rt').ends)).toEqual(['regs.writeData'])
+        expect(sorted(trace('rt').wires)).toEqual(['alu.b', 'aluSrcMux.a', 'memToRegMux.a', 'regs.readReg2', 'regs.writeData'])
         expect(sorted(trace('rd').ends)).toEqual(['regs.writeReg'])
     })
 
@@ -51,12 +51,14 @@ describe('fieldTrace', () => {
         const trace = at(0)
         expect(sorted(trace('rt').ends)).toEqual(['regs.writeReg'])
         expect(sorted(trace('rt').wires)).not.toContain('regs.readReg2')   // read, but not used
-        expect(sorted(trace('imm').wires)).toEqual(['alu.b', 'aluSrcMux.b', 'signExt.in'])
-        expect(sorted(trace('imm').ends)).toEqual(['alu.b'])
+        expect(sorted(trace('imm').wires)).toEqual(['alu.b', 'aluSrcMux.b', 'memToRegMux.a', 'regs.writeData', 'signExt.in'])
+        expect(sorted(trace('imm').ends)).toEqual(['regs.writeData'])
     })
 
-    test('beq: imm goes to the branch adder', () => {
-        expect(sorted(at(4)('imm').ends)).toEqual(['branchAdd.b'])
+    test('beq: imm goes through the branch adder to the PC', () => {
+        const trace = at(4)('imm')
+        expect(trace.wires).toContain('branchAdd.b')
+        expect(sorted(trace.ends)).toEqual(['pc.d'])
     })
 
     test('sw: rt is the value stored', () => {
@@ -104,10 +106,19 @@ describe('traceFields: several traces together', () => {
         expect(t.ends.get('aluSrcMux.sel')).toEqual(['opcode'])
     })
 
-    test('a single trace in a group of several still stops where it meets an untraced value', () => {
+    test('a trace that meets an untraced value goes on with it as other', () => {
         const t = groupsAt(2)(g('rs'), g('rd'))
-        expect(t.ends.get('alu.a')).toEqual(['rs'])
+        expect(t.wires.get('alu.a')).toEqual(['rs'])
+        expect(t.ports.get('alu.out')).toEqual(['rs', 'other'])
+        expect(t.ends.get('regs.writeData')).toEqual(['rs', 'other'])
+        expect(t.ends.has('alu.a')).toBe(false)
         expect(t.ends.get('regs.writeReg')).toEqual(['rd'])
+    })
+
+    test('other is only for what stays untraced: rs and rt meeting at the ALU carry no other', () => {
+        const t = groupsAt(2)(g('rs'), g('rt'))
+        expect(t.ports.get('alu.out')).toEqual(['rs', 'rt'])
+        expect([...t.ports.values()].flat()).not.toContain('other')
     })
 
     test('Slices are listed with the key that starts from them', () => {

@@ -2,6 +2,7 @@ import { toSigned } from '#src/sim/bits.ts'
 
 // Value display rules from docs/BroncoSPUR/Decisions/UI.md ("Wire values").
 
+/** How a value is shown on the canvas and in the Inspector. Chosen per driving port (SimContext's `formatOf`). */
 export type Format = 'hex' | 'bin' | 'dec'
 
 const CYCLE: Format[] = ['hex', 'bin', 'dec']
@@ -40,6 +41,7 @@ export function formatValue(value: number, width: number, format: Format): strin
 
 /** How a stacked value is drawn: `normal` is one full-size line; `hex` and `bin` are smaller, multi-line. */
 export type ValueSize = 'normal' | 'hex' | 'bin'
+/** A formatted value split onto lines (most significant first), and the size to draw it at. */
 export type StackedValue = { lines: string[]; size: ValueSize }
 
 /**
@@ -73,6 +75,7 @@ const PANEL_CYCLE: PanelFormat[] = ['hex+dec', 'hex', 'bin', 'dec']
 export const nextPanelFormat = (f: PanelFormat): PanelFormat =>
     PANEL_CYCLE[(PANEL_CYCLE.indexOf(f) + 1) % PANEL_CYCLE.length]
 
+/** The format toggle's button text for each panel format. */
 export const panelFormatLabel: Record<PanelFormat, string> = { 'hex+dec': 'hex · dec', hex: 'hex', bin: 'bin', dec: 'dec' }
 
 /** A 32-bit word in a panel format: the main text, plus signed decimal beside it for `hex+dec`. */
