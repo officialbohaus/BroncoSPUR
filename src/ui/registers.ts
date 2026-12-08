@@ -1,8 +1,16 @@
-// Which registers the Registers panel lists in full (Decisions/UI, "Left panel"): the
-// special ones, any whose value differs from its starting value, and any that has been
-// written. The rest are hidden: listed compactly by name. Clicking a name overrides
-// that either way (`Overrides`).
+// What the Registers panel lists (Decisions/UI, "Left panel"): every Register component
+// in the circuit (the PC), always in full, then the register file. Of the register
+// file's registers, it lists in full the special ones, any whose value differs from its
+// starting value, and any that has been written. The rest are hidden: listed compactly
+// by name. Clicking a name overrides that either way (`Overrides`).
+import { describe } from '#src/sim/library.ts'
+import type { Circuit } from '#src/sim/types.ts'
 import type { TraceRow } from './trace.ts'
+
+/** The circuit's Register components (e.g. the PC), in circuit order, with their widths. */
+export const circuitRegisters = (circuit: Circuit): { id: string; width: number }[] =>
+    circuit.components.filter(c => c.type === 'Register')
+        .map(c => ({ id: c.id, width: describe(c.type, c.params).outputs[0].width }))
 
 /** $zero, $gp, $sp, $fp and $ra: always listed, whatever they hold. */
 export const SPECIAL_REGISTERS: readonly number[] = [0, 28, 29, 30, 31]

@@ -19,6 +19,7 @@ export const library: Record<string, (params?: any) => ComponentDef> = {
     DataMem: m.dataMem,
     Control: ctl.control,
     AluControl: ctl.aluControl,
+    SwitchBank: ctl.switchBank,
 
     And: g.and,
     Or: g.or,

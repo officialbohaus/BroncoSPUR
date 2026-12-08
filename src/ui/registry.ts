@@ -7,14 +7,20 @@ export type Side = 'left' | 'right' | 'top' | 'bottom'
 
 export type IconName = 'register' | 'memory' | 'alu' | 'cpu' | 'regfile'
 
+/** Port names by side, each side in drawing order (top→bottom or left→right). */
+export type PortSides = Partial<Record<Side, string[]>>
+
 export type Visual = {
     /** Card title, e.g. "Mux". The subtitle is always the component id. */
     title: string
     /** Major units are full cards with an icon; everything else is a compact pill. */
     tier: 'card' | 'pill'
     icon?: IconName
-    /** Every port, by side, in drawing order (top→bottom or left→right). */
-    ports: Partial<Record<Side, string[]>>
+    /**
+     * Every port, by side, in drawing order. A function when the ports depend on the
+     * component's params (a SwitchBank's signals); read it with `portsOf`.
+     */
+    ports: PortSides | ((params: Record<string, any>) => PortSides)
     /** Extra text after the title, from the component's params (e.g. a constant's value). */
     summary?: (params: Record<string, any>) => string
     /** Show each output's value in its port chip (default true). Off where the value is already visible. */
@@ -44,6 +50,7 @@ export const registry: Record<string, Visual> = {
     Constant: { title: 'Const', tier: 'pill', ports: { right: ['out'] }, summary: p => String(p.value ?? 0), showValues: false },
     Mux2: { title: 'Mux', tier: 'pill', ports: { left: ['a', 'b'], right: ['out'], top: ['sel'] } },
     AluControl: { title: 'ALU control', tier: 'pill', ports: { left: ['funct'], right: ['op'], bottom: ['ALUOp'] } },
+    SwitchBank: { title: 'Manual control', tier: 'card', icon: 'cpu', ports: p => ({ right: Object.keys(p.signals ?? { out: 1 }) }) },
     SignExtend: { title: 'Sign-extend', tier: 'pill', ports: { left: ['in'], right: ['out'] } },
     ShiftLeft2: { title: 'Shift left 2', tier: 'pill', ports: { left: ['in'], right: ['out'] } },
     Slice: {
@@ -61,7 +68,7 @@ export const registry: Record<string, Visual> = {
 }
 
 /** Component types whose outputs are control signals (see "Control wires" in Decisions/UI). */
-const CONTROL_SOURCES = new Set(['Control', 'AluControl'])
+const CONTROL_SOURCES = new Set(['Control', 'AluControl', 'SwitchBank'])
 export const isControlSource = (type: string) => CONTROL_SOURCES.has(type)
 
 export function visualFor(type: string): Visual {
@@ -70,9 +77,13 @@ export function visualFor(type: string): Visual {
     return v
 }
 
+/** A component's ports by side, from its visual and its params. */
+export const portsOf = (visual: Visual, params: Record<string, any> = {}): PortSides =>
+    typeof visual.ports === 'function' ? visual.ports(params) : visual.ports
+
 /** The side a port is drawn on. */
-export function sideOf(visual: Visual, port: string): Side {
-    for (const [side, names] of Object.entries(visual.ports) as [Side, string[]][])
+export function sideOf(visual: Visual, port: string, params?: Record<string, any>): Side {
+    for (const [side, names] of Object.entries(portsOf(visual, params)) as [Side, string[]][])
         if (names.includes(port)) return side
     throw new Error(`Port "${port}" isn't placed in the "${visual.title}" registry entry`)
 }

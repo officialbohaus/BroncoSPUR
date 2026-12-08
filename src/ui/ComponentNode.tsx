@@ -2,7 +2,7 @@ import { Handle, Position, useStore, useUpdateNodeInternals, type NodeProps } fr
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { formatStacked, type StackedValue } from './format.ts'
 import { Icon } from './Icon.tsx'
-import { isControlSource, type Side } from './registry.ts'
+import { isControlSource, portsOf, type Side } from './registry.ts'
 import { useSim } from './SimContext.ts'
 import type { ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { measure } from './measure.ts'
@@ -83,7 +83,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const widths = new Map(data.outputs.map(p => [p.name, p.width]))
     const tier = visual.tier
     // A drawing may move ports to other sides (Control's outputs along the bottom).
-    const ports = proto?.ports ?? visual.ports
+    const ports = proto?.ports ?? portsOf(visual, params)
     const portsOn = (s: Side) => ports[s] ?? []
 
     const inputWidths = new Map(data.inputs.map(p => [p.name, p.width]))

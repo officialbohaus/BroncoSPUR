@@ -20,13 +20,16 @@ describe('toFlow', () => {
         expect(e.data).toMatchObject({ from: 'aluOp.out', width: 4, control: false })
     })
 
-    test('the stub has no control wires', () => {
-        expect(toFlow(stub).edges.every(e => !e.data!.control)).toBe(true)
+    test("the stub's only control wire is the switch bank's sel", () => {
+        const control = toFlow(stub).edges.filter(e => e.data!.control)
+        expect(control.map(e => [e.data!.from, e.id])).toEqual([['control.sel', 'mux.sel']])
+        expect(control[0].data!.signal).toBe('sel')
     })
 
-    test('only Control and AluControl outputs count as control sources', () => {
+    test('only Control, AluControl and SwitchBank outputs count as control sources', () => {
         expect(isControlSource('Control')).toBe(true)
         expect(isControlSource('AluControl')).toBe(true)
+        expect(isControlSource('SwitchBank')).toBe(true)
         expect(isControlSource('Constant')).toBe(false)
         expect(isControlSource('Mux2')).toBe(false)
     })

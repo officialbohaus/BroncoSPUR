@@ -21,6 +21,10 @@ export interface ComponentDef<S = any> {
     // for components that hold a program (e.g. InstrMem): build the state that
     // holds `words`, starting at byte address `base`. Used by Simulator.load().
     load?(words: number[], base: number): S;
+
+    // for components a person sets by hand (e.g. SwitchBank): the state after setting
+    // `key` to `value`. Used by Simulator.set(), between clock edges.
+    set?(state: S, key: string, value: number): S;
 }
 
 export type ComponentInstance = { id: string; type: string; params?: Record<string, any> };

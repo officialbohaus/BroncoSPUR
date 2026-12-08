@@ -22,6 +22,11 @@ export type SimView = {
     reset(): void
     /** Loads a program (see Simulator.load): cycle 0, empty history, pins and changes cleared. */
     load(words: number[]): void
+    /**
+     * Sets a hand-set input (a SwitchBank signal) between clock edges (see Simulator.set).
+     * The cycle stays put; the current cycle's snapshot and trace row are redone.
+     */
+    set(id: string, key: string, value: number): void
 
     /** The message from the last action that threw (e.g. a misaligned `lw`); cleared by Back, Reset and load. */
     error: string | null
@@ -161,6 +166,19 @@ export function useSimulator(circuit: CircuitFile, program?: number[]): SimView 
         load: (words: number[]) => {
             sim.load(words)
             restart()
+        },
+        set: (id: string, key: string, value: number) => {
+            try {
+                sim.set(id, key, value)
+            } catch (e) {
+                setError(e instanceof Error ? e.message : String(e))
+                return
+            }
+            const snap = snapshot()
+            setHistory(h => [...h.slice(0, -1), snap])
+            const r = row()
+            setTrace(t => r.length ? [...t.slice(0, -1), r[0]] : t)
+            bump()
         },
         error,
         dismissError: () => setError(null),

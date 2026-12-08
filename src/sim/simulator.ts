@@ -349,6 +349,29 @@ export class Simulator {
         this.initSimState = this.getSimState()
     }
 
+    /**
+     * Sets a hand-set input between clock edges, e.g. `set("control", "sel", 1)` flips a
+     * SwitchBank's `sel`, then settles so every output reflects it. Not a step: the cycle
+     * and history stay where they are. Stepping back past a cycle restores the switches
+     * as they were then; `reset()` keeps them as they are now.
+     * @throws if `id` doesn't exist or can't be set by hand, or `key` isn't one of its inputs
+     */
+    set(id: string, key: string, value: number) {
+        const def = this.defs.get(id)
+        if (!def) throw new Error(`set("${id}"): no such component`)
+        if (!def.set) throw new Error(`set("${id}"): this component can't be set by hand`)
+        // all or nothing, like step(): if settling throws, nothing changes
+        const before = this.getSimState()
+        try {
+            this.state.set(id, def.set(this.state.get(id), key, value))
+            this.settle()
+        } catch (e) {
+            this.state = before.state
+            this.values = before.values
+            throw e
+        }
+    }
+
     get canBack(): boolean {
         return this.cycle > 0 && this.historyBalance > 0
     }
@@ -374,10 +397,15 @@ export class Simulator {
         this.historyBalance -= 1
     }
 
+    /** Back to cycle 0. Hand-set inputs (see `set()`) keep their current values. */
     reset() {
         if (this.history.length < 1) return
-        this.state = structuredClone(this.initSimState.state)
+        const state = structuredClone(this.initSimState.state)
+        for (const [id, def] of this.defs)
+            if (def.set) state.set(id, this.state.get(id))
+        this.state = state
         this.values = new Map(this.initSimState.values)
+        this.settle()
         this.cycle = 0
         this.history = []
         this.historyBalance = this.HISTORY_SIZE

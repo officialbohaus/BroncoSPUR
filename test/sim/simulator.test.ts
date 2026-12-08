@@ -511,3 +511,62 @@ describe('step is all or nothing', () => {
         expect(() => sim.step()).toThrow(/misaligned/)   // and it fails the same way again
     })
 })
+
+describe('set (hand-set inputs)', () => {
+    // pc + 4, or pc + 8 when the switch is on
+    const switched = (): Circuit => ({
+        version: 1,
+        components: [
+            { id: 'pc', type: 'Register' },
+            { id: 'four', type: 'Constant', params: { value: 4 } },
+            { id: 'eight', type: 'Constant', params: { value: 8 } },
+            { id: 'add4', type: 'Adder' },
+            { id: 'add8', type: 'Adder' },
+            { id: 'sw', type: 'SwitchBank', params: { signals: { sel: 1 } } },
+            { id: 'mux', type: 'Mux2' },
+        ],
+        wires: [
+            { from: 'pc.q', to: 'add4.a' }, { from: 'four.out', to: 'add4.b' },
+            { from: 'pc.q', to: 'add8.a' }, { from: 'eight.out', to: 'add8.b' },
+            { from: 'add4.sum', to: 'mux.a' }, { from: 'add8.sum', to: 'mux.b' },
+            { from: 'sw.sel', to: 'mux.sel' }, { from: 'mux.out', to: 'pc.d' },
+        ],
+    })
+
+    test('settles at once, without a clock edge', () => {
+        const sim = new Simulator(switched())
+        sim.set('sw', 'sel', 1)
+        expect(sim.cycle).toBe(0)
+        expect(sim.get('pc.q')).toBe(0)
+        expect(sim.get('mux.out')).toBe(8)
+    })
+
+    test('Back restores the switch as it was on that cycle', () => {
+        const sim = new Simulator(switched())
+        sim.step()                       // pc = 4, sel = 0
+        sim.set('sw', 'sel', 1)
+        sim.step()                       // pc = 12
+        expect(sim.get('pc.q')).toBe(12)
+        sim.back()
+        expect(sim.get('pc.q')).toBe(4)
+        expect(sim.get('sw.sel')).toBe(1)   // set before that step
+        sim.back()
+        expect(sim.get('sw.sel')).toBe(0)
+    })
+
+    test('Reset goes to cycle 0 but keeps the switches', () => {
+        const sim = new Simulator(switched())
+        sim.step()
+        sim.set('sw', 'sel', 1)
+        sim.reset()
+        expect(sim.get('pc.q')).toBe(0)
+        expect(sim.get('sw.sel')).toBe(1)
+        expect(sim.get('mux.out')).toBe(8)
+    })
+
+    test('throws for a component that cannot be set, or one that does not exist', () => {
+        const sim = new Simulator(switched())
+        expect(() => sim.set('pc', 'q', 1)).toThrow(/can't be set/)
+        expect(() => sim.set('nope', 'sel', 1)).toThrow(/no such component/)
+    })
+})
