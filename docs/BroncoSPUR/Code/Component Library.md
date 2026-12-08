@@ -37,6 +37,7 @@ export const register = ({ width = 32, initial = 0 } = {}): ComponentDef<number>
 | `DataMem` | `memory.ts` | `init` = `{ [byte address]: word }` | `addr`, `writeData` (32), `memRead`, `memWrite` (1) → `readData` (32) | Sparse `Map` like `InstrMem`. Reads only while `memRead` is 1 (0 otherwise); writes on the clock edge while `memWrite` is 1. Misaligned addresses throw only while reading or writing. |
 | `Control` | `control.ts` | `table` = `MIPS_CONTROL` | `opcode` (6) → `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1), `ALUOp` (2) | Looks the opcode up in a decode table (`decodeTables.ts`). Don't-cares (`null`) simulate as 0. An unknown opcode gives all zeros. Never throws. |
 | `AluControl` | `control.ts` | none | `ALUOp` (2), `funct` (6) → `op` (4) | `00` → add, `01` → sub, `10` → by funct (add sub and or slt). Anything unknown → add. Never throws. |
+| `SwitchBank` | `control.ts` | `signals` = `{ out: 1 }` (name → width), `initial` = `{}` | → one output per signal, named after it | Control set by hand: the manual switch bank from [[Decisions/Control Signals\|Control Signals]]. Holds each value across clock edges. Its `set` hook lets `sim.set(id, signal, value)` change one between edges; `reset()` keeps the switches as they are. Drawn as a column of switches you click on the canvas. |
 
 **Decoders never throw.** `InstrMem` reads `0x00000000` before a program is loaded and past its end, and every settle evaluates `Control` and `AluControl`, so an unknown code has to decode to something harmless. `0x00000000` is opcode 0 (R-type) with funct 0, which runs as `add $0, $0, $0`, a no-op because `$0` ignores writes.
 
@@ -52,7 +53,7 @@ Two implementation notes worth knowing:
 export const library: Record<string, (params?: any) => ComponentDef> = {
     Adder: c.adder, Constant: c.constant, Register: c.register, Mux2: c.mux2, Alu: c.alu,
     InstrMem: m.instrMem, Slice: w.slice, SignExtend: w.signExtend, ShiftLeft2: w.shiftLeft2,
-    RegFile: m.regFile, DataMem: m.dataMem, Control: ctl.control, AluControl: ctl.aluControl,
+    RegFile: m.regFile, DataMem: m.dataMem, Control: ctl.control, AluControl: ctl.aluControl, SwitchBank: ctl.switchBank,
     And: g.and, Or: g.or, /* … */ Not: g.not,
 }
 ```

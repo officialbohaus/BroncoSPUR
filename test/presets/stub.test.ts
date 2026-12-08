@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/presets/stub.ts'
-import type { CircuitFile } from '#src/sim/types.ts'
 
-// The stub with its mux select changed, to drive the sel = 1 path.
-const withSel = (value: 0 | 1): CircuitFile => ({
-    ...stub,
-    components: stub.components.map(c =>
-        c.id === 'sel' ? { ...c, params: { ...c.params, value } } : c),
-})
+// The stub with its mux select switched to 1, to drive the pc + 8 path.
+const withSel1 = () => {
+    const sim = new Simulator(stub)
+    sim.set('control', 'sel', 1)
+    return sim
+}
 
 describe('stub preset', () => {
     test('builds a valid simulator', () => {
@@ -25,12 +24,22 @@ describe('stub preset', () => {
     })
 
     test('counts by 8 with sel = 1 (pc + 8 through the ALU)', () => {
-        const sim = new Simulator(withSel(1))
+        const sim = withSel1()
         for (let i = 0; i < 5; i++) {
             expect(sim.get('pc.q')).toBe(i * 8)
             expect(sim.get('alu.out')).toBe((i + 1) * 8)
             sim.step()
         }
+    })
+
+    test('flipping sel mid-run changes the step size from the next edge on', () => {
+        const sim = new Simulator(stub)
+        sim.step(); sim.step()                   // pc = 8
+        sim.set('control', 'sel', 1)
+        expect(sim.get('pc.q')).toBe(8)          // setting a switch isn't a clock edge
+        expect(sim.get('mux.out')).toBe(16)
+        sim.step()
+        expect(sim.get('pc.q')).toBe(16)
     })
 
     describe('layout', () => {

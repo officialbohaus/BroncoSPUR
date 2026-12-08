@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
-import { mips } from '#src/presets/mips.ts'
-import { programs } from '#src/presets/programs.ts'
+import { DEFAULT_PRESET, presets, type Preset } from '#src/presets/index.ts'
 import { Canvas } from '#src/ui/Canvas.tsx'
 import { Icon } from '#src/ui/Icon.tsx'
 import { Inspector } from '#src/ui/Inspector.tsx'
@@ -10,11 +9,18 @@ import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
 
-const circuit = mips
-
 function App() {
+    const [presetIndex, setPresetIndex] = useState(DEFAULT_PRESET)
+    // Keyed by preset, so picking another circuit starts over with a new simulator,
+    // selection and panel state.
+    return <Workbench key={presetIndex} preset={presets[presetIndex]} presetIndex={presetIndex} onPreset={setPresetIndex} />
+}
+
+/** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
+function Workbench({ preset, presetIndex, onPreset }: { preset: Preset; presetIndex: number; onPreset(i: number): void }) {
+    const { circuit, programs } = preset
     const [programIndex, setProgramIndex] = useState(0)
-    const view = useSimulator(circuit, programs[0].words)
+    const view = useSimulator(circuit, programs[0]?.words)
     const [selected, setSelected] = useState<string | null>(null)
 
     const choose = (i: number) => {
@@ -34,13 +40,18 @@ function App() {
                         </span>
                     </div>
                     <span className="header-divider" />
-                    <span className="header-circuit">Single-cycle MIPS</span>
                     <label className="program-select">
+                        <span>Circuit</span>
+                        <select value={presetIndex} onChange={e => onPreset(Number(e.target.value))}>
+                            {presets.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
+                        </select>
+                    </label>
+                    {programs.length > 0 && <label className="program-select">
                         <span>Program</span>
                         <select value={programIndex} onChange={e => choose(Number(e.target.value))}>
                             {programs.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
                         </select>
-                    </label>
+                    </label>}
                     <TextSize />
                     <ThemeToggle />
                 </header>

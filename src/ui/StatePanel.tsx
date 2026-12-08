@@ -5,14 +5,14 @@ import { stateKey } from './changes.ts'
 import { formatAddress, formatRegNumber, formatValue, formatWord, nextPanelFormat, panelFormatLabel, type PanelFormat } from './format.ts'
 import { Icon } from './Icon.tsx'
 import { dataMemId, regFileId, touchesMemory } from './program.ts'
-import { hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
+import { circuitRegisters, hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
 import { useSim } from './SimContext.ts'
 import { hueVars, useFieldLink } from './fieldLink.ts'
 
 // The state panel sections below the Inspector (Decisions/UI, "Left panel"):
 // Registers and Data memory. The PC and current instruction moved to the program strip
 // (ProgramStrip.tsx). Each renders nothing for a circuit without the component it shows
-// (e.g. the stub).
+// (e.g. Data memory in the stub).
 
 /** A collapsible panel section, optionally with a control in its header. Collapsed state doesn't persist across reloads. */
 export function Section({ title, children, open, onToggle, action }: {
@@ -62,7 +62,9 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
 }
 
 /**
- * The registers. Listed in full: the special registers, any whose value isn't its
+ * The registers: first every Register component in the circuit (the PC), always listed,
+ * as a chip named by its id with its width beneath and its value in short hex (`0x04`); then, in its own subsection headed
+ * with the component's id, the register file's, if there is one. Of those, listed in full: the special registers, any whose value isn't its
  * starting value, and any written so far (registers.ts), as a two-column grid of chips
  * like the canvas's port chips: the name (`$t0`) with its number in decimal and hex
  * beneath (`8 · 0x08`), then the value in signed decimal, which shows the full hex word
@@ -77,8 +79,9 @@ export function RegistersSection() {
     const [open, setOpen] = useState(true)
     const [overrides, setOverrides] = useState<Overrides>(new Map())
     const id = regFileId(circuit)
-    if (!id) return null
-    const regs = sim.inspect<number[]>(id) ?? []
+    const standalone = circuitRegisters(circuit)
+    if (!id && standalone.length === 0) return null
+    const regs = id ? sim.inspect<number[]>(id) ?? [] : []
     const init: Record<number, number> = circuit.components.find(c => c.id === id)?.params?.init ?? {}
     const { listed, hidden } = splitRegisters(regs, init, writtenRegisters(trace), overrides)
     const toggle = (r: number, to: 'shown' | 'hidden') => setOverrides(o => new Map(o).set(r, to))
@@ -89,40 +92,62 @@ export function RegistersSection() {
     }
     return (
         <Section title="Registers" open={open} onToggle={() => setOpen(o => !o)}>
-            <div className="reg-grid">
-                {listed.map(r => {
-                    const isChanged = changed.has(stateKey(id, r))
-                    const t = traced(r)
+            {standalone.length > 0 && <div className="reg-grid">
+                {standalone.map(({ id: reg, width }) => {
+                    const v = sim.inspect<number>(reg) ?? 0
+                    // short hex, like a memory address: these hold the PC, an address
+                    const short = formatAddress(v)
                     return (
-                        <div key={r} className={`reg-chip${isChanged ? ' changed' : ''}${t.cls}`} style={t.style}>
-                            <button className="reg-chip-name" onClick={() => toggle(r, 'hidden')} title={`Hide ${REG_NAMES[r]}`}>
-                                <span className="reg-chip-reg">{REG_NAMES[r]}</span>
-                                <span className="reg-chip-num">{r} · {formatRegNumber(r)}</span>
-                            </button>
-                            <span className="reg-chip-value" tabIndex={0} aria-label={`${REG_NAMES[r]} = ${toSigned(regs[r] >>> 0, 32)}, ${formatValue(regs[r], 32, 'hex')}`}>
-                                {toSigned(regs[r] >>> 0, 32)}
-                                <span className="reg-chip-hex" aria-hidden>{formatValue(regs[r], 32, 'hex')}</span>
+                        <div key={reg} className={`reg-chip${changed.has(`${reg}.q`) ? ' changed' : ''}`}>
+                            <span className="reg-chip-name reg-chip-fixed" title={`${reg}: a ${width}-bit Register component`}>
+                                <span className="reg-chip-reg">{reg}</span>
+                                <span className="reg-chip-num">{width}-bit</span>
+                            </span>
+                            <span className="reg-chip-value" tabIndex={0} aria-label={`${reg} = ${short}, ${formatValue(v, width, 'hex')}`}>
+                                {short}
+                                <span className="reg-chip-hex" aria-hidden>{formatValue(v, width, 'hex')}</span>
                             </span>
                         </div>
                     )
                 })}
-            </div>
-            {hidden.length > 0 && (
-                <div className="reg-hidden">
-                    <div className="reg-hidden-label">Hidden</div>
-                    <div className="reg-hidden-list">
-                        {hidden.map(r => (
-                            <button key={r}
-                                className={`reg-hidden-name ${hiddenLook(regs[r], startValue(init, r), changed.has(stateKey(id, r)))}${traced(r).cls}`}
-                                style={traced(r).style}
-                                onClick={() => toggle(r, 'shown')}
-                                title={`${REG_NAMES[r]} / ${r} = ${toSigned(regs[r] >>> 0, 32)} (${formatValue(regs[r], 32, 'hex')}). Click to show.`}>
-                                {REG_NAMES[r]}
-                            </button>
-                        ))}
-                    </div>
+            </div>}
+            {id && <div className="reg-file">
+                <div className="reg-subhead">Register file <span className="reg-subhead-id">{id}</span></div>
+                <div className="reg-grid">
+                    {listed.map(r => {
+                        const isChanged = changed.has(stateKey(id, r))
+                        const t = traced(r)
+                        return (
+                            <div key={r} className={`reg-chip${isChanged ? ' changed' : ''}${t.cls}`} style={t.style}>
+                                <button className="reg-chip-name" onClick={() => toggle(r, 'hidden')} title={`Hide ${REG_NAMES[r]}`}>
+                                    <span className="reg-chip-reg">{REG_NAMES[r]}</span>
+                                    <span className="reg-chip-num">{r} · {formatRegNumber(r)}</span>
+                                </button>
+                                <span className="reg-chip-value" tabIndex={0} aria-label={`${REG_NAMES[r]} = ${toSigned(regs[r] >>> 0, 32)}, ${formatValue(regs[r], 32, 'hex')}`}>
+                                    {toSigned(regs[r] >>> 0, 32)}
+                                    <span className="reg-chip-hex" aria-hidden>{formatValue(regs[r], 32, 'hex')}</span>
+                                </span>
+                            </div>
+                        )
+                    })}
                 </div>
-            )}
+                {hidden.length > 0 && (
+                    <div className="reg-hidden">
+                        <div className="reg-hidden-label">Hidden</div>
+                        <div className="reg-hidden-list">
+                            {hidden.map(r => (
+                                <button key={r}
+                                    className={`reg-hidden-name ${hiddenLook(regs[r], startValue(init, r), changed.has(stateKey(id, r)))}${traced(r).cls}`}
+                                    style={traced(r).style}
+                                    onClick={() => toggle(r, 'shown')}
+                                    title={`${REG_NAMES[r]} / ${r} = ${toSigned(regs[r] >>> 0, 32)} (${formatValue(regs[r], 32, 'hex')}). Click to show.`}>
+                                    {REG_NAMES[r]}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>}
         </Section>
     )
 }

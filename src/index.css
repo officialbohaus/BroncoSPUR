@@ -214,8 +214,6 @@ button:disabled { cursor: default; }
 
 .header-divider { width: 1px; height: 1.25rem; background: var(--border); }
 
-.header-circuit { font-size: 0.8125rem; font-weight: 500; color: var(--text-soft); }
-
 /* ---------- Left panel ---------- */
 
 .panel {
@@ -343,28 +341,76 @@ button:disabled { cursor: default; }
    frame slides with a transition, and its two layouts (the front's full contents and
    the back's header) crossfade. */
 .card-stack { position: relative; flex: 1; min-width: 0; height: 10.5rem; }
+/* The program is a strip of paper and each instruction's card is torn from it, so a card
+   is torn (a zigzag) on each edge that joined another instruction: the first instruction
+   only along the bottom, the last only along the top, the ones between on both. A card
+   with neither (the end-of-program card, or a one-instruction program) is plain.
+   It's drawn in two masked layers: the card itself, filled with the edge colour, and
+   ::before, the paper, inset 1px and inset --tear-inset along a torn edge, so 1px of edge colour
+   shows all round, along the teeth too. --card-edge and --card-bg set the colours. */
 .instr-card {
+  --tooth-w: 20px;
+  --tooth-h: 5px;
+  /* Half a tooth's point angle: the wedge from the point to the tile's far corners. */
+  --tooth-a: atan2(calc(var(--tooth-w) / 2), var(--tooth-h));
+  /* How far the paper's teeth sit inside the card's, so the edge line along the slopes is
+     1px thick: 1 / cos(slope) = √(1 + (2h / w)²), 1.118 for 20 × 5 teeth. Keep it in
+     step with the tooth size. */
+  --tear-inset: 1.118px;
+  --card-edge: var(--border-strong);
+  --card-bg: var(--bg-panel);
+  /* Teeth along the top (pointing up) and bottom (pointing down), the one mirrored from
+     the other. --tear-x shifts the bottom teeth sideways (the card behind, below). The
+     paper's teeth start 1px further left, to line up with the card's. */
+  --tear-x: 0px;
+  --zig-top: conic-gradient(from calc(180deg - var(--tooth-a)) at 50% 0, #000 calc(2 * var(--tooth-a)), #0000 0) 0 0 / var(--tooth-w) var(--tooth-h) repeat-x;
+  --zig-bottom: conic-gradient(from calc(-1 * var(--tooth-a)) at 50% 100%, #000 calc(2 * var(--tooth-a)), #0000 0) var(--tear-x) 100% / var(--tooth-w) var(--tooth-h) repeat-x;
+  --zig-top-in: conic-gradient(from calc(180deg - var(--tooth-a)) at 50% 0, #000 calc(2 * var(--tooth-a)), #0000 0) -1px 0 / var(--tooth-w) var(--tooth-h) repeat-x;
+  --zig-bottom-in: conic-gradient(from calc(-1 * var(--tooth-a)) at 50% 100%, #000 calc(2 * var(--tooth-a)), #0000 0) calc(var(--tear-x) - 1px) 100% / var(--tooth-w) var(--tooth-h) repeat-x;
+  --solid: linear-gradient(#000 0 0);
   position: absolute;
   overflow: hidden;
-  border: 1px solid var(--border-strong);
   border-radius: 0.5rem;
+  background: var(--card-edge);
   transition: top 220ms var(--card-ease), left 220ms var(--card-ease), right 220ms var(--card-ease),
-    bottom 220ms var(--card-ease), background 220ms, border-color 220ms, transform 150ms;
-  --card-ease: cubic-bezier(.2, .8, .2, 1);
+    bottom 220ms var(--card-ease), background 220ms, transform 150ms;
 }
+.instr-card::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: calc(0.5rem - 1px);
+  background: var(--card-bg);
+  transition: background 220ms;
+}
+.instr-card.torn-top { border-top-left-radius: 0; border-top-right-radius: 0; }
+.instr-card.torn-top::before { top: var(--tear-inset); border-top-left-radius: 0; border-top-right-radius: 0; }
+.instr-card.torn-bottom { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.instr-card.torn-bottom::before { bottom: var(--tear-inset); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.instr-card.torn-top:not(.torn-bottom) { mask: var(--solid) bottom / 100% calc(100% - var(--tooth-h)) no-repeat, var(--zig-top); }
+.instr-card.torn-top:not(.torn-bottom)::before { mask: var(--solid) bottom / 100% calc(100% - var(--tooth-h)) no-repeat, var(--zig-top-in); }
+.instr-card.torn-bottom:not(.torn-top) { mask: var(--solid) top / 100% calc(100% - var(--tooth-h)) no-repeat, var(--zig-bottom); }
+.instr-card.torn-bottom:not(.torn-top)::before { mask: var(--solid) top / 100% calc(100% - var(--tooth-h)) no-repeat, var(--zig-bottom-in); }
+.instr-card.torn-top.torn-bottom { mask: var(--solid) center / 100% calc(100% - 2 * var(--tooth-h)) no-repeat, var(--zig-top), var(--zig-bottom); }
+.instr-card.torn-top.torn-bottom::before { mask: var(--solid) center / 100% calc(100% - 2 * var(--tooth-h)) no-repeat, var(--zig-top-in), var(--zig-bottom-in); }
 .instr-card.front {
   top: 1.75rem; left: 0; right: 0; bottom: 0;
   z-index: 3;
-  background: var(--bg-panel);
-  box-shadow: 0 -0.25rem 0.75rem rgba(var(--shadow-rgb), 0.25);
 }
+/* The card behind is as wide as the front one, so the two read as lines of one paper
+   list scrolling up rather than a stack of cards. It ends just above the front card
+   instead of running down behind it, so the gaps between the front card's top teeth show
+   the panel, as along its bottom. Its own bottom teeth reach into those gaps, half a tooth
+   across, so the two tears fit together, 2px apart: one strip, torn between the two lines. */
 .instr-card.back {
-  top: 0; left: 0.75rem; right: 0.75rem; bottom: 1.75rem;
+  top: 0; left: 0; right: 0; bottom: calc(100% - 1.75rem - var(--tooth-h) + 2px);
+  --tear-x: calc(var(--tooth-w) / -2);
   z-index: 2;
-  background: var(--chip-bg);
+  --card-bg: var(--chip-bg);
   cursor: pointer;
 }
-.instr-card.back:hover, .instr-card.back:focus-visible { transform: translateY(-0.1875rem); border-color: var(--text-faint); outline: none; }
+.instr-card.back:hover, .instr-card.back:focus-visible { --card-edge: var(--text-faint); outline: none; }
 
 /* The crossfade: the outgoing layout fades quickly, so it's mostly gone before the
    frame has moved far, and the incoming one fades in just behind it. */
@@ -374,7 +420,7 @@ button:disabled { cursor: default; }
 /* Back layout: a header of cycle number, instruction and (on hover) a Back hint. */
 .ic-head {
   position: absolute;
-  top: 0.3125rem; left: 0.75rem; right: 0.75rem;
+  top: 0.3125rem; left: 1rem; right: 1rem;   /* in line with the front card's text */
   display: flex;
   align-items: baseline;
   gap: 0.75rem;
@@ -390,19 +436,23 @@ button:disabled { cursor: default; }
 .ic-head-hint { display: flex; align-items: center; gap: 0.25rem; font-family: var(--sans); font-size: 0.6875rem; color: var(--text-faint); opacity: 0; transition: opacity 150ms; }
 .instr-card.back:hover .ic-head-hint, .instr-card.back:focus-visible .ic-head-hint { opacity: 1; }
 
-/* Coming and going. Step: the new card rises in front. Back: the old front card drops
-   out of the panel (the focus column clips it), and the card before slides in behind. */
-.instr-card.enter { animation: card-rise 240ms cubic-bezier(.2, .9, .3, 1.1) backwards; }
-.instr-card.tuck { animation: card-tuck 220ms ease-out 60ms backwards; }
-.instr-card.drop { z-index: 4; pointer-events: none; animation: card-drop 240ms cubic-bezier(.4, 0, .7, .4) forwards; }
-.instr-card.fade { z-index: 1; pointer-events: none; animation: card-fade 200ms ease-out forwards; }
-@keyframes card-rise {
-  from { transform: translateY(2.5rem) scale(0.96); opacity: 0; }
-  35% { opacity: 1; }
-}
-@keyframes card-tuck { from { transform: translateY(0.75rem); opacity: 0; } }
-@keyframes card-drop { to { transform: translateY(110%) rotate(1.5deg); } }
-@keyframes card-fade { to { transform: translateY(-0.5rem); opacity: 0; } }
+/* Coming and going: stepping scrolls the paper a line. Every card moves the same way,
+   with the frame's own ease and time, and nothing fades or tilts. The cards that stay
+   move by their frames' transitions: on Step the old front card rises into the back slot
+   (1.75rem up) and shrinks to its header. The others animate the same 1.75rem (--line):
+   Step brings the new card up from a line lower, its bottom feeding in past the focus
+   column's clip, and scrolls the old back card off the top. Back runs it the other way:
+   the card before comes down from above, and the old front card sinks a line under the
+   card growing over it. The two leaving the top travel their own height, so they clear it. */
+.card-stack { --card-ease: cubic-bezier(.2, .8, .2, 1); --line: 1.75rem; --scroll: 220ms var(--card-ease); }
+.instr-card.enter { animation: card-rise var(--scroll) backwards; }
+.instr-card.tuck { animation: card-tuck var(--scroll) backwards; }
+.instr-card.drop { z-index: 2; pointer-events: none; animation: card-drop var(--scroll) forwards; }
+.instr-card.fade { z-index: 1; pointer-events: none; animation: card-fade var(--scroll) forwards; }
+@keyframes card-rise { from { transform: translateY(var(--line)); } }
+@keyframes card-tuck { from { transform: translateY(calc(-100% - 0.5rem)); } }
+@keyframes card-drop { to { transform: translateY(var(--line)); } }
+@keyframes card-fade { to { transform: translateY(calc(-100% - 0.5rem)); } }
 @media (prefers-reduced-motion: reduce) {
   .instr-card, .ic-front, .ic-head { transition: none; animation: none !important; }
   .instr-card.drop, .instr-card.fade { display: none; }
@@ -414,6 +464,18 @@ button:disabled { cursor: default; }
 .strip-controls.inline { flex-direction: row; padding: 0 1rem 0 0; }
 .strip-controls.inline .tool { height: 1.75rem; }
 .strip-head-row { display: flex; align-items: center; }
+/* The clock strip (no program): a plain label row, not a collapse button. */
+.clock-strip .strip-head { cursor: default; }
+.clock-strip .strip-head:hover { color: var(--text-muted); }
+.clock-strip .strip-head-current strong { font-weight: 600; color: var(--text-bright); }
+.clock-hint {
+  margin-left: 1rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-faint);
+}
 .strip-head-row .strip-head { flex: 1; min-width: 0; }
 .focus-meta { display: flex; gap: 1.25rem; font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); }
 .focus-meta strong { font-weight: 400; color: var(--text-bright); }
@@ -427,6 +489,7 @@ button:disabled { cursor: default; }
 
 /* The running line is kept centred, so lines run off both edges: fade them out there. */
 .listing {
+  position: relative;
   overflow-y: auto;
   padding: 0.75rem 0.75rem;
   font-family: var(--mono);
@@ -435,19 +498,39 @@ button:disabled { cursor: default; }
 }
 .listing-line {
   display: grid;
-  grid-template-columns: 1.25rem 3rem 7.5rem 1fr;
+  grid-template-columns: 2.5rem 3rem 7.5rem 1fr;
   align-items: center;
   padding: 0.125rem 0.25rem;
   border-radius: var(--radius);
   color: var(--text-dim);
   white-space: nowrap;
 }
-.listing-pointer { color: var(--ink); font-size: 0.6875rem; }
+.listing-pointer { display: flex; align-items: center; gap: 0.25rem; color: var(--ink); font-size: 0.6875rem; }
+.listing-pointer-pc { font-family: var(--mono); font-size: 0.625rem; font-weight: 600; letter-spacing: 0.04em; }
 .listing-addr { color: var(--text-muted); }
 .listing-word { color: var(--text-faint); }
-.listing-line.current { background: var(--hover-bg); color: var(--text-strong); }
+.listing-line { position: relative; transition: color 120ms ease-out; }   /* above the marker */
+.listing-line.current { color: var(--text-strong); }
+/* The PC marker: the highlight and `PC ▶`, one element that slides to the current line
+   (ProgramStrip.tsx sets its transform and height). */
+.listing-marker {
+  position: absolute;
+  top: 0;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  padding: 0 0.25rem;
+  border-radius: var(--radius);
+  background: var(--hover-bg);
+  transition: transform 140ms ease-out;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .listing-marker, .listing-line { transition: none; }
+}
 .listing-line.current .listing-addr, .listing-line.current .listing-word { color: var(--text-bright); }
-.listing-end { grid-template-columns: 1.25rem 1fr; }
+.listing-end { grid-template-columns: 2.5rem 1fr; }
 
 .react-flow {
   --xy-background-color: var(--bg-canvas);
@@ -844,6 +927,9 @@ button.port-name:hover { color: var(--text-strong); }
 /* A very wide value (-2147483648) squeezes the name side: truncate it, don't overflow. */
 .reg-chip-reg, .reg-chip-num { overflow: hidden; text-overflow: ellipsis; }
 .reg-chip-name:hover .reg-chip-reg { text-decoration: underline dotted; text-underline-offset: 3px; }
+/* A Register component's chip (the PC): always listed, so its name isn't a hide button. */
+.reg-chip-fixed { cursor: default; }
+.reg-chip-fixed:hover .reg-chip-reg { text-decoration: none; }
 .reg-chip-value {
   display: flex;
   align-items: center;
@@ -886,6 +972,10 @@ button.port-name:hover { color: var(--text-strong); }
 
 /* Hidden registers: names only, wrapping. Gray, white if holding a nonzero value other
    than its start, lime with a glow if it changed on the last step. */
+/* The register file's registers, set apart from the Register components (the PC) above. */
+.reg-grid + .reg-file { margin-top: 0.75rem; padding-top: 0.625rem; border-top: 1px solid var(--border); }
+.reg-subhead { margin-bottom: 0.375rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted); }
+.reg-subhead-id { margin-left: 0.375rem; font-family: var(--mono); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-faint); }
 .reg-hidden { margin-top: 0.625rem; padding-top: 0.5rem; border-top: 1px dashed var(--border); }
 .reg-hidden-label { margin-bottom: 0.375rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted); }
 .reg-hidden-list { display: flex; flex-wrap: wrap; gap: 0.25rem 0.625rem; }

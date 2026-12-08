@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { hiddenLook, SPECIAL_REGISTERS, splitRegisters, writtenRegisters } from '#src/ui/registers.ts'
+import { circuitRegisters, hiddenLook, SPECIAL_REGISTERS, splitRegisters, writtenRegisters } from '#src/ui/registers.ts'
+import { mips } from '#src/presets/mips.ts'
+import { stub } from '#src/presets/stub.ts'
 import type { TraceRow } from '#src/ui/trace.ts'
 
 const zeros = () => Array<number>(32).fill(0)
@@ -66,5 +68,25 @@ describe('writtenRegisters', () => {
             row({ kind: 'reg', reg: 13, value: 1 }),   // current row: not yet
         ]
         expect([...writtenRegisters(rows)].sort((a, b) => a - b)).toEqual([8, 12])
+    })
+})
+
+describe('circuitRegisters', () => {
+    test("every preset's PC is listed, with its width", () => {
+        expect(circuitRegisters(stub)).toEqual([{ id: 'pc', width: 32 }])
+        expect(circuitRegisters(mips)).toEqual([{ id: 'pc', width: 32 }])
+    })
+
+    test('lists Register components only, in circuit order, with a width param honoured', () => {
+        const circuit = {
+            version: 1 as const,
+            components: [
+                { id: 'b', type: 'Register', params: { width: 8 } },
+                { id: 'regs', type: 'RegFile' },
+                { id: 'a', type: 'Register' },
+            ],
+            wires: [],
+        }
+        expect(circuitRegisters(circuit)).toEqual([{ id: 'b', width: 8 }, { id: 'a', width: 32 }])
     })
 })

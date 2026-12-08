@@ -9,6 +9,7 @@ import { ALU_OP } from '#src/sim/components/basic.ts'
 import './controlVisuals.css'
 import { dataMemC, instrMemC, regFileC } from './memoryBodies.tsx'
 import { controlC } from './controlBody.tsx'
+import { switchBankC } from './switchBody.tsx'
 
 export type BodyProps = {
     id: string
@@ -268,6 +269,7 @@ const sliceC: Proto = {
 
 const TABLE: Record<string, Proto> = {
     Mux2: muxC, Alu: aluC, Slice: sliceC, RegFile: regFileC, InstrMem: instrMemC, DataMem: dataMemC, Control: controlC,
+    SwitchBank: switchBankC,
 }
 
 /** The schematic drawing for a component type, if it has one. */

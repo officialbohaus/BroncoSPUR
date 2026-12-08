@@ -8,8 +8,10 @@ pc ──┬──► pcAdd (pc + 4) ───────► mux.a
      │                               mux ──► pc.d
      └──► alu (pc + eight) ──────► mux.b
             ▲      ▲                 ▲
-          eight  aluOp (4-bit)      sel (1-bit)
+          eight  aluOp (4-bit)      control.sel (1-bit switch)
 
+The mux select comes from a SwitchBank, so it can be flipped while stepping: 0 counts
+by 4, 1 counts by 8.
 */
 export const stub: CircuitFile = {
     version: 1,
@@ -18,7 +20,7 @@ export const stub: CircuitFile = {
         { id: 'four',  type: 'Constant', params: { value: 4 } },
         { id: 'eight', type: 'Constant', params: { value: 8 } },
         { id: 'aluOp', type: 'Constant', params: { value: ALU_OP.add, width: 4 } },
-        { id: 'sel',   type: 'Constant', params: { value: 0, width: 1 } },
+        { id: 'control', type: 'SwitchBank', params: { signals: { sel: 1 } } },
         { id: 'pcAdd', type: 'Adder' },
         { id: 'alu',   type: 'Alu' },
         { id: 'mux',   type: 'Mux2' },
@@ -34,7 +36,7 @@ export const stub: CircuitFile = {
         // choose between them and loop back into the PC
         { from: 'pcAdd.sum', to: 'mux.a' },
         { from: 'alu.out',   to: 'mux.b' },
-        { from: 'sel.out',   to: 'mux.sel' },
+        { from: 'control.sel', to: 'mux.sel' },
         { from: 'mux.out',   to: 'pc.d' },
     ],
     layout: {
@@ -43,7 +45,7 @@ export const stub: CircuitFile = {
             four:  { id: 'four',  x: 256,  y: 224, rotation: 0 },
             eight: { id: 'eight', x: -16,  y: 320, rotation: 0 },
             aluOp: { id: 'aluOp', x: 0,    y: 400, rotation: 0 },
-            sel:   { id: 'sel',   x: 512,  y: 160, rotation: 0 },
+            control: { id: 'control', x: 448, y: 32,  rotation: 0 },
             pcAdd: { id: 'pcAdd', x: 224,  y: 144, rotation: 0 },
             alu:   { id: 'alu',   x: 176,  y: 304, rotation: 0 },
             mux:   { id: 'mux',   x: 480,  y: 240, rotation: 0 },

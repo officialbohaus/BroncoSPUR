@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { aluControl, control } from '#src/sim/components/control.ts'
+import { aluControl, control, switchBank } from '#src/sim/components/control.ts'
 import { ALU_OP } from '#src/sim/components/basic.ts'
 import { describe as describePorts } from '#src/sim/library.ts'
 
@@ -50,5 +50,33 @@ describe('AluControl', () => {
     test('an unknown funct or ALUOp gives add, without throwing', () => {
         expect(aluOp(0b10, 0x00)).toBe(ALU_OP.add)   // sll, the all-zero word
         expect(aluOp(0b11, 0x20)).toBe(ALU_OP.add)
+    })
+})
+
+describe('switchBank', () => {
+    test('one output per signal, in order, with its width', () => {
+        expect(describePorts('SwitchBank', { signals: { sel: 1, op: 4 } }).outputs)
+            .toEqual([{ name: 'sel', width: 1 }, { name: 'op', width: 4 }])
+    })
+
+    test('outputs its state, starting from initial (missing ones at 0)', () => {
+        const def = switchBank({ signals: { sel: 1, op: 4 }, initial: { op: 2 } })
+        expect(def.evaluate({}, def.initState!())).toEqual({ sel: 0, op: 2 })
+    })
+
+    test('set changes one signal, truncated to its width, without touching the old state', () => {
+        const def = switchBank({ signals: { sel: 1, op: 4 } })
+        const before = def.initState!()
+        expect(def.set!(before, 'op', 0x13)).toEqual({ sel: 0, op: 3 })
+        expect(before).toEqual({ sel: 0, op: 0 })
+    })
+
+    test('set throws on a signal it does not have', () => {
+        const def = switchBank({ signals: { sel: 1 } })
+        expect(() => def.set!(def.initState!(), 'nope', 1)).toThrow(/nope/)
+    })
+
+    test('has no clock, so a step keeps its values', () => {
+        expect(switchBank().clock).toBeUndefined()
     })
 })
