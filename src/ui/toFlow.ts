@@ -2,6 +2,7 @@ import type { Edge, Node } from '@xyflow/react'
 import { describe } from '#src/sim/library.ts'
 import type { CircuitFile, Port } from '#src/sim/types.ts'
 import { isControlSource, visualFor, type Visual } from './registry.ts'
+import { placeUnpositioned } from './defaultLayout.ts'
 
 /** What each React Flow node carries: the component, how it's drawn, and its ports. */
 export type ComponentData = {
@@ -41,17 +42,19 @@ const split = (ref: string) => {
 }
 
 /**
- * Converts a circuit file into React Flow nodes and edges. Positions come only from
- * `layout.nodes`; ports and widths come from the sim library via `describe()`.
+ * Converts a circuit file into React Flow nodes and edges. Positions come from
+ * `layout.nodes`; a component without one is placed by `placeUnpositioned`
+ * (defaultLayout.ts), so the layout may be empty. Ports and widths come from the sim
+ * library via `describe()`.
  * Handle ids are port names. Edge ids are the wire's `to` port, which is unique
  * because an input has exactly one driver.
  */
 export function toFlow(circuit: CircuitFile): { nodes: ComponentNode[]; edges: WireEdge[] } {
     const byId = new Map(circuit.components.map(c => [c.id, c]))
+    const placed = placeUnpositioned(circuit)
 
     const nodes: ComponentNode[] = circuit.components.map(c => {
-        const pos = circuit.layout.nodes[c.id]
-        if (!pos) throw new Error(`Component "${c.id}" has no layout entry`)
+        const pos = circuit.layout.nodes[c.id] ?? placed[c.id]
         const { inputs, outputs } = describe(c.type, c.params)
         return {
             id: c.id,

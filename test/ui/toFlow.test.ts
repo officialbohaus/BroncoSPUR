@@ -34,8 +34,9 @@ describe('toFlow', () => {
         expect(isControlSource('Mux2')).toBe(false)
     })
 
-    test('throws on a component with no layout entry', () => {
-        const nodes = Object.fromEntries(Object.entries(stub.layout.nodes).filter(([id]) => id !== 'pc'))
-        expect(() => toFlow({ ...stub, layout: { nodes } })).toThrow(/pc/)
+    test('places components with no layout entry instead of throwing', () => {
+        const { nodes } = toFlow({ ...stub, layout: { nodes: {} } })
+        expect(nodes.map(n => n.id)).toEqual(stub.components.map(c => c.id))
+        expect(nodes[0].position).toEqual({ x: 0, y: 0 })
     })
 })

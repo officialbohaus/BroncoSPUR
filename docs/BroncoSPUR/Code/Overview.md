@@ -66,6 +66,7 @@ src/
     ProgramStrip.tsx    the strip under the canvas: instruction cards, step controls, program listing
     registry.ts         how each component type is drawn
     toFlow.ts           circuit → React Flow nodes and edges
+    defaultLayout.ts    positions for components the layout leaves out
     format.ts           hex/bin/dec formatting, stacked (multi-line) values
     measure.ts          size of a formatted value, for node sizing
     ValueText.tsx       draws a stacked value
