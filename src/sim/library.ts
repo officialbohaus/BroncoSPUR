@@ -1,34 +1,13 @@
-import * as c from "./components/basic";
-import * as ctl from "./components/control";
-import * as g from "./components/gates";
-import * as m from "./components/memory";
-import * as w from "./components/wiring";
-import type { ComponentDef, Port } from "./types";
+import { components } from "./components/index.ts";
+import type { ComponentDef, Port } from "./types.ts";
 
-export const library: Record<string, (params?: any) => ComponentDef> = {
-    Adder: c.adder,
-    Constant: c.constant,
-    Register: c.register,
-    Mux2: c.mux2,
-    Alu: c.alu,
-    InstrMem: m.instrMem,
-    Slice: w.slice,
-    SignExtend: w.signExtend,
-    ShiftLeft2: w.shiftLeft2,
-    RegFile: m.regFile,
-    DataMem: m.dataMem,
-    Control: ctl.control,
-    AluControl: ctl.aluControl,
-    SwitchBank: ctl.switchBank,
-
-    And: g.and,
-    Or: g.or,
-    Xor: g.xor,
-    Nand: g.nand,
-    Nor: g.nor,
-    Xnor: g.xnor,
-    Not: g.not,
-}
+/**
+ * Every component type, by name: the factory that builds its definition from its
+ * params. It's the generated index of src/sim/components/ (one file per type, see
+ * docs/BroncoSPUR/Code/Adding a Component.md), so a new type is registered by adding
+ * its file, not by editing this.
+ */
+export const library: Record<string, (params?: any) => ComponentDef> = components
 
 /**
  * The ports of a component type, read from its library definition, so ports are

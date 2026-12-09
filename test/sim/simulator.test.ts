@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { Simulator } from "#src/sim/simulator.ts"
 import type { Circuit } from '#src/sim/types.ts'
-import { ALU_OP } from '#src/sim/components/basic.ts'
+import { ALU_OP } from '#src/sim/shared/aluOps.ts'
 
 const pcCounter = (): Circuit => ({
     version: 1,
@@ -568,5 +568,19 @@ describe('set (hand-set inputs)', () => {
         const sim = new Simulator(switched())
         expect(() => sim.set('pc', 'q', 1)).toThrow(/can't be set/)
         expect(() => sim.set('nope', 'sel', 1)).toThrow(/no such component/)
+    })
+})
+
+describe('params', () => {
+    const one = (params: Record<string, any>) => ({ version: 1 as const, wires: [], components: [{ id: 'rs', type: 'Slice', params }] })
+
+    test('a param the type does not declare is an error naming the ones it does', () => {
+        expect(() => new Simulator(one({ high: 25 }))).toThrow('Slice "rs": unknown param "high" (takes width, hi, lo)')
+    })
+
+    test('declared params are fine, and a type with none says so', () => {
+        expect(() => new Simulator(one({ hi: 25, lo: 21 }))).not.toThrow()
+        expect(() => new Simulator({ version: 1, wires: [], components: [{ id: 'ac', type: 'AluControl', params: { x: 1 } }] }))
+            .toThrow('AluControl "ac": unknown param "x" (takes no params)')
     })
 })

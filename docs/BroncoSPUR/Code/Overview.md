@@ -37,15 +37,20 @@ src/
   sim/
     simulator.ts        the Simulator class: build, settle, step, back, reset, load, get, inspect
     types.ts            Port, ComponentDef, ComponentInstance, Wire, Circuit, Layout, CircuitFile
-    library.ts          type name → factory; describe() and libraryTypes()
+    library.ts          type name → factory (the generated index); describe() and libraryTypes()
+    params.ts           the params a type declares; rejecting unknown ones
     bits.ts             mask, trunc, toSigned, bits: unsigned bit helpers
-    components/
-      basic.ts          Adder, Constant, Register, Mux2, Alu (+ ALU_OP codes)
-      gates.ts          And, Or, Xor, Nand, Nor, Xnor, Not (helpers only)
-      memory.ts         InstrMem, RegFile, DataMem
-      wiring.ts         Slice, SignExtend, ShiftLeft2
-      control.ts        Control, AluControl
+    components/         one file per component type, in category folders (see Adding a Component)
+      index.ts          GENERATED: every type, its category, and the typed ComponentEntry
+      Arithmetic/       Adder, Alu
+      Control/          Control, AluControl, SwitchBank
+      Logic/            Mux2, And, Or, Xor, Nand, Nor, Xnor, Not
+      State/            Register, RegFile, InstrMem, DataMem
+      Wiring/           Slice, SignExtend, ShiftLeft2, Constant
+    shared/
+      aluOps.ts         ALU_OP: the P&H 4-bit ALU codes
       decodeTables.ts   the MIPS decode tables, as plain data
+      gates.ts          builds the two-input gates
     tools/
       disassembler.ts   instruction word → assembly text, for display
       circuitBuilder.ts empty: cut for Dec 2, see Checkpoints
@@ -88,7 +93,8 @@ src/
   index.css             theme tokens and all styles
 test/                   mirrors src/ (test/sim, test/ui, test/presets)
 docs/BroncoSPUR/        this vault
-scripts/                docs site generator (npm run docs:site)
+scripts/                docs site generator (npm run docs:site); component index, reference
+                        sheet and scaffold (gen-components.ts, new-component.ts, components/)
 ```
 
 ## Pages in this section
@@ -96,14 +102,16 @@ scripts/                docs site generator (npm run docs:site)
 | Page | Covers |
 |---|---|
 | [[Code/Simulator\|Simulator]] | How a circuit is built, settled, stepped, rewound and reset; history; errors |
-| [[Code/Component Library\|Component Library]] | Every component, the library, `describe()`, the bit helpers, and the checklist for adding a component |
+| [[Code/Adding a Component\|Adding a Component]] | How to add a component type: the file, its doc comment, the UI entry, and the generated index and reference behind it |
+| [[Code/Component Reference\|Component Reference]] | Generated: every component type's params, defaults, ports and examples |
+| [[Code/Component Library\|Component Library]] | What a component is, the library, `describe()`, param checking, the bit helpers and the types |
 | [[Code/UI Overview\|UI Overview]] | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
 | [[Code/UI Architecture\|UI Architecture]] | App layout, `SimContext`, how the UI re-renders around a mutable sim, the canvas, the Inspector, change tracking, layout tools |
 | [[Code/Nodes and Port Chips\|Nodes and Port Chips]] | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
 | [[Code/Wire Routing\|Wire Routing]] | libavoid setup and why each setting is what it is, fan-out, junctions, wire jumps, performance |
 | [[Code/Testing\|Testing]] | What each test file covers, the guard tests, and how to run them |
 
-[[Concepts/Components|Components]] is the long-form explanation of `ComponentDef`, factories and instances; read it before writing a component.
+[[Concepts/Components|Components]] is the long-form explanation of `ComponentDef`, factories and instances; read it before writing a component, then follow [[Code/Adding a Component|Adding a Component]].
 
 ## Conventions
 
@@ -113,6 +121,9 @@ scripts/                docs site generator (npm run docs:site)
 - **The UI never mutates the sim's objects.** It calls `step`/`back`/`reset`/`load`, and reads through `get` and `inspect` (which returns copies).
 - **Tests mirror `src/`**, one file per module, run with Vitest. See [[Code/Testing|Testing]].
 - **Decisions get written down.** When code settles something non-obvious (a libavoid option, a UI rule), the matching note under Decisions is updated in the same change.
+- **A component's documentation lives in its file.** Each component's doc comment is the only place its summary, params, ports, examples and behavior are written: the required tags are in [[Decisions/Component Registration|Component Registration]], and the tests enforce them. Don't describe individual components in hand-written pages; link to the generated [[Code/Component Reference|Component Reference]] instead.
+- **Generated files are never edited by hand.** `src/sim/components/index.ts` and `Code/Component Reference.md` say so at the top; change their source and run `npm run gen:components`. A test fails when either is out of date.
+- **Docs are updated in the same change as the code.** A change to how something works updates its page under Code (and its decision, if one changes), so the docs never describe an older version.
 
 ## Running it
 
@@ -123,4 +134,6 @@ npx vitest run       # all tests once
 npm run lint
 npm run build        # type-check + production build (dist/, including libavoid.wasm)
 npm run docs:site    # rebuild this documentation site into docs-site/
+npm run gen:components            # regenerate the component index and reference sheet
+npm run new:component <Name> [Category]   # start a new component file
 ```

@@ -1,5 +1,5 @@
-import type { CircuitFile } from '#src/sim/types.ts'
-import { ALU_OP } from '#src/sim/components/basic.ts'
+import type { CircuitDesign } from '#src/sim/types.ts'
+import { ALU_OP } from '#src/sim/shared/aluOps.ts'
 
 /*
           ┌──────── four (4) ────────┐
@@ -13,7 +13,7 @@ pc ──┬──► pcAdd (pc + 4) ───────► mux.a
 The mux select comes from a SwitchBank, so it can be flipped while stepping: 0 counts
 by 4, 1 counts by 8.
 */
-export const stub: CircuitFile = {
+export const stub: CircuitDesign = {
     version: 1,
     components: [
         { id: 'pc',    type: 'Register' },

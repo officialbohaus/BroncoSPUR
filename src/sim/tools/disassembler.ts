@@ -1,5 +1,5 @@
 import { bits, toSigned } from "#src/sim/bits.ts"
-import { MIPS_FUNCT } from "#src/sim/components/decodeTables.ts"
+import { MIPS_FUNCT } from "#src/sim/shared/decodeTables.ts"
 
 // For display only: turns an instruction word into assembly text. Covers the
 // Dec 2 subset (add sub and or slt lw sw beq addi) and never throws.

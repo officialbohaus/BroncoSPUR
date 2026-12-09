@@ -1,0 +1,14 @@
+// Where the component registry's files live, as absolute paths.
+import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+
+/** The repository root. */
+export const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+/** The folder of component files: one component per file, in category folders. */
+export const COMPONENTS_DIR = join(ROOT, 'src/sim/components')
+/** The generated index the sim's library re-exports. */
+export const INDEX_FILE = join(COMPONENTS_DIR, 'index.ts')
+/** The generated reference sheet. */
+export const REFERENCE_FILE = join(ROOT, 'docs/BroncoSPUR/Code/Component Reference.md')
+/** The command that regenerates both, for messages. */
+export const GEN_COMMAND = 'npm run gen:components'

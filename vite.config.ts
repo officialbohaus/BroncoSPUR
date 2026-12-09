@@ -1,9 +1,12 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { componentsIndex } from './scripts/components/vitePlugin.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
-  plugins: [react()],
+  // componentsIndex keeps src/sim/components/index.ts in step with the component files
+  // (docs/BroncoSPUR/Code/Adding a Component.md).
+  plugins: [react(), componentsIndex()],
   // GitHub Pages serves the build at https://officialbohaus.github.io/BroncoSPUR/, so built
   // asset URLs need that prefix. `npm run dev` stays at / .
   base: command === 'build' ? '/BroncoSPUR/' : '/',

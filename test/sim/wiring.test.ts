@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { shiftLeft2, signExtend, slice } from '#src/sim/components/wiring.ts'
+import shiftLeft2 from '#src/sim/components/Wiring/ShiftLeft2.ts'
+import signExtend from '#src/sim/components/Wiring/SignExtend.ts'
+import slice from '#src/sim/components/Wiring/Slice.ts'
 import { describe as describePorts } from '#src/sim/library.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 

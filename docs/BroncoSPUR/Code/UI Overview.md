@@ -114,7 +114,7 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Common changes
 
-**Show a new sim component type on the canvas.**
+**Show a new sim component type on the canvas.** Adding the type itself is in [[Code/Adding a Component|Adding a Component]]; on the UI side:
 1. Add a `registry.ts` entry: `title`, `tier` (`card` for a major unit, `pill` otherwise), `icon` for a card, and every port by side, in drawing order. `test/ui/registry.test.ts` fails until each port the type's `describe()` reports is placed exactly once.
 2. If it is stateful, or its outputs ignore some inputs depending on values, add a `RULES` entry in `prototype/activeWires.ts`. Without one, the UI assumes every output depends on every input and nothing is consumed on the clock edge, so its wires won't be highlighted correctly and traces won't stop in the right place.
 3. If its outputs are control signals, add the type to `CONTROL_SOURCES` in `registry.ts`. Its wires are then drawn broken (`ControlBreak`) and left out of routing.

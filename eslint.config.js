@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'docs-site', 'Datapath Simulator Canvas']),
+  globalIgnores(['dist', 'docs-site']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

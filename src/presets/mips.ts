@@ -1,4 +1,4 @@
-import type { CircuitFile } from '#src/sim/types.ts'
+import type { CircuitDesign, ComponentEntry } from '#src/sim/types.ts'
 
 /*
 Single-cycle MIPS: P&H Figure 4.17 without the jump logic. Runs
@@ -15,9 +15,9 @@ add sub and or slt lw sw beq addi.
       branchAnd = Branch AND alu.zero ─► pcSrcMux.sel ─► pc.d
 */
 
-const field = (id: string, hi: number, lo: number) => ({ id, type: 'Slice', params: { hi, lo } })
+const field = (id: string, hi: number, lo: number): ComponentEntry => ({ id, type: 'Slice', params: { hi, lo } })
 
-export const mips: CircuitFile = {
+export const mips: CircuitDesign = {
     version: 1,
     components: [
         // fetch
