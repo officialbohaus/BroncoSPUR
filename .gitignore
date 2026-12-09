@@ -27,5 +27,10 @@ coverage
 # Generated docs site (npm run docs:site)
 /docs-site/
 
-# Claude Code personal settings: permissions, and possibly tokens. Shared settings go in .claude/settings.json.
-.claude/settings.local.json
+# Agent tooling: installed skills (reinstall from skills-lock.json) and personal settings
+.claude/
+.agents/
+
+# Obsidian per-user window layout; the vault's settings and theme stay tracked
+docs/BroncoSPUR/.obsidian/workspace.json
+docs/BroncoSPUR/.obsidian/workspace-mobile.json
