@@ -127,6 +127,7 @@ export const myCircuit: CircuitDesign = {
 | Test | Fails when |
 |---|---|
 | `test/scripts/components/registry.test.ts` | The folder breaks a naming rule, a file doesn't default-export a working factory, or the index or the reference sheet is out of date |
+| `test/scripts/components/docTags.test.ts` | A component's doc comment has no summary, misses an `@param` or `@port`, names a param or port that doesn't exist, has an `@example` that doesn't build, lacks `@behavior` while keeping state, uses an unknown tag, or still has a `TODO`. Each failure lists every problem in that file. |
 | `test/scripts/components/docs.test.ts`, `scan.test.ts` | The doc-comment parser or the folder rules themselves change |
 | `test/ui/registry.test.ts` | A type has no UI registry entry, or the entry doesn't place exactly its ports |
 | `test/sim/simulator.test.ts` ("params") | Unknown params stop being rejected |
@@ -144,6 +145,7 @@ export const myCircuit: CircuitDesign = {
 | `… the default export must be the component's factory function` | The file has no default export, or it isn't a function | `export default (…) => ({ … })` |
 | `Unknown component type: X` | A circuit uses a type that isn't registered | Check the spelling, or regenerate the index |
 | `X "id": unknown param "p" (takes a, b)` | A circuit (or an `@example`) passes a param the type doesn't declare | Use one of the listed params. If the factory reads the param but doesn't destructure it in its signature, destructure it there. |
+| `src/sim/components/<file>:` followed by a list, from `docTags.test.ts` | The doc comment is incomplete | Fix each listed item; the tag table above says what each needs |
 | `[components] index not regenerated: …` in the dev server's log | The plugin found a naming problem, and kept the last good index | Fix what the rest of the message says |
 | `"x" isn't a valid type name` / `isn't a valid category` (scaffold) | The name or category isn't PascalCase | Use PascalCase, with hyphens only between nested categories |
 | A type error saying a value isn't assignable to `never`, in a circuit file | The param isn't one that type takes | Check the reference for the type's params |

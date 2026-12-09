@@ -88,11 +88,14 @@ type Param<T extends ComponentType, K extends string> = K extends keyof Params<T
 export type ComponentEntry =
     | {
         id: string
-        /** **Adder** (Arithmetic): Adds `a` and `b`, wrapping at the width. */
+        /**
+         * **Adder** (Arithmetic): Adds `a` and `b`, wrapping around at the width like a hardware adder with no carry out.
+         * In MIPS: the PC + 4 adder and the branch-target adder.
+         */
         type: 'Adder'
         params?: {
             /**
-             * (undocumented)
+             * Width of both inputs and the sum, in bits.
              *
              * Default: `32`
              */
@@ -101,11 +104,14 @@ export type ComponentEntry =
     }
     | {
         id: string
-        /** **Alu** (Arithmetic): The ALU: performs the operation `op` selects (P&H 4-bit codes) on `a` and `b`, and flags a zero result. */
+        /**
+         * **Alu** (Arithmetic): The ALU: performs the operation `op` selects on `a` and `b`, and sets `zero` when the
+         * result is 0. The op codes are P&H's 4-bit ALU control codes.
+         */
         type: 'Alu'
         params?: {
             /**
-             * (undocumented)
+             * Width of `a`, `b` and `out`, in bits.
              *
              * Default: `32`
              */
@@ -115,31 +121,56 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **AluControl** (Control): ALU control: ALUOp + funct -> the 4-bit ALU code. 00 -> add, 01 -> sub,
-         * 10 -> decoded from funct. Anything unknown -> add (decoders never throw).
+         * **AluControl** (Control): ALU control: turns the 2-bit `ALUOp` from Control and the instruction's `funct` field
+         * into the ALU's 4-bit op code. The second level of P&H's two-level decode.
          */
         type: 'AluControl'
         params?: Record<string, never>
     }
     | {
         id: string
-        /** **And** (Logic): A two-input AND gate (see shared/gates.ts for the width params). */
+        /**
+         * **And** (Logic): A bitwise AND of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
+         * for building datapaths out of gates.
+         */
         type: 'And'
-        params?: Params<'And'>
+        params?: {
+            /**
+             * Width of both inputs and the output, in bits.
+             *
+             * Default: `32`
+             */
+            width?: Param<'And', 'width'>
+            /**
+             * Width of `a` alone, when it differs from `b`'s.
+             *
+             * Default: `width`
+             */
+            widthA?: Param<'And', 'widthA'>
+            /**
+             * Width of `b` alone, when it differs from `a`'s.
+             *
+             * Default: `width`
+             */
+            widthB?: Param<'And', 'widthB'>
+        }
     }
     | {
         id: string
-        /** **Constant** (Wiring): Always outputs `value`, truncated to the width. */
+        /**
+         * **Constant** (Wiring): A fixed value: always outputs `value`, truncated to its width. In MIPS, the 4 added to
+         * the PC.
+         */
         type: 'Constant'
         params?: {
             /**
-             * (undocumented)
+             * The value. Bits above the width are dropped.
              *
              * Default: `0`
              */
             value?: Param<'Constant', 'value'>
             /**
-             * (undocumented)
+             * Width of `out`, in bits.
              *
              * Default: `32`
              */
@@ -148,11 +179,15 @@ export type ComponentEntry =
     }
     | {
         id: string
-        /** **Control** (Control): Main control: opcode -> the P&H control signals. Unknown opcodes give all zeros. */
+        /**
+         * **Control** (Control): Main control: decodes the instruction's opcode into P&H's control signals (Figure 4.18,
+         * plus `addi`), from a decode table stored as data.
+         */
         type: 'Control'
         params?: {
             /**
-             * (undocumented)
+             * The decode table: opcode → one value per signal, with `null`
+             *    for a don't-care. The default is the MIPS table in `src/sim/shared/decodeTables.ts`.
              *
              * Default: `MIPS_CONTROL`
              */
@@ -162,17 +197,14 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **DataMem** (State): Data memory: a sparse Map of byte address -> 32-bit word, like InstrMem. Reads
-         * are combinational and only happen while `memRead` is 1 (readData is 0 otherwise);
-         * writes happen on the clock edge while `memWrite` is 1. A misaligned address is
-         * an error only while reading or writing: for R-type instructions the ALU result
-         * still reaches `addr` and can be anything.
-         * Param `init`: starting contents, { [byte address]: word }, word-aligned.
+         * **DataMem** (State): Data memory: a sparse store of 32-bit words at byte addresses, which `lw` reads and `sw`
+         * writes.
          */
         type: 'DataMem'
         params?: {
             /**
-             * (undocumented)
+             * Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. Addresses
+             *    must be word-aligned, or it throws.
              *
              * Default: `{}`
              */
@@ -182,20 +214,19 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **InstrMem** (State): Instruction memory: read-only during simulation, filled by Simulator.load().
-         * State is a sparse Map of byte address -> 32-bit word; unloaded addresses read as 0.
-         * Only word-aligned reads are allowed (see Decisions/Simulation Semantics).
+         * **InstrMem** (State): Instruction memory: outputs the 32-bit word at byte address `addr`. Read-only while
+         * running; filled by loading a program.
          */
         type: 'InstrMem'
         params?: Record<string, never>
     }
     | {
         id: string
-        /** **Mux2** (Logic): A two-input multiplexer: `out` is `b` when `sel` is 1, `a` otherwise. */
+        /** **Mux2** (Logic): A two-input multiplexer: passes `b` through when `sel` is 1, and `a` when it's 0. */
         type: 'Mux2'
         params?: {
             /**
-             * (undocumented)
+             * Width of `a`, `b` and `out`, in bits.
              *
              * Default: `32`
              */
@@ -204,23 +235,67 @@ export type ComponentEntry =
     }
     | {
         id: string
-        /** **Nand** (Logic): A two-input NAND gate (see shared/gates.ts for the width params). */
+        /**
+         * **Nand** (Logic): A bitwise NAND of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`,
+         * not for building datapaths out of gates.
+         */
         type: 'Nand'
-        params?: Params<'Nand'>
+        params?: {
+            /**
+             * Width of both inputs and the output, in bits.
+             *
+             * Default: `32`
+             */
+            width?: Param<'Nand', 'width'>
+            /**
+             * Width of `a` alone, when it differs from `b`'s.
+             *
+             * Default: `width`
+             */
+            widthA?: Param<'Nand', 'widthA'>
+            /**
+             * Width of `b` alone, when it differs from `a`'s.
+             *
+             * Default: `width`
+             */
+            widthB?: Param<'Nand', 'widthB'>
+        }
     }
     | {
         id: string
-        /** **Nor** (Logic): A two-input NOR gate (see shared/gates.ts for the width params). */
+        /**
+         * **Nor** (Logic): A bitwise NOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
+         * for building datapaths out of gates.
+         */
         type: 'Nor'
-        params?: Params<'Nor'>
+        params?: {
+            /**
+             * Width of both inputs and the output, in bits.
+             *
+             * Default: `32`
+             */
+            width?: Param<'Nor', 'width'>
+            /**
+             * Width of `a` alone, when it differs from `b`'s.
+             *
+             * Default: `width`
+             */
+            widthA?: Param<'Nor', 'widthA'>
+            /**
+             * Width of `b` alone, when it differs from `a`'s.
+             *
+             * Default: `width`
+             */
+            widthB?: Param<'Nor', 'widthB'>
+        }
     }
     | {
         id: string
-        /** **Not** (Logic): A NOT gate: inverts every bit of `a`. */
+        /** **Not** (Logic): A bitwise NOT: inverts every bit of `a`, within its width. */
         type: 'Not'
         params?: {
             /**
-             * (undocumented)
+             * Width of `a` and `out`, in bits.
              *
              * Default: `32`
              */
@@ -229,23 +304,41 @@ export type ComponentEntry =
     }
     | {
         id: string
-        /** **Or** (Logic): A two-input OR gate (see shared/gates.ts for the width params). */
+        /**
+         * **Or** (Logic): A bitwise OR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
+         * for building datapaths out of gates.
+         */
         type: 'Or'
-        params?: Params<'Or'>
+        params?: {
+            /**
+             * Width of both inputs and the output, in bits.
+             *
+             * Default: `32`
+             */
+            width?: Param<'Or', 'width'>
+            /**
+             * Width of `a` alone, when it differs from `b`'s.
+             *
+             * Default: `width`
+             */
+            widthA?: Param<'Or', 'widthA'>
+            /**
+             * Width of `b` alone, when it differs from `a`'s.
+             *
+             * Default: `width`
+             */
+            widthB?: Param<'Or', 'widthB'>
+        }
     }
     | {
         id: string
-        /**
-         * **RegFile** (State): Register file: 32 registers of 32 bits. Two combinational read ports, one write
-         * port that writes on the clock edge when `regWrite` is 1. `$0` always reads 0,
-         * and a read in the same cycle as a write returns the old value
-         * (see Decisions/Simulation Semantics).
-         * Param `init`: starting values, { [register number]: value }. `$0` stays 0.
-         */
+        /** **RegFile** (State): The register file: 32 registers of 32 bits, with two read ports and one write port. */
         type: 'RegFile'
         params?: {
             /**
-             * (undocumented)
+             * Starting values by register number, e.g. `{ 29: 0x7FFC }`. Registers
+             *    not listed start at 0, and `$0` stays 0 whatever is given. A number outside 0–31
+             *    throws.
              *
              * Default: `{}`
              */
@@ -254,17 +347,20 @@ export type ComponentEntry =
     }
     | {
         id: string
-        /** **Register** (State): Stores `d` on each clock edge; `q` is the stored value. Used as the PC. */
+        /**
+         * **Register** (State): A register: stores `d` on each clock edge, and outputs the stored value on `q`. Used as
+         * the PC.
+         */
         type: 'Register'
         params?: {
             /**
-             * (undocumented)
+             * Width of `d` and `q`, in bits.
              *
              * Default: `32`
              */
             width?: Param<'Register', 'width'>
             /**
-             * (undocumented)
+             * The value it holds at cycle 0, and again after Reset.
              *
              * Default: `0`
              */
@@ -274,13 +370,13 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **ShiftLeft2** (Wiring): Shift left by 2 (multiply by 4), dropping the bits shifted off the top.
-         * Turns a word offset into a byte offset for the branch adder.
+         * **ShiftLeft2** (Wiring): Shifts left by 2 (multiplies by 4), dropping the bits shifted off the top. In MIPS,
+         * turns the branch offset, counted in words, into bytes for the branch adder.
          */
         type: 'ShiftLeft2'
         params?: {
             /**
-             * (undocumented)
+             * Width of `in` and `out`, in bits.
              *
              * Default: `32`
              */
@@ -290,19 +386,19 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **SignExtend** (Wiring): Sign extension: copies bit `from - 1` into the upper bits, e.g. a 16-bit
-         * immediate to 32 bits. 0xFFFC -> 0xFFFFFFFC, 0x0004 -> 0x00000004.
+         * **SignExtend** (Wiring): Sign extension: widens a two's-complement value by copying its top bit into the new
+         * upper bits. In MIPS, the 16-bit immediate to 32 bits.
          */
         type: 'SignExtend'
         params?: {
             /**
-             * (undocumented)
+             * Width of `in`, in bits.
              *
              * Default: `16`
              */
             from?: Param<'SignExtend', 'from'>
             /**
-             * (undocumented)
+             * Width of `out`: at least `from`, and at most 32.
              *
              * Default: `32`
              */
@@ -312,25 +408,25 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Slice** (Wiring): Bit-field tap: P&H's "Instruction [25–21]". Fields are pulled out by components,
-         * not by slicing on the wire (see docs/BroncoSPUR/Decisions/Datamodel.md).
+         * **Slice** (Wiring): A bit-field tap: passes bits `hi` down to `lo` of its input through, shifted down to bit
+         * 0. P&H's "Instruction [25–21]".
          */
         type: 'Slice'
         params?: {
             /**
-             * (undocumented)
+             * Width of the input bus, in bits.
              *
              * Default: `32`
              */
             width?: Param<'Slice', 'width'>
             /**
-             * (undocumented)
+             * Highest bit taken, inclusive.
              *
              * Default: `width - 1`
              */
             hi?: Param<'Slice', 'hi'>
             /**
-             * (undocumented)
+             * Lowest bit taken, inclusive.
              *
              * Default: `0`
              */
@@ -340,22 +436,21 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **SwitchBank** (Control): Manual control: control signals set by hand instead of decoded from an instruction
-         * (the switch bank in docs/BroncoSPUR/Decisions/Control Signals.md). One output per
-         * signal, named after it, holding its value until it's set again: clock edges don't
-         * change it. `signals` maps each name to its width, in port order; `initial` gives
-         * starting values (missing ones start at 0).
+         * **SwitchBank** (Control): Manual control: control signals set by hand instead of decoded from an instruction. One
+         * output per signal, named after it, which keeps its value until it's set again. On the
+         * canvas each signal is a switch to click.
          */
         type: 'SwitchBank'
         params?: {
             /**
-             * (undocumented)
+             * The signals, in port order: each one's name and width in
+             *    bits.
              *
              * Default: `{ out: 1 }`
              */
             signals?: Param<'SwitchBank', 'signals'>
             /**
-             * (undocumented)
+             * Starting values, by signal name. Signals not listed start at 0.
              *
              * Default: `{}`
              */
@@ -364,13 +459,57 @@ export type ComponentEntry =
     }
     | {
         id: string
-        /** **Xnor** (Logic): A two-input XNOR gate (see shared/gates.ts for the width params). */
+        /**
+         * **Xnor** (Logic): A bitwise XNOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`,
+         * not for building datapaths out of gates.
+         */
         type: 'Xnor'
-        params?: Params<'Xnor'>
+        params?: {
+            /**
+             * Width of both inputs and the output, in bits.
+             *
+             * Default: `32`
+             */
+            width?: Param<'Xnor', 'width'>
+            /**
+             * Width of `a` alone, when it differs from `b`'s.
+             *
+             * Default: `width`
+             */
+            widthA?: Param<'Xnor', 'widthA'>
+            /**
+             * Width of `b` alone, when it differs from `a`'s.
+             *
+             * Default: `width`
+             */
+            widthB?: Param<'Xnor', 'widthB'>
+        }
     }
     | {
         id: string
-        /** **Xor** (Logic): A two-input XOR gate (see shared/gates.ts for the width params). */
+        /**
+         * **Xor** (Logic): A bitwise XOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
+         * for building datapaths out of gates.
+         */
         type: 'Xor'
-        params?: Params<'Xor'>
+        params?: {
+            /**
+             * Width of both inputs and the output, in bits.
+             *
+             * Default: `32`
+             */
+            width?: Param<'Xor', 'width'>
+            /**
+             * Width of `a` alone, when it differs from `b`'s.
+             *
+             * Default: `width`
+             */
+            widthA?: Param<'Xor', 'widthA'>
+            /**
+             * Width of `b` alone, when it differs from `a`'s.
+             *
+             * Default: `width`
+             */
+            widthB?: Param<'Xor', 'widthB'>
+        }
     }

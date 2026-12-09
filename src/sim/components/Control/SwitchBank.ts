@@ -2,11 +2,22 @@ import { trunc } from "#src/sim/bits.ts"
 import type { ComponentDef } from "#src/sim/types.ts"
 
 /**
- * Manual control: control signals set by hand instead of decoded from an instruction
- * (the switch bank in docs/BroncoSPUR/Decisions/Control Signals.md). One output per
- * signal, named after it, holding its value until it's set again: clock edges don't
- * change it. `signals` maps each name to its width, in port order; `initial` gives
- * starting values (missing ones start at 0).
+ * Manual control: control signals set by hand instead of decoded from an instruction. One
+ * output per signal, named after it, which keeps its value until it's set again. On the
+ * canvas each signal is a switch to click.
+ *
+ * @param [signals={ out: 1 }] The signals, in port order: each one's name and width in
+ *    bits.
+ * @param [initial={}] Starting values, by signal name. Signals not listed start at 0.
+ * @port out With the default `signals`, the one 1-bit output. In general there's one
+ *    output per signal, named after it and as wide as `signals` says.
+ * @behavior Its state is each signal's value. `Simulator.set(id, name, value)` changes one
+ *    between clock edges (the canvas's switches call it); the value is truncated to the
+ *    signal's width, and a name that isn't a signal throws. Clock edges don't change the
+ *    values. Back restores the values a cycle had; Reset keeps the current ones.
+ * @example { id: 'control', type: 'SwitchBank', params: { signals: { sel: 1, ALUOp: 2 } } }
+ * @note It counts as a control source, like Control: its wires are drawn as amber control
+ *    wires (`CONTROL_SOURCES` in `src/ui/registry.ts`).
  */
 export default ({ signals = { out: 1 }, initial = {} }: {
     signals?: Record<string, number>

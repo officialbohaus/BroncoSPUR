@@ -22,11 +22,7 @@ export default ({ width = 32, initial = 0 } = {}): ComponentDef<number> => ({
 
 Every component, with its params, defaults, ports and examples, is in the generated [[Code/Component Reference|Component Reference]]: it's written from each component's own doc comment, so it can't drift from the code. Each component lives in its own file, `src/sim/components/<Category>/<Type>.ts`; helpers shared by several (`ALU_OP` in `shared/aluOps.ts`, the decode tables in `shared/decodeTables.ts`, the two-input gate builder in `shared/gates.ts`) live in `src/sim/shared/`.
 
-**Decoders never throw.** `InstrMem` reads `0x00000000` before a program is loaded and past its end, and every settle evaluates `Control` and `AluControl`, so an unknown code has to decode to something harmless. `0x00000000` is opcode 0 (R-type) with funct 0, which runs as `add $0, $0, $0`, a no-op because `$0` ignores writes.
-
-Two implementation notes worth knowing:
-- `Slice`'s input is called `in`, a JavaScript keyword, so `evaluate` renames it while destructuring: `({ in: v }) => …`.
-- `Alu`'s `ALU_FN` table takes the width as a third argument because `slt` compares signed values, which needs to know where the sign bit is.
+What each component does, including its gotchas (decoders never throwing, `Slice`'s `in` input being a keyword, `slt` needing the width), is in its doc comment and so in the reference.
 
 ## The library
 

@@ -4,12 +4,23 @@ import type { ComponentDef } from "#src/sim/types.ts"
 const hex = (n: number) => `0x${n.toString(16)}`
 
 /**
- * Data memory: a sparse Map of byte address -> 32-bit word, like InstrMem. Reads
- * are combinational and only happen while `memRead` is 1 (readData is 0 otherwise);
- * writes happen on the clock edge while `memWrite` is 1. A misaligned address is
- * an error only while reading or writing: for R-type instructions the ALU result
- * still reaches `addr` and can be anything.
- * Param `init`: starting contents, { [byte address]: word }, word-aligned.
+ * Data memory: a sparse store of 32-bit words at byte addresses, which `lw` reads and `sw`
+ * writes.
+ *
+ * @param [init={}] Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. Addresses
+ *    must be word-aligned, or it throws.
+ * @port addr A byte address, from the ALU.
+ * @port writeData The word stored (the `rt` register, for `sw`).
+ * @port memRead 1 to read.
+ * @port memWrite 1 to write on the clock edge.
+ * @port readData The word at `addr` while `memRead` is 1 (0 where nothing is stored), and
+ *    0 otherwise.
+ * @behavior Reads are combinational and only happen while `memRead` is 1. On the clock
+ *    edge, if `memWrite` is 1, the word at `addr` becomes `writeData`. A misaligned
+ *    address throws only while reading or writing (`DataMem: misaligned read at address
+ *    0x…`): for R-type instructions the ALU result still reaches `addr`, and can be
+ *    anything.
+ * @example { id: 'dmem', type: 'DataMem', params: { init: { 0x0: 8 } } }
  */
 export default ({ init = {} }: { init?: Record<number, number> } = {}): ComponentDef<Map<number, number>> => {
     const start = Object.entries(init).map(([a, w]) => [Number(a), trunc(w, 32)] as [number, number])

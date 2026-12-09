@@ -20,43 +20,64 @@ A component entry in a circuit file looks like `{ id: 'pcAdd', type: 'Adder', pa
 
 `src/sim/components/Arithmetic/Adder.ts`
 
-Adds `a` and `b`, wrapping at the width.
+Adds `a` and `b`, wrapping around at the width like a hardware adder with no carry out.
+In MIPS: the PC + 4 adder and the branch-target adder.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `width` | `32` *(inferred)* | *Undocumented.* |
+| `width` | `32` | Width of both inputs and the sum, in bits. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `sum` | out | 32 | — |
+| `a` | in | 32 | The first operand. |
+| `b` | in | 32 | The second operand. |
+| `sum` | out | 32 | `a + b`, keeping only the low `width` bits. |
+
+**Example**
+
+```ts
+{ id: 'pcAdd', type: 'Adder' }
+```
 
 ### Alu
 
 `src/sim/components/Arithmetic/Alu.ts`
 
-The ALU: performs the operation `op` selects (P&H 4-bit codes) on `a` and `b`, and flags a zero result.
+The ALU: performs the operation `op` selects on `a` and `b`, and sets `zero` when the
+result is 0. The op codes are P&H's 4-bit ALU control codes.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `width` | `32` *(inferred)* | *Undocumented.* |
+| `width` | `32` | Width of `a`, `b` and `out`, in bits. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `op` | in | 4 | — |
-| `out` | out | 32 | — |
-| `zero` | out | 1 | — |
+| `a` | in | 32 | The first operand. In MIPS, the `rs` register. |
+| `b` | in | 32 | The second operand: the `rt` register, or the sign-extended immediate (chosen by `ALUSrc`). |
+| `op` | in | 4 | The operation: `0000` and, `0001` or, `0010` add, `0110` subtract, `0111` set-on-less-than. Usually from AluControl; the codes are `ALU_OP` in `src/sim/shared/aluOps.ts`. |
+| `out` | out | 32 | The result, keeping only the low `width` bits. Set-on-less-than gives 1 when `a < b` as signed numbers, and 0 otherwise. |
+| `zero` | out | 1 | 1 when `out` is 0. `beq` uses it to test equality, by subtracting. |
+
+**Example**
+
+```ts
+{ id: 'alu', type: 'Alu' }
+```
+
+**Notes**
+
+- An `op` that isn't one of the five codes throws `Alu: unknown op 0b…`. AluControl
+     never produces one.
+- Set-on-less-than compares signed values, so the operation table is given the
+     width, to know where the sign bit is.
 
 ## Control
 
@@ -64,8 +85,8 @@ The ALU: performs the operation `op` selects (P&H 4-bit codes) on `a` and `b`, a
 
 `src/sim/components/Control/AluControl.ts`
 
-ALU control: ALUOp + funct -> the 4-bit ALU code. 00 -> add, 01 -> sub,
-10 -> decoded from funct. Anything unknown -> add (decoders never throw).
+ALU control: turns the 2-bit `ALUOp` from Control and the instruction's `funct` field
+into the ALU's 4-bit op code. The second level of P&H's two-level decode.
 
 **Params:** none.
 
@@ -73,58 +94,102 @@ ALU control: ALUOp + funct -> the 4-bit ALU code. 00 -> add, 01 -> sub,
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `ALUOp` | in | 2 | — |
-| `funct` | in | 6 | — |
-| `op` | out | 4 | — |
+| `ALUOp` | in | 2 | From Control: `00` add (`lw`, `sw`, `addi`), `01` subtract (`beq`), `10` decode `funct` (R-type). |
+| `funct` | in | 6 | The instruction's funct field, bits 5–0. Used only when `ALUOp` is `10`: `100000` add, `100010` sub, `100100` and, `100101` or, `101010` slt. |
+| `op` | out | 4 | The ALU's op code (`ALU_OP` in `src/sim/shared/aluOps.ts`). |
+
+**Example**
+
+```ts
+{ id: 'aluControl', type: 'AluControl' }
+```
+
+**Notes**
+
+- Decoders never throw: an `ALUOp` of `11`, or a `funct` that isn't in the table,
+     gives add. InstrMem reads `0x00000000` before a program is loaded and past its end,
+     and every settle evaluates the decoders, so an unknown code has to be harmless.
+     `0x00000000` decodes as R-type with funct 0, which runs as `add $0, $0, $0`: a no-op,
+     since `$0` ignores writes.
+- The tables are `MIPS_ALUOP` and `MIPS_FUNCT` in `src/sim/shared/decodeTables.ts`.
 
 ### Control
 
 `src/sim/components/Control/Control.ts`
 
-Main control: opcode -> the P&H control signals. Unknown opcodes give all zeros.
+Main control: decodes the instruction's opcode into P&H's control signals (Figure 4.18,
+plus `addi`), from a decode table stored as data.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `table` | `MIPS_CONTROL` *(inferred)* | *Undocumented.* |
+| `table` | `MIPS_CONTROL` | The decode table: opcode → one value per signal, with `null` for a don't-care. The default is the MIPS table in `src/sim/shared/decodeTables.ts`. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `opcode` | in | 6 | — |
-| `RegDst` | out | 1 | — |
-| `ALUSrc` | out | 1 | — |
-| `MemtoReg` | out | 1 | — |
-| `RegWrite` | out | 1 | — |
-| `MemRead` | out | 1 | — |
-| `MemWrite` | out | 1 | — |
-| `Branch` | out | 1 | — |
-| `ALUOp` | out | 2 | — |
+| `opcode` | in | 6 | The instruction's opcode field, bits 31–26. |
+| `RegDst` | out | 1 | 1 writes the register named by `rd` (R-type), 0 the one named by `rt`. |
+| `ALUSrc` | out | 1 | 1 takes the ALU's second operand from the sign-extended immediate, 0 from the `rt` register. |
+| `MemtoReg` | out | 1 | 1 writes the word loaded from memory back to the register file, 0 the ALU result. |
+| `RegWrite` | out | 1 | 1 writes a register on the clock edge. |
+| `MemRead` | out | 1 | 1 reads data memory. |
+| `MemWrite` | out | 1 | 1 writes data memory on the clock edge. |
+| `Branch` | out | 1 | 1 for `beq`: the PC takes the branch target if the ALU's `zero` is also 1. |
+| `ALUOp` | out | 2 | 2 bits, to AluControl: `00` add, `01` subtract, `10` decide from `funct`. |
+
+**Example**
+
+```ts
+{ id: 'control', type: 'Control' }
+```
+
+**Notes**
+
+- Don't-cares (`null`, P&H's X) simulate as 0, and the canvas shows them as X.
+- Decoders never throw: an opcode that isn't in the table gives all zeros, which
+     writes nothing and doesn't branch. See AluControl for why.
 
 ### SwitchBank
 
 `src/sim/components/Control/SwitchBank.ts`
 
-Manual control: control signals set by hand instead of decoded from an instruction
-(the switch bank in docs/BroncoSPUR/Decisions/Control Signals.md). One output per
-signal, named after it, holding its value until it's set again: clock edges don't
-change it. `signals` maps each name to its width, in port order; `initial` gives
-starting values (missing ones start at 0).
+Manual control: control signals set by hand instead of decoded from an instruction. One
+output per signal, named after it, which keeps its value until it's set again. On the
+canvas each signal is a switch to click.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `signals` | `{ out: 1 }` *(inferred)* | *Undocumented.* |
-| `initial` | `{}` *(inferred)* | *Undocumented.* |
+| `signals` | `{ out: 1 }` | The signals, in port order: each one's name and width in bits. |
+| `initial` | `{}` | Starting values, by signal name. Signals not listed start at 0. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `out` | out | 1 | — |
+| `out` | out | 1 | With the default `signals`, the one 1-bit output. In general there's one output per signal, named after it and as wide as `signals` says. |
+
+**Behavior**
+
+Its state is each signal's value. `Simulator.set(id, name, value)` changes one
+   between clock edges (the canvas's switches call it); the value is truncated to the
+   signal's width, and a name that isn't a signal throws. Clock edges don't change the
+   values. Back restores the values a cycle had; Reset keeps the current ones.
+
+**Example**
+
+```ts
+{ id: 'control', type: 'SwitchBank', params: { signals: { sel: 1, ALUOp: 2 } } }
+```
+
+**Notes**
+
+- It counts as a control source, like Control: its wires are drawn as amber control
+     wires (`CONTROL_SOURCES` in `src/ui/registry.ts`).
 
 ## Logic
 
@@ -132,137 +197,248 @@ starting values (missing ones start at 0).
 
 `src/sim/components/Logic/And.ts`
 
-A two-input AND gate (see shared/gates.ts for the width params).
+A bitwise AND of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
+for building datapaths out of gates.
 
-**Params:** none.
+**Params**
+
+| Param | Default | Description |
+|---|---|---|
+| `width` | `32` | Width of both inputs and the output, in bits. |
+| `widthA` | `width` | Width of `a` alone, when it differs from `b`'s. |
+| `widthB` | `width` | Width of `b` alone, when it differs from `a`'s. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `out` | out | 32 | — |
+| `a` | in | 32 | The first input. Zero-extended if it's narrower than `b`. |
+| `b` | in | 32 | The second input. Zero-extended if it's narrower than `a`. |
+| `out` | out | 32 | `a & b`, as wide as the wider input. |
+
+**Example**
+
+```ts
+{ id: 'branchAnd', type: 'And', params: { width: 1 } }
+```
 
 ### Mux2
 
 `src/sim/components/Logic/Mux2.ts`
 
-A two-input multiplexer: `out` is `b` when `sel` is 1, `a` otherwise.
+A two-input multiplexer: passes `b` through when `sel` is 1, and `a` when it's 0.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `width` | `32` *(inferred)* | *Undocumented.* |
+| `width` | `32` | Width of `a`, `b` and `out`, in bits. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `sel` | in | 1 | — |
-| `out` | out | 32 | — |
+| `a` | in | 32 | Passed through when `sel` is 0. |
+| `b` | in | 32 | Passed through when `sel` is 1. |
+| `sel` | in | 1 | The select signal, usually from Control. |
+| `out` | out | 32 | `a` or `b`. |
+
+**Example**
+
+```ts
+{ id: 'aluSrcMux', type: 'Mux2' }
+```
+
+**Example**
+
+```ts
+{ id: 'regDstMux', type: 'Mux2', params: { width: 5 } }
+```
 
 ### Nand
 
 `src/sim/components/Logic/Nand.ts`
 
-A two-input NAND gate (see shared/gates.ts for the width params).
-
-**Params:** none.
-
-**Ports** (widths with default params)
-
-| Port | | Width | Meaning |
-|---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `out` | out | 32 | — |
-
-### Nor
-
-`src/sim/components/Logic/Nor.ts`
-
-A two-input NOR gate (see shared/gates.ts for the width params).
-
-**Params:** none.
-
-**Ports** (widths with default params)
-
-| Port | | Width | Meaning |
-|---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `out` | out | 32 | — |
-
-### Not
-
-`src/sim/components/Logic/Not.ts`
-
-A NOT gate: inverts every bit of `a`.
+A bitwise NAND of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`,
+not for building datapaths out of gates.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `width` | `32` *(inferred)* | *Undocumented.* |
+| `width` | `32` | Width of both inputs and the output, in bits. |
+| `widthA` | `width` | Width of `a` alone, when it differs from `b`'s. |
+| `widthB` | `width` | Width of `b` alone, when it differs from `a`'s. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `a` | in | 32 | — |
-| `out` | out | 32 | — |
+| `a` | in | 32 | The first input. Zero-extended if it's narrower than `b`. |
+| `b` | in | 32 | The second input. Zero-extended if it's narrower than `a`. |
+| `out` | out | 32 | `~(a & b)`, as wide as the wider input. |
+
+**Example**
+
+```ts
+{ id: 'nand1', type: 'Nand', params: { width: 1 } }
+```
+
+**Notes**
+
+- The result is truncated to the output's width, so inverting stays inside it: a
+     1-bit NAND of 1 and 1 is 0, not a negative number.
+
+### Nor
+
+`src/sim/components/Logic/Nor.ts`
+
+A bitwise NOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
+for building datapaths out of gates.
+
+**Params**
+
+| Param | Default | Description |
+|---|---|---|
+| `width` | `32` | Width of both inputs and the output, in bits. |
+| `widthA` | `width` | Width of `a` alone, when it differs from `b`'s. |
+| `widthB` | `width` | Width of `b` alone, when it differs from `a`'s. |
+
+**Ports** (widths with default params)
+
+| Port | | Width | Meaning |
+|---|---|---|---|
+| `a` | in | 32 | The first input. Zero-extended if it's narrower than `b`. |
+| `b` | in | 32 | The second input. Zero-extended if it's narrower than `a`. |
+| `out` | out | 32 | `~(a \| b)`, as wide as the wider input. |
+
+**Example**
+
+```ts
+{ id: 'nor1', type: 'Nor', params: { width: 1 } }
+```
+
+**Notes**
+
+- The result is truncated to the output's width, so inverting stays inside it: a
+     1-bit NOR of 1 and 1 is 0, not a negative number.
+
+### Not
+
+`src/sim/components/Logic/Not.ts`
+
+A bitwise NOT: inverts every bit of `a`, within its width.
+
+**Params**
+
+| Param | Default | Description |
+|---|---|---|
+| `width` | `32` | Width of `a` and `out`, in bits. |
+
+**Ports** (widths with default params)
+
+| Port | | Width | Meaning |
+|---|---|---|---|
+| `a` | in | 32 | The input. |
+| `out` | out | 32 | `~a`, keeping only the low `width` bits. |
+
+**Example**
+
+```ts
+{ id: 'not1', type: 'Not', params: { width: 1 } }
+```
 
 ### Or
 
 `src/sim/components/Logic/Or.ts`
 
-A two-input OR gate (see shared/gates.ts for the width params).
+A bitwise OR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
+for building datapaths out of gates.
 
-**Params:** none.
+**Params**
+
+| Param | Default | Description |
+|---|---|---|
+| `width` | `32` | Width of both inputs and the output, in bits. |
+| `widthA` | `width` | Width of `a` alone, when it differs from `b`'s. |
+| `widthB` | `width` | Width of `b` alone, when it differs from `a`'s. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `out` | out | 32 | — |
+| `a` | in | 32 | The first input. Zero-extended if it's narrower than `b`. |
+| `b` | in | 32 | The second input. Zero-extended if it's narrower than `a`. |
+| `out` | out | 32 | `a \| b`, as wide as the wider input. |
+
+**Example**
+
+```ts
+{ id: 'or1', type: 'Or', params: { width: 1 } }
+```
 
 ### Xnor
 
 `src/sim/components/Logic/Xnor.ts`
 
-A two-input XNOR gate (see shared/gates.ts for the width params).
+A bitwise XNOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`,
+not for building datapaths out of gates.
 
-**Params:** none.
+**Params**
+
+| Param | Default | Description |
+|---|---|---|
+| `width` | `32` | Width of both inputs and the output, in bits. |
+| `widthA` | `width` | Width of `a` alone, when it differs from `b`'s. |
+| `widthB` | `width` | Width of `b` alone, when it differs from `a`'s. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `out` | out | 32 | — |
+| `a` | in | 32 | The first input. Zero-extended if it's narrower than `b`. |
+| `b` | in | 32 | The second input. Zero-extended if it's narrower than `a`. |
+| `out` | out | 32 | `~(a ^ b)`, as wide as the wider input. |
+
+**Example**
+
+```ts
+{ id: 'xnor1', type: 'Xnor', params: { width: 1 } }
+```
+
+**Notes**
+
+- The result is truncated to the output's width, so inverting stays inside it: a
+     1-bit XNOR of 1 and 1 is 0, not a negative number.
 
 ### Xor
 
 `src/sim/components/Logic/Xor.ts`
 
-A two-input XOR gate (see shared/gates.ts for the width params).
+A bitwise XOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
+for building datapaths out of gates.
 
-**Params:** none.
+**Params**
+
+| Param | Default | Description |
+|---|---|---|
+| `width` | `32` | Width of both inputs and the output, in bits. |
+| `widthA` | `width` | Width of `a` alone, when it differs from `b`'s. |
+| `widthB` | `width` | Width of `b` alone, when it differs from `a`'s. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `a` | in | 32 | — |
-| `b` | in | 32 | — |
-| `out` | out | 32 | — |
+| `a` | in | 32 | The first input. Zero-extended if it's narrower than `b`. |
+| `b` | in | 32 | The second input. Zero-extended if it's narrower than `a`. |
+| `out` | out | 32 | `a ^ b`, as wide as the wider input. |
+
+**Example**
+
+```ts
+{ id: 'xor1', type: 'Xor', params: { width: 1 } }
+```
 
 ## State
 
@@ -270,36 +446,45 @@ A two-input XOR gate (see shared/gates.ts for the width params).
 
 `src/sim/components/State/DataMem.ts`
 
-Data memory: a sparse Map of byte address -> 32-bit word, like InstrMem. Reads
-are combinational and only happen while `memRead` is 1 (readData is 0 otherwise);
-writes happen on the clock edge while `memWrite` is 1. A misaligned address is
-an error only while reading or writing: for R-type instructions the ALU result
-still reaches `addr` and can be anything.
-Param `init`: starting contents, { [byte address]: word }, word-aligned.
+Data memory: a sparse store of 32-bit words at byte addresses, which `lw` reads and `sw`
+writes.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `init` | `{}` *(inferred)* | *Undocumented.* |
+| `init` | `{}` | Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. Addresses must be word-aligned, or it throws. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `addr` | in | 32 | — |
-| `writeData` | in | 32 | — |
-| `memRead` | in | 1 | — |
-| `memWrite` | in | 1 | — |
-| `readData` | out | 32 | — |
+| `addr` | in | 32 | A byte address, from the ALU. |
+| `writeData` | in | 32 | The word stored (the `rt` register, for `sw`). |
+| `memRead` | in | 1 | 1 to read. |
+| `memWrite` | in | 1 | 1 to write on the clock edge. |
+| `readData` | out | 32 | The word at `addr` while `memRead` is 1 (0 where nothing is stored), and 0 otherwise. |
+
+**Behavior**
+
+Reads are combinational and only happen while `memRead` is 1. On the clock
+   edge, if `memWrite` is 1, the word at `addr` becomes `writeData`. A misaligned
+   address throws only while reading or writing (`DataMem: misaligned read at address
+   0x…`): for R-type instructions the ALU result still reaches `addr`, and can be
+   anything.
+
+**Example**
+
+```ts
+{ id: 'dmem', type: 'DataMem', params: { init: { 0x0: 8 } } }
+```
 
 ### InstrMem
 
 `src/sim/components/State/InstrMem.ts`
 
-Instruction memory: read-only during simulation, filled by Simulator.load().
-State is a sparse Map of byte address -> 32-bit word; unloaded addresses read as 0.
-Only word-aligned reads are allowed (see Decisions/Simulation Semantics).
+Instruction memory: outputs the 32-bit word at byte address `addr`. Read-only while
+running; filled by loading a program.
 
 **Params:** none.
 
@@ -307,56 +492,95 @@ Only word-aligned reads are allowed (see Decisions/Simulation Semantics).
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `addr` | in | 32 | — |
-| `instr` | out | 32 | — |
+| `addr` | in | 32 | A byte address, from the PC. Must be word-aligned. |
+| `instr` | out | 32 | The word at `addr`, or 0 where nothing is loaded. |
+
+**Behavior**
+
+Its state is a sparse map of byte address → word, empty until
+   `Simulator.load(words, base)` (the header's program selector) puts word `i` at `base
+   + 4i`. Reads are combinational. A misaligned address throws `InstrMem: misaligned
+   address 0x…`. Reset keeps the loaded program; loading again replaces it.
+
+**Example**
+
+```ts
+{ id: 'imem', type: 'InstrMem' }
+```
+
+**Notes**
+
+- `Simulator.load()` needs exactly one component that accepts a program, so a
+     circuit has at most one InstrMem.
 
 ### RegFile
 
 `src/sim/components/State/RegFile.ts`
 
-Register file: 32 registers of 32 bits. Two combinational read ports, one write
-port that writes on the clock edge when `regWrite` is 1. `$0` always reads 0,
-and a read in the same cycle as a write returns the old value
-(see Decisions/Simulation Semantics).
-Param `init`: starting values, { [register number]: value }. `$0` stays 0.
+The register file: 32 registers of 32 bits, with two read ports and one write port.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `init` | `{}` *(inferred)* | *Undocumented.* |
+| `init` | `{}` | Starting values by register number, e.g. `{ 29: 0x7FFC }`. Registers not listed start at 0, and `$0` stays 0 whatever is given. A number outside 0–31 throws. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `readReg1` | in | 5 | — |
-| `readReg2` | in | 5 | — |
-| `writeReg` | in | 5 | — |
-| `writeData` | in | 32 | — |
-| `regWrite` | in | 1 | — |
-| `readData1` | out | 32 | — |
-| `readData2` | out | 32 | — |
+| `readReg1` | in | 5 | The number of the first register read (`rs`). |
+| `readReg2` | in | 5 | The number of the second register read (`rt`). |
+| `writeReg` | in | 5 | The number of the register written (`rt` or `rd`, chosen by `RegDst`). |
+| `writeData` | in | 32 | The value written. |
+| `regWrite` | in | 1 | 1 to write on the clock edge. |
+| `readData1` | out | 32 | The value of register `readReg1`. |
+| `readData2` | out | 32 | The value of register `readReg2`. |
+
+**Behavior**
+
+Reads are combinational. On the clock edge, if `regWrite` is 1, register
+   `writeReg` becomes `writeData`. Writes to `$0` are ignored, so it always reads 0. A
+   read in the same cycle as a write returns the old value: the write lands on the edge.
+
+**Example**
+
+```ts
+{ id: 'regs', type: 'RegFile', params: { init: { 8: 5, 9: 7 } } }
+```
 
 ### Register
 
 `src/sim/components/State/Register.ts`
 
-Stores `d` on each clock edge; `q` is the stored value. Used as the PC.
+A register: stores `d` on each clock edge, and outputs the stored value on `q`. Used as
+the PC.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `width` | `32` *(inferred)* | *Undocumented.* |
-| `initial` | `0` *(inferred)* | *Undocumented.* |
+| `width` | `32` | Width of `d` and `q`, in bits. |
+| `initial` | `0` | The value it holds at cycle 0, and again after Reset. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `d` | in | 32 | — |
-| `q` | out | 32 | — |
+| `d` | in | 32 | The value stored on the next clock edge. |
+| `q` | out | 32 | The stored value. |
+
+**Behavior**
+
+On every clock edge the stored value becomes `d`; there's no write enable. `q`
+   changes only then, so it doesn't depend on `d` within a cycle (`combInputs` is
+   empty), which is what lets a loop like PC → adder → PC settle.
+
+**Example**
+
+```ts
+{ id: 'pc', type: 'Register' }
+```
 
 ## Wiring
 
@@ -364,80 +588,118 @@ Stores `d` on each clock edge; `q` is the stored value. Used as the PC.
 
 `src/sim/components/Wiring/Constant.ts`
 
-Always outputs `value`, truncated to the width.
+A fixed value: always outputs `value`, truncated to its width. In MIPS, the 4 added to
+the PC.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `value` | `0` *(inferred)* | *Undocumented.* |
-| `width` | `32` *(inferred)* | *Undocumented.* |
+| `value` | `0` | The value. Bits above the width are dropped. |
+| `width` | `32` | Width of `out`, in bits. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `out` | out | 32 | — |
+| `out` | out | 32 | The value. |
+
+**Example**
+
+```ts
+{ id: 'four', type: 'Constant', params: { value: 4 } }
+```
+
+**Notes**
+
+- The canvas shows the value in the node's title, not on its port.
 
 ### ShiftLeft2
 
 `src/sim/components/Wiring/ShiftLeft2.ts`
 
-Shift left by 2 (multiply by 4), dropping the bits shifted off the top.
-Turns a word offset into a byte offset for the branch adder.
+Shifts left by 2 (multiplies by 4), dropping the bits shifted off the top. In MIPS,
+turns the branch offset, counted in words, into bytes for the branch adder.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `width` | `32` *(inferred)* | *Undocumented.* |
+| `width` | `32` | Width of `in` and `out`, in bits. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `in` | in | 32 | — |
-| `out` | out | 32 | — |
+| `in` | in | 32 | The value to shift. |
+| `out` | out | 32 | `in << 2`, keeping only the low `width` bits. |
+
+**Example**
+
+```ts
+{ id: 'shl2', type: 'ShiftLeft2' }
+```
 
 ### SignExtend
 
 `src/sim/components/Wiring/SignExtend.ts`
 
-Sign extension: copies bit `from - 1` into the upper bits, e.g. a 16-bit
-immediate to 32 bits. 0xFFFC -> 0xFFFFFFFC, 0x0004 -> 0x00000004.
+Sign extension: widens a two's-complement value by copying its top bit into the new
+upper bits. In MIPS, the 16-bit immediate to 32 bits.
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `from` | `16` *(inferred)* | *Undocumented.* |
-| `to` | `32` *(inferred)* | *Undocumented.* |
+| `from` | `16` | Width of `in`, in bits. |
+| `to` | `32` | Width of `out`: at least `from`, and at most 32. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `in` | in | 16 | — |
-| `out` | out | 32 | — |
+| `in` | in | 16 | The value to widen, e.g. the immediate (instruction bits 15–0). |
+| `out` | out | 32 | The same number in `to` bits: `0xFFFC` becomes `0xFFFF_FFFC` (−4), `0x0004` becomes `0x0000_0004`. |
+
+**Example**
+
+```ts
+{ id: 'signExt', type: 'SignExtend' }
+```
 
 ### Slice
 
 `src/sim/components/Wiring/Slice.ts`
 
-Bit-field tap: P&H's "Instruction [25–21]". Fields are pulled out by components,
-not by slicing on the wire (see docs/BroncoSPUR/Decisions/Datamodel.md).
+A bit-field tap: passes bits `hi` down to `lo` of its input through, shifted down to bit
+0. P&H's "Instruction [25–21]".
 
 **Params**
 
 | Param | Default | Description |
 |---|---|---|
-| `width` | `32` *(inferred)* | *Undocumented.* |
-| `hi` | `width - 1` *(inferred)* | *Undocumented.* |
-| `lo` | `0` *(inferred)* | *Undocumented.* |
+| `width` | `32` | Width of the input bus, in bits. |
+| `hi` | `width - 1` | Highest bit taken, inclusive. |
+| `lo` | `0` | Lowest bit taken, inclusive. |
 
 **Ports** (widths with default params)
 
 | Port | | Width | Meaning |
 |---|---|---|---|
-| `in` | in | 32 | — |
-| `out` | out | 32 | — |
+| `in` | in | 32 | The bus the field is taken from, usually the instruction. |
+| `out` | out | 32 | The field, `hi - lo + 1` bits wide. |
+
+**Example**
+
+```ts
+{ id: 'rs', type: 'Slice', params: { hi: 25, lo: 21 } }
+```
+
+**Notes**
+
+- Bounds are checked when the circuit is built: anything but `0 <= lo <= hi < width`
+     throws.
+- Fields are taken by components rather than by slicing on the wire, so wires stay
+     `{ from, to }` (Decisions/Datamodel).
+- The input is named `in`, a JavaScript keyword, so `evaluate` renames it while
+     destructuring: `({ in: v }) => …`.

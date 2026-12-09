@@ -40,6 +40,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | File | Covers |
 |---|---|
 | `registry.test.ts` | The component folder follows the naming rules, every file default-exports a factory that builds, and the generated index and reference sheet are up to date. See [[Code/Adding a Component\|Adding a Component]]. |
+| `docTags.test.ts` | Every component's doc comment is complete: summary, an `@param` per param and `@port` per port (checked against the running factory), an `@example` that builds, `@behavior` when it keeps state, no unknown tags, no `TODO`. Also that the scaffold's template has every tag. |
 | `docs.test.ts` | Reading doc comments: `@param` syntax and defaults, the signature fallback, continuation lines, unknown tags |
 | `scan.test.ts` | Folder rules (loose files, hyphens, PascalCase, duplicate types), nested categories, category order |
 
@@ -75,6 +76,7 @@ A few tests protect decisions that would be easy to undo by accident. Each was c
 | Registry coverage (`registry.test.ts`) | Every component can be drawn, with exactly its ports |
 | `describe` matches the definition (`library.test.ts`) | Ports defined in one place |
 | Generated files up to date (`test/scripts/components/registry.test.ts`) | The index and reference sheet can't silently drift from the component files |
+| Complete doc comments (`test/scripts/components/docTags.test.ts`) | Every component documents itself, so the reference and hover text have no gaps |
 | Unknown params (`simulator.test.ts`, "params") | A misspelled param fails instead of falling back to its default |
 | Stub geometry (`route.test.ts`) | Wires leave ports outward (`nudgeOrthogonalSegmentsConnectedToShapes` off) |
 | 25 nodes / 60 wires < 400ms (`route.test.ts`) | Routing stays fast enough to run while dragging (the unifying pre-pass off) |
