@@ -1,6 +1,6 @@
 # API Contract
 
-The interface between the sim (Brad) and the UI (Piper). **Frozen until Dec 2:** any change needs both of you to agree, and is recorded here with a date. This page expands the short list in [[Checkpoints]]. The rules behind it are in [[Decisions/Datamodel]], [[Decisions/Simulation Semantics]] and [[Decisions/UI]].
+The interface between the sim and the UI. It was frozen until Dec 2, with changes agreed by Brad (sim) and Piper (UI). *Since 2026-12-09* Brad decides changes alone; each is still recorded here with a date. This page expands the short list in [[Checkpoints]]. The rules behind it are in [[Decisions/Datamodel]], [[Decisions/Simulation Semantics]] and [[Decisions/UI]].
 
 The **Status** columns describe the code as of 2026-11-30. ✅ means it exists and is tested, 🔨 means it's planned for the day shown, and ❓ means it's a proposal that hasn't been agreed yet (see [Open items](#open-items)).
 

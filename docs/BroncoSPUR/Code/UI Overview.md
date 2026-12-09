@@ -1,6 +1,6 @@
 # UI Overview
 
-`src/App.tsx` and `src/ui/`, owned by Piper. Start here before working on the UI. This page gives the big picture: the few ideas the code is built on, what happens when you press Step or hover a wire, which file does what, and how to make the common changes. The detail is in three pages:
+`src/App.tsx` and `src/ui/`, built by Piper. Start here before working on the UI. This page gives the big picture: the few ideas the code is built on, what happens when you press Step or hover a wire, which file does what, and how to make the common changes. The detail is in three pages:
 
 - [[Code/UI Architecture|UI Architecture]]: the screen, `SimContext`, change tracking, the trace, instruction tracing, the canvas, the panels.
 - [[Code/Nodes and Port Chips|Nodes and Port Chips]]: the visual registry, `toFlow`, node sizing, port chips, value formats, wires, the schematic drawings.

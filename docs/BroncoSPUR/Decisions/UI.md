@@ -164,13 +164,13 @@ Control signals will later come from sources other than `Control`/`AluControl`, 
 
 1. **Classification.** "The source type is `Control`/`AluControl`" stops working. There are two options:
    - A per-port `kind: "control"` flag in the visual registry. The contract stays the same.
-   - Port or wire metadata in the `Circuit` JSON. This changes the contract (see [[API Contract]]), so Brad and Piper both have to agree.
+   - Port or wire metadata in the `Circuit` JSON. This changes the contract, so it gets a dated entry in [[API Contract]].
 2. **Dimming rule.** "Dim at 0" assumes 0 is the resting value. The schematic visuals currently dim every control signal at 0, a choice made 2026-12-01 to try out, even though for selects and codes 0 is a real choice (`MemtoReg = 0`, `ALUOp = 00` = add). Arbitrary signals may need their own inactive value, or a split between enables (where 0 means off) and selects (where 0 is a real choice).
 3. **Don't-cares.** `X` simulates as 0 (see [[Control Signals]]), so wires and chips can't show `X` or dim it differently from a real 0. The Control node shows `X` only because it reads its own decode table (the `table` param). Doing it everywhere needs the sim to expose don't-care-ness, which changes the API.
 4. **Label text.** Labels and entry chips now use the Control output's port name. Other sources may need a name taken from the destination port, or a custom name.
 5. **Label density and fan-out.** With more labeled wires, decide whether a label appears once per source port or on every wire.
 6. **Recomputing styling.** Control styling is currently computed once in `toFlow`. With the editor, it has to be recomputed after every structural edit.
-7. **What's used.** Which inputs each component uses is a table of rules by type in `activeWires.ts`. A new stateful type gets no rule, so it isn't treated as consuming anything on the clock edge. This belongs on `ComponentDef` (e.g. `uses(inputs)`, next to `evaluate`), which is a sim change for Brad and Piper to agree on.
+7. **What's used.** Which inputs each component uses is a table of rules by type in `activeWires.ts`. A new stateful type gets no rule, so it isn't treated as consuming anything on the clock edge. This belongs on `ComponentDef` (e.g. `uses(inputs)`, next to `evaluate`), which is a sim API change.
 
 ## Horizon 2 parts of the mockup kept for later
 

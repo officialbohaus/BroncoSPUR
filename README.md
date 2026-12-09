@@ -54,8 +54,8 @@ The project docs live in [`docs/BroncoSPUR`](docs/BroncoSPUR). Good places to st
 
 ## Team
 
-- **Brad Borgholthaus:** simulator core, components, presets, assembler and disassembler
-- **Piper:** UI, including the canvas, panels and visualization
+- **Brad Borgholthaus:** maintainer; simulator core, components, presets, assembler and disassembler
+- **Piper:** built the UI, including the canvas, panels and visualization
 
 ## License
 

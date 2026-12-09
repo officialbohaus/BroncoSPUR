@@ -78,7 +78,10 @@ For Dec 2, (1) and (2) apply to everything shipped, and (3) is cut down to a sin
 
 ## Ownership
 
-- **Brad:** sim core, components, `circuitBuilder`, the preset, assembler/disassembler.
-- **Piper:** editor and canvas, the visual registry, panels and visualization.
+*Changed 2026-12-09:* after the presentation, ownership is no longer split. **Brad owns the whole project and makes all decisions**; contributions are open, and work is tracked as GitHub issues (see [[Checkpoints]]).
 
-The contract between the two is the `Circuit` JSON (plus `layout`), spelled out in [[API Contract]]. Changing it requires both to agree. Everything else about how the editor feels is Piper's call, starting from React Flow defaults.
+Up to Dec 2 the work was split, and the credit stands:
+- **Brad:** sim core, components, `circuitBuilder`, the preset, assembler/disassembler.
+- **Piper:** built the UI: the canvas, the visual registry, panels and visualization.
+
+The seam between sim and UI is still the `Circuit` JSON (plus `layout`), spelled out in [[API Contract]]. Changes to it are recorded there with a date.

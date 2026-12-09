@@ -1,6 +1,6 @@
 # Wire Routing
 
-`src/ui/routing/`, owned by Piper. Wires are routed around nodes by **libavoid**, so they never cross a component, parallel wires stay apart, fan-out branches from a shared trunk with junction dots, and crossings get schematic-style wire jumps. The rules are in [[Decisions/UI|UI]] ("Wire routing"); this page explains the code.
+`src/ui/routing/`, built by Piper. Wires are routed around nodes by **libavoid**, so they never cross a component, parallel wires stay apart, fan-out branches from a shared trunk with junction dots, and crossings get schematic-style wire jumps. The rules are in [[Decisions/UI|UI]] ("Wire routing"); this page explains the code.
 
 ## Why libavoid
 

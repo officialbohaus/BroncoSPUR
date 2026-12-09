@@ -1,6 +1,6 @@
 # UI Architecture
 
-`src/App.tsx` and `src/ui/`, owned by Piper. For the big picture, read [[Code/UI Overview|UI Overview]] first. How the screen is put together, how React stays in step with a mutable simulator, and where each interaction is handled. The rules for what the screen does are in [[Decisions/UI|UI]]; this page is about how the code does it. Nodes and wires have their own pages: [[Code/Nodes and Port Chips|Nodes and Port Chips]] and [[Code/Wire Routing|Wire Routing]].
+`src/App.tsx` and `src/ui/`, built by Piper. For the big picture, read [[Code/UI Overview|UI Overview]] first. How the screen is put together, how React stays in step with a mutable simulator, and where each interaction is handled. The rules for what the screen does are in [[Decisions/UI|UI]]; this page is about how the code does it. Nodes and wires have their own pages: [[Code/Nodes and Port Chips|Nodes and Port Chips]] and [[Code/Wire Routing|Wire Routing]].
 
 ## The screen
 
