@@ -1,4 +1,0 @@
-# Paths repowise should not index (gitignore syntax).
-# Vendored agent skills from mattpocock/skills, not project code.
-.agents/
-.claude/
