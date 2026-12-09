@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
-import { regFile, dataMem } from '#src/sim/components/memory.ts'
+import regFile from '#src/sim/components/State/RegFile.ts'
+import dataMem from '#src/sim/components/State/DataMem.ts'
 import type { Circuit } from '#src/sim/types.ts'
 
 // PC + 4 feeding an instruction memory: the fetch half of a datapath.

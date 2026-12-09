@@ -5,7 +5,7 @@
 // memories (memoryBodies.tsx) and Control (controlBody.tsx). Prototyped on the
 // control-visuals branch as variant C of three, and kept; sizes are tuned by eye.
 import type { ReactNode } from 'react'
-import { ALU_OP } from '#src/sim/components/basic.ts'
+import { ALU_OP } from '#src/sim/shared/aluOps.ts'
 import './controlVisuals.css'
 import { dataMemC, instrMemC, regFileC } from './memoryBodies.tsx'
 import { controlC } from './controlBody.tsx'

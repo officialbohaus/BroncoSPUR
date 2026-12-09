@@ -97,8 +97,8 @@ libraryTypes(): string[]     // every valid `type`, used by the registry-coverag
 | `Adder` | `a`, `b` | `sum` | ✅ |
 | `Constant` | — | `out` | ✅ |
 | `Mux2` | `a`, `b`, `sel` (1 bit; 0→`a`) | `out` | ✅ |
-| `Alu` | `a`, `b`, `op` (4 bits, P&H codes) | `out`, `zero` (1 bit) | ✅ `ALU_OP` in `components/basic.ts`: `and 0000`, `or 0001`, `add 0010`, `sub 0110`, `slt 0111` (signed). `zero` is 1 when `out` is 0. Throws on an unknown op. |
-| `And`, `Or`, `Xor`, `Nand`, `Nor`, `Xnor`, `Not` | see `gates.ts` | `out` | ✅ |
+| `Alu` | `a`, `b`, `op` (4 bits, P&H codes) | `out`, `zero` (1 bit) | ✅ `ALU_OP` in `shared/aluOps.ts`: `and 0000`, `or 0001`, `add 0010`, `sub 0110`, `slt 0111` (signed). `zero` is 1 when `out` is 0. Throws on an unknown op. |
+| `And`, `Or`, `Xor`, `Nand`, `Nor`, `Xnor`, `Not` | see the [[Code/Component Reference\|Component Reference]] | `out` | ✅ |
 | `InstrMem` | `addr` (32, word-aligned) | `instr` (32) | ✅ Reads `0` at unloaded addresses and throws on a misaligned address. Filled by `sim.load()`. |
 | `Slice` | `in` (`width`, default 32) | `out` (`hi − lo + 1`) | ✅ Params `hi`, `lo` (inclusive bit range) default to the whole input. Throws unless 0 ≤ lo ≤ hi < width. Taps instruction fields, e.g. `{ hi: 25, lo: 21 }` for `rs`. |
 | `SignExtend` | `in` (16) | `out` (32) | ✅ Params `from` = 16, `to` = 32. |

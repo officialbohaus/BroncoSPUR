@@ -4,7 +4,7 @@
 // port it drives, with the signal's name running up from it. So the strip reads like
 // the textbook table: `0 1 1 1 1 0 0 00` for lw. Following the control rule, a digit is
 // amber when it's nonzero and used this cycle, dim otherwise; a don't-care shows X.
-import { CONTROL_SIGNALS, MIPS_CONTROL, type ControlRow } from '#src/sim/components/decodeTables.ts'
+import { CONTROL_SIGNALS, MIPS_CONTROL, type ControlRow } from '#src/sim/shared/decodeTables.ts'
 import type { Proto } from './controlVisuals.tsx'
 
 /** The instruction class each opcode stands for, shown in the header. */

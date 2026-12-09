@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest"
 import { Simulator } from "#src/sim/simulator.ts"
 import type { Circuit } from '#src/sim/types.ts'
-import * as g from '#src/sim/components/gates.ts'
+import and from '#src/sim/components/Logic/And.ts'
+import nand from '#src/sim/components/Logic/Nand.ts'
+import nor from '#src/sim/components/Logic/Nor.ts'
+import not from '#src/sim/components/Logic/Not.ts'
+import or from '#src/sim/components/Logic/Or.ts'
+import xnor from '#src/sim/components/Logic/Xnor.ts'
+import xor from '#src/sim/components/Logic/Xor.ts'
+
+const g = { and, or, xor, nand, nor, xnor, not }
 
 const ev = (def: ReturnType<typeof g.and>, a: number, b = 0) => def.evaluate({ a, b }, undefined).out
 

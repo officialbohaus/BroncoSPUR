@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest",
     "coverage": "vitest run --coverage",
-    "docs:site": "node scripts/build-docs-site.mjs"
+    "docs:site": "npm run gen:components && node scripts/build-docs-site.mjs",
+    "gen:components": "node scripts/gen-components.ts",
+    "new:component": "node scripts/new-component.ts"
   },
   "dependencies": {
     "@xyflow/react": "12.12.1",

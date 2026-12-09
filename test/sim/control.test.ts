@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { aluControl, control, switchBank } from '#src/sim/components/control.ts'
-import { ALU_OP } from '#src/sim/components/basic.ts'
+import aluControl from '#src/sim/components/Control/AluControl.ts'
+import control from '#src/sim/components/Control/Control.ts'
+import switchBank from '#src/sim/components/Control/SwitchBank.ts'
+import { ALU_OP } from '#src/sim/shared/aluOps.ts'
 import { describe as describePorts } from '#src/sim/library.ts'
 
 const decode = (opcode: number) => control().evaluate({ opcode }, undefined)

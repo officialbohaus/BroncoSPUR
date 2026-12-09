@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { alu, ALU_OP } from '#src/sim/components/basic.ts'
+import alu from '#src/sim/components/Arithmetic/Alu.ts'
+import { ALU_OP } from '#src/sim/shared/aluOps.ts'
 import { describe as describePorts } from '#src/sim/library.ts'
 
 const run = (a: number, b: number, op: number, width = 32) => alu({ width }).evaluate({ a, b, op }, undefined)

@@ -1,6 +1,7 @@
-import { trunc } from "./bits";
-import { library } from "./library";
-import type { Circuit, ComponentDef, Port, PortType, Values, Wire } from "./types";
+import { trunc } from "./bits.ts";
+import { library } from "./library.ts";
+import { checkParams } from "./params.ts";
+import type { Circuit, ComponentDef, Port, PortType, Values, Wire } from "./types.ts";
 
 export class Simulator {
 
@@ -106,7 +107,8 @@ export class Simulator {
             if (this.validateID(id)) {
                 const factory = library[type]
                 if (!factory) { throw new Error(`Unknown component type: ${type}`) }
-                const def = library[type](params)
+                checkParams(factory, params, `${type} "${id}"`)
+                const def = factory(params)
                 this.defs.set(id, def)
                 this.state.set(id, def.initState?.())
 
