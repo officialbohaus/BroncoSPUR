@@ -31,6 +31,7 @@ coverage
 .claude/
 .agents/
 
-# Obsidian per-user window layout; the vault's settings and theme stay tracked
+# Obsidian per-user window layout and graph view; the vault's settings and theme stay tracked
 docs/BroncoSPUR/.obsidian/workspace.json
 docs/BroncoSPUR/.obsidian/workspace-mobile.json
+docs/BroncoSPUR/.obsidian/graph.json
