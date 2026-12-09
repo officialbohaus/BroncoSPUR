@@ -1,6 +1,6 @@
 # Checkpoints
 
-See [[Scope]] for what each horizon contains, and [[API Contract]] for the interface between the sim and the UI. Updated Tue 12/1.
+See [[Scope]] for what each horizon contains, and [[API Contract]] for the interface between the sim and the UI. Updated Tue 12/1; Horizon 2 moved to GitHub issues Wed 12/9.
 
 ## Where things stand (Sat 11/28, late)
 
@@ -123,16 +123,4 @@ The Inspector stays, because it's what the demo uses to point at one component. 
 
 ## Horizon 2: Refinement after Dec 2
 
-These items aren't scheduled yet. The order follows the original plan:
-1. Editor: place, wire and param editing, rebuild the sim on structural edits, structured error highlighting
-2. Assembler, `j` (plus `Concat` and the jump mux), the Run button
-3. Decode-table panel and the manual switch bank
-4. JSON export/import plus localStorage autosave
-5. CI (lint, test and build on each PR) and auto-deploy to GitHub Pages from `main`
-6. Usability session with 2–3 classmates, then fix the worst problem found
-7. Online project docs: publish the API contract and decision notes as shareable web pages
-
-Added during the UI work:
-- Hand-placed wire bend points (`Layout.wires`), editable on the canvas and exported by Copy layout
-- Wire routing in a Web Worker, if routing a larger circuit makes dragging choppy
-- Saving dragged layouts between reloads
+Horizon 2 work is tracked on GitHub, not here: each item is an issue in the [Horizon 2 milestone](https://github.com/officialbohaus/BroncoSPUR/milestone/1), and the [project board](https://github.com/users/officialbohaus/projects/2) shows what is ready and in progress. [[Scope]] still says what the horizon contains.
