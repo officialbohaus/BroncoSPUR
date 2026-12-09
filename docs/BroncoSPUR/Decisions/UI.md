@@ -5,7 +5,7 @@ Settled 2026-11-28 by grilling the Figma mockup (`mockups/figma-canvas-2026-11-2
 ## The mockup's role
 
 - The mockup is the **Horizon 2 vision**: an editor with a component library, a wire tool, undo/redo, save and Run. The Dec 2 screen below is a stripped-down version of it that keeps its visual style.
-- It's a **visual reference only**. The Figma Make export (`Datapath Simulator Canvas/`, a separate app with Tailwind and its own canvas) isn't committed and its code isn't reused. Colors, spacing and the panel style are copied over by hand.
+- It's a **visual reference only**. None of the code from the Figma Make export (a separate app with Tailwind and its own canvas) is reused, and the export was removed from the repo on 2026-12-09. Colors, spacing and the panel style are copied over by hand.
 
 ## Dec 2 screen
 
