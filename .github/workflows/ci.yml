@@ -1,0 +1,53 @@
+# Lints and type-checks/builds every PR so
+# failures block the merge, not the deploy
+name: Continuous Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# new push to branch or PR will cancel older, in-progress jobs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Run `npm ci`
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Run `npm ci`
+        run: npm ci
+
+      - name: Build
+        run: npm run build
