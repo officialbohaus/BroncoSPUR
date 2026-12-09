@@ -113,6 +113,9 @@ scripts/                docs site generator (npm run docs:site)
 - **The UI never mutates the sim's objects.** It calls `step`/`back`/`reset`/`load`, and reads through `get` and `inspect` (which returns copies).
 - **Tests mirror `src/`**, one file per module, run with Vitest. See [[Code/Testing|Testing]].
 - **Decisions get written down.** When code settles something non-obvious (a libavoid option, a UI rule), the matching note under Decisions is updated in the same change.
+- **A component's documentation lives in its file.** Each component's doc comment is the only place its summary, params, ports, examples and behavior are written: the required tags are in [[Decisions/Component Registration|Component Registration]], and the tests enforce them. Don't describe individual components in hand-written pages; link to the generated [[Code/Component Reference|Component Reference]] instead.
+- **Generated files are never edited by hand.** `src/sim/components/index.ts` and `Code/Component Reference.md` say so at the top; change their source and run `npm run gen:components`. A test fails when either is out of date.
+- **Docs are updated in the same change as the code.** A change to how something works updates its page under Code (and its decision, if one changes), so the docs never describe an older version.
 
 ## Running it
 

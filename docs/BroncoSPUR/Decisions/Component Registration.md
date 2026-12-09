@@ -1,0 +1,91 @@
+# Component Registration
+
+Settled 2026-12-09, by grilling. Built on branch `component-registry`; the how-to will be [[Code/Adding a Component|Adding a Component]].
+
+**Goal:** adding a component type means adding one file. The sim registers it, circuit files are type-checked against it, and a generated reference sheet documents it. Nothing else on the sim side is edited by hand.
+
+**Why:** registering a type used to mean editing `library.ts` by hand, documenting it by hand in [[Code/Component Library|Component Library]]'s table, and remembering the UI's registry entry. The table drifted, and nothing said what a new component's docs had to contain. Writing circuit files also needed a reference to look at: every type's params, defaults and ports.
+
+## Component files
+
+- **One component per file**, at `src/sim/components/<Category>/<Type>.ts`. The **file name is the type name** (PascalCase), unique across all folders. `basic.ts`, `gates.ts`, `memory.ts`, `wiring.ts` and `control.ts` are split up.
+- **Categories are folders.** They start as `State`, `Arithmetic`, `Wiring`, `Control` and `Logic`. A nested folder's category is its parent's name, a hyphen, then its own (`Logic/Gates/` → `Logic-Gates`), so folder names can't contain a hyphen. `Uncategorized/` is a real folder, allowed, and listed last.
+- **A category is only for browsing.** It isn't part of the type name, so moving a file to another category changes only where it's listed; circuit files keep working.
+- **Only components live in `components/`**, plus the generated `index.ts`. Helpers that aren't components (`ALU_OP`, the decode tables, gate helpers) move to `src/sim/shared/`.
+- Rejected: an explicit `@category` tag (folders already group files, and can't disagree with a tag); a `type` constant inside the file (a second fact that could drift from the file name).
+
+## Documentation lives in the code
+
+The reference is **generated from doc comments written in the code**, not inferred from it. A JSDoc block above each factory, with these tags:
+
+| Tag | Required | Holds |
+|---|---|---|
+| Summary (first paragraph) | Always | What the component is, in a sentence or two |
+| `@param [name=default] description` | Every param | Brackets mark an optional param and give its default, standard JSDoc, so VS Code shows it on hover too |
+| `@port name meaning` | Every port | What the port carries. Names and widths come from the code; meanings don't. |
+| `@example` | At least one | A circuit-file component entry, which must build |
+| `@behavior` | Stateful components | What happens each cycle and on the clock edge, and what throws |
+| `@note` | Optional, any number | Gotchas, textbook references |
+
+- **Fallback:** a param with no `@param` tag, or a tag with no default, has its default read from the factory's signature (TypeScript's parser) and marked *inferred* in the sheet. The tag is still required: the fallback only keeps the sheet complete while it's missing.
+- Unknown tags, and leftover `TODO`s from the scaffold, fail the tests.
+- Rejected: a params schema object exported with each factory (it changes every component and can disagree with the factory); `@param` tags with no signature fallback.
+
+## Registration: a generated index
+
+- **`src/sim/components/index.ts` is generated and checked in.** It imports every component file and exports a map from type name to factory, `as const`, so each entry keeps its exact type. `library.ts` re-exports it. `library`, `describe()` and `libraryTypes()` don't change, so the UI and the [[API Contract]] are unaffected.
+- **`scripts/gen-components.ts`** writes the index and the reference sheet (`Code/Component Reference.md`). It runs with `npm run gen:components`, and before `npm run docs:site`. It runs in plain Node, which strips the types itself, so the sim's imports carry their `.ts` extension.
+- **A Vite plugin** regenerates only the index when a component file is added, removed or renamed, while the dev server or watch-mode tests run. It writes only when the text changed, so it can't loop on its own output. It's optional: without it, this is the same design with "run the command" as the only way to regenerate.
+- **Guard tests**, with no git hook, fail when:
+  - the index or the sheet is out of date (naming the command to run)
+  - a file name isn't PascalCase, a folder name has a hyphen, or a file sits loose in `components/`
+  - two files have the same type name
+  - a required tag is missing, a tag is unknown, or a `TODO` is left
+  - an `@example` doesn't build
+  - a type has no UI registry entry (as before)
+- **Unknown params are an error.** The `Simulator` rejects params a type doesn't declare, so a typo in a circuit file (or an example) fails instead of silently using the default.
+
+Rejected:
+
+| Option | Why not |
+|---|---|
+| `import.meta.glob` at runtime | TypeScript can't see the types of a folder scan, so typed circuit entries would be lost, and the glob only works inside Vite, not in a Node generator |
+| Runtime glob plus a generated `.d.ts` | Two mechanisms that can disagree, and the generator would still need Vite |
+| Keeping `library.ts` by hand | The step this decision removes |
+
+## Typed circuit entries
+
+`CircuitFile` component entries are typed per type, built from the map's factory types: type names autocomplete, params are checked, and the factory's doc comment shows on hover. This is a type-level change to the [[Datamodel]] contract only; the JSON shape is unchanged.
+
+## The reference sheet
+
+`docs/BroncoSPUR/Code/Component Reference.md`, generated and checked in, so it reads in VS Code, Obsidian, on GitHub and in the docs site with no build step.
+- **Grouping:** by category. Sections are alphabetical, parents before their children, Uncategorized last. Components are alphabetical within a section.
+- **Per component:** the summary, params with defaults (inferred ones marked), ports with widths and meanings, behavior, examples and notes.
+
+## Scaffold
+
+`npm run new:component <Name> [Category]` creates the file from a template, with every required tag present as a `TODO`, and prints the remaining steps.
+- **The category** is written as the sheet shows it (`Logic-Gates` is `components/Logic/Gates/`).
+- **No category given:** the file goes into Uncategorized.
+- **A category that doesn't exist:** the scaffold asks before creating its folders. With no terminal to answer in, it puts the file in Uncategorized and prints a warning.
+
+## The UI side
+
+How a type is drawn stays in `src/ui/`, keyed by type: `registry.ts`, and the activity rules in `prototype/activeWires.ts`. That keeps the [[Datamodel]] rule that the sim knows nothing visual. The guard test makes a missing registry entry impossible to miss.
+
+## Current components
+
+| Folder | Components |
+|---|---|
+| `State/` | Register, RegFile, InstrMem, DataMem |
+| `Arithmetic/` | Adder, Alu |
+| `Wiring/` | Slice, SignExtend, ShiftLeft2 (rewiring, as P&H draws it), Constant (a fixed source) |
+| `Control/` | Control, AluControl, SwitchBank |
+| `Logic/` | Mux2 (a combinational element in P&H), And, Or, Xor, Nand, Nor, Xnor, Not |
+
+## Documentation
+
+- [[Code/Adding a Component|Adding a Component]] is the single guide: steps, a reference for each tag, the moving parts, and troubleshooting keyed by the exact error messages.
+- [[Code/Component Library|Component Library]] loses its hand-written component table to the generated reference, and keeps what isn't per-component (what a `ComponentDef` is, the library, bit helpers, types).
+- Other pages link to the guide rather than repeating it.
