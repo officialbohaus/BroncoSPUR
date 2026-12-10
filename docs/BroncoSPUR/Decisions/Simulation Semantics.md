@@ -14,7 +14,7 @@ Then `settle()` runs once. This is real edge-triggered behavior: the order of co
 
 ## Step back
 
-Before each `step()`, a snapshot of the `state` map is saved with `structuredClone`. `back()` restores that snapshot and then settles. Wire values are never stored, because they can always be recomputed from state. History is capped at about 1000 cycles.
+Before each `step()`, a snapshot of the `state` map is saved with `structuredClone`. `back()` restores that snapshot and then settles. Wire values are never stored, because they can always be recomputed from state. History is capped at about 1000 cycles. *Revised 2026-12-09:* with live edit, history becomes a stack of per-revision cycle arrays sharing that cap; see [[Live Edit]].
 
 ## Memory and register file
 
@@ -40,7 +40,7 @@ Before each `step()`, a snapshot of the `state` map is saved with `structuredClo
 
 ## Rebuilding
 
-Structural edits (adding or removing a component or wire, changing a param) rebuild the `Simulator` from the JSON and reset to cycle 0. Layout-only edits don't trigger a rebuild.
+*Revised 2026-12-09: see [[Live Edit]].* Structural edits (adding or removing a component or wire, changing a param) rebuild the `Simulator` from the JSON. An edit at cycle 0 just replaces the circuit. An edit at a later cycle is a **live edit**: it keeps the current cycle and carries each component's state across by component ID, instead of resetting to cycle 0. Layout-only edits don't trigger a rebuild.
 
 ## Dec 2 cut
 

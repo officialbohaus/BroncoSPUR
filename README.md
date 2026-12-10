@@ -48,6 +48,7 @@ The project docs live in [`docs/BroncoSPUR`](docs/BroncoSPUR). Good places to st
 - [Scope](docs/BroncoSPUR/Scope.md): what's in the Dec 2 demo and what comes later
 - [API Contract](docs/BroncoSPUR/API%20Contract.md): the interface between the simulator and the UI
 - [Decisions](docs/BroncoSPUR/Decisions/Overview.md): the settled design decisions, with the reasoning behind each
+- [Glossary](docs/BroncoSPUR/Glossary.md): terms with a specific meaning in BroncoSPUR, such as revision and live edit
 - [Components](docs/BroncoSPUR/Concepts/Components.md): how a component is defined and simulated
 
 `npm run docs:site` turns the whole folder into one page with working links between notes.
