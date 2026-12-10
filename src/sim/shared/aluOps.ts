@@ -1,5 +1,5 @@
 // P&H 4-bit ALU-control codes (see docs/BroncoSPUR/Decisions/Abstraction Level.md),
-// shared by Alu, AluControl, the presets and the UI's ALU drawing.
+// shared by Alu, AluControl, the templates and the UI's ALU drawing.
 
 /** The operations the ALU performs. */
 export type AluOpName = 'and' | 'or' | 'add' | 'sub' | 'slt'

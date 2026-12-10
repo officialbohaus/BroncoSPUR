@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { stub } from '#src/presets/stub.ts'
-import { mips } from '#src/presets/mips.ts'
+import { stub } from '#src/templates/stub.ts'
+import { mips } from '#src/templates/mips.ts'
 import { CELL, placeUnpositioned } from '#src/ui/defaultLayout.ts'
 import { GRID } from '#src/ui/portGrid.ts'
 

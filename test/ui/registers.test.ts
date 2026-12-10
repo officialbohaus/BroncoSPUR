@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { circuitRegisters, hiddenLook, SPECIAL_REGISTERS, splitRegisters, writtenRegisters } from '#src/ui/registers.ts'
-import { mips } from '#src/presets/mips.ts'
-import { stub } from '#src/presets/stub.ts'
-import type { TraceRow } from '#src/ui/trace.ts'
+import { mips } from '#src/templates/mips.ts'
+import { stub } from '#src/templates/stub.ts'
+import type { CycleRecord } from '#src/ui/cycleRecord.ts'
 
 const zeros = () => Array<number>(32).fill(0)
-const row = (effect: TraceRow['effect']): TraceRow => ({ cycle: 0, pc: 0, word: 0, tokens: [], effect })
+const row = (effect: CycleRecord['effect']): CycleRecord => ({ cycle: 0, pc: 0, word: 0, tokens: [], effect })
 
 describe('splitRegisters', () => {
     test('at the start only the special registers are listed', () => {
@@ -21,7 +21,7 @@ describe('splitRegisters', () => {
         expect(splitRegisters(regs, {}, new Set()).listed).toEqual([0, 8, 9, 28, 29, 30, 31])
     })
 
-    test('the starting value comes from init, so a preset value is not "changed"', () => {
+    test('the starting value comes from init, so a template value is not "changed"', () => {
         const regs = zeros()
         regs[16] = 0xFFFFFFFF
         expect(splitRegisters(regs, { 16: -1 }, new Set()).listed).not.toContain(16)
@@ -72,7 +72,7 @@ describe('writtenRegisters', () => {
 })
 
 describe('circuitRegisters', () => {
-    test("every preset's PC is listed, with its width", () => {
+    test("every template's PC is listed, with its width", () => {
         expect(circuitRegisters(stub)).toEqual([{ id: 'pc', width: 32 }])
         expect(circuitRegisters(mips)).toEqual([{ id: 'pc', width: 32 }])
     })

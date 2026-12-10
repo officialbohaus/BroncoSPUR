@@ -75,7 +75,7 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
  * lit instruction field (rs, rt, rd) is highlighted in that field's hue, as on the canvas.
  */
 export function RegistersSection() {
-    const { sim, circuit, changed, trace } = useSim()
+    const { sim, circuit, changed, records } = useSim()
     const link = useFieldLink()
     const [open, setOpen] = useState(true)
     const [overrides, setOverrides] = useState<Overrides>(new Map())
@@ -84,7 +84,7 @@ export function RegistersSection() {
     if (!id && standalone.length === 0) return null
     const regs = id ? sim.inspect<number[]>(id) ?? [] : []
     const init: Record<number, number> = circuit.components.find(c => c.id === id)?.params?.init ?? {}
-    const { listed, hidden } = splitRegisters(regs, init, writtenRegisters(trace), overrides)
+    const { listed, hidden } = splitRegisters(regs, init, writtenRegisters(records), overrides)
     const toggle = (r: number, to: 'shown' | 'hidden') => setOverrides(o => new Map(o).set(r, to))
     // Registers named by lit instruction fields (rs, rt, rd) take those fields' hues.
     const traced = (r: number) => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
-import { stub } from '#src/presets/stub.ts'
+import { stub } from '#src/templates/stub.ts'
 
 // The stub with its mux select switched to 1, to drive the pc + 8 path.
 const withSel1 = () => {
@@ -9,7 +9,7 @@ const withSel1 = () => {
     return sim
 }
 
-describe('stub preset', () => {
+describe('stub template', () => {
     test('builds a valid simulator', () => {
         expect(() => new Simulator(stub)).not.toThrow()
     })

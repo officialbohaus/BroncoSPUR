@@ -7,15 +7,15 @@
 How each component **type** is drawn lives here, keyed by the sim's type name, not in `ComponentDef`. This keeps the sim free of anything visual ([[Decisions/Datamodel|Datamodel]]).
 
 ```ts
-Alu: { title: 'ALU', tier: 'card', icon: 'alu', ports: { left: ['a', 'b'], right: ['out', 'zero'], bottom: ['op'] } },
-Slice: { title: 'Slice', tier: 'pill', ports: { left: ['in'], right: ['out'] },
+Alu: { title: 'ALU', form: 'card', icon: 'alu', ports: { left: ['a', 'b'], right: ['out', 'zero'], bottom: ['op'] } },
+Slice: { title: 'Slice', form: 'pill', ports: { left: ['in'], right: ['out'] },
          summary: p => `[${p.hi ?? (p.width ?? 32) - 1}:${p.lo ?? 0}]` },
 ```
 
 | Field | Meaning |
 |---|---|
 | `title` | The type name (`ALU`, `Mux`), shown as the node's subtitle. The title is always the component's id. |
-| `tier` | `card` for major units (PC register, memories, ALU, and later RegFile, Control): bigger, with an icon. `pill` for everything else. |
+| `form` | `card` for major units (PC register, memories, ALU, and later RegFile, Control): bigger, with an icon. `pill` for everything else. |
 | `icon` | For cards: `register`, `memory`, `alu`, `cpu` or `regfile` (`Icon.tsx`) |
 | `ports` | Every port, by side (`left`, `right`, `top`, `bottom`), in drawing order. A function of the params when the ports depend on them (a `SwitchBank`'s signals); read it with `portsOf(visual, params)`. |
 | `summary` | Optional text after the title, from the component's params: a Constant's value, a Slice's bit range |

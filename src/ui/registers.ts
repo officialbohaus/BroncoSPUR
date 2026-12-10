@@ -5,7 +5,7 @@
 // by name. Clicking a name overrides that either way (`Overrides`).
 import { describe } from '#src/sim/library.ts'
 import type { Circuit } from '#src/sim/types.ts'
-import type { TraceRow } from './trace.ts'
+import type { CycleRecord } from './cycleRecord.ts'
 
 /** The circuit's Register components (e.g. the PC), in circuit order, with their widths. */
 export const circuitRegisters = (circuit: Circuit): { id: string; width: number }[] =>
@@ -16,10 +16,10 @@ export const circuitRegisters = (circuit: Circuit): { id: string; width: number 
 export const SPECIAL_REGISTERS: readonly number[] = [0, 28, 29, 30, 31]
 
 /**
- * The registers written so far: every register write in the trace except the current
- * row's, which hasn't happened yet. Includes writes that left the value as it was.
+ * The registers written so far: every register write in the cycle records except the
+ * current one's, which hasn't happened yet. Includes writes that left the value as it was.
  */
-export const writtenRegisters = (rows: readonly TraceRow[]): ReadonlySet<number> =>
+export const writtenRegisters = (rows: readonly CycleRecord[]): ReadonlySet<number> =>
     new Set(rows.slice(0, -1).flatMap(r => r.effect?.kind === 'reg' ? [r.effect.reg] : []))
 
 /** Registers the user has clicked to show or hide, overriding the automatic choice. */

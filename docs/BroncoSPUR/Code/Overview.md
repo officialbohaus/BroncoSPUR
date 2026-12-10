@@ -12,7 +12,7 @@ BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has two halves t
 The seam is the circuit file: `{ version, components, wires, layout }`. The simulator reads `components` and `wires` and ignores `layout`; the UI reads all of it.
 
 ```
-                 src/presets/mips.ts  (CircuitFile: components, wires, layout)
+                 src/templates/mips.ts  (CircuitFile: components, wires, layout)
                           │
           ┌───────────────┴────────────────┐
           ▼                                ▼
@@ -54,11 +54,11 @@ src/
     tools/
       disassembler.ts   instruction word → assembly text, for display
       circuitBuilder.ts empty: cut for Dec 2, see Checkpoints
-  presets/
+  templates/
     mips.ts             single-cycle MIPS (P&H 4.17 without jump) with its layout
     programs.ts         demo programs with their expected end state
     stub.ts             the PC incrementer: the small test circuit with its layout
-    index.ts            the presets the header's circuit picker offers, with their programs
+    index.ts            the templates the header's circuit picker offers, with their programs
   ui/
     SimContext.ts       owns the Simulator; step/back/reset/load/set, pin and hover, formats, change tracking
     Canvas.tsx          React Flow setup, interactions, layout panel, junction dots
@@ -76,13 +76,13 @@ src/
     measure.ts          size of a formatted value, for node sizing
     ValueText.tsx       draws a stacked value
     changes.ts          per-cycle snapshots: what changed on the last clock edge
-    trace.ts            one row per cycle: PC, instruction tokens, what Step will do
+    cycleRecord.ts      one cycle record per cycle: PC, instruction tokens, what Step will do
     registers.ts        which registers the Registers panel lists in full
     fieldTrace.ts       where each instruction field's value goes this cycle
     fieldLink.ts        hovered and pinned traces, hues and stripes
     InstrTokens.tsx     the current instruction's linked tokens and its hex word
     program.ts          finds the PC, RegFile and DataMem; end of program; memory access
-    layoutSource.ts     Copy layout: positions → preset source code
+    layoutSource.ts     Copy layout: positions → template source code
     Icon.tsx            line icons
     prototype/          the schematic visuals: per-type drawings, active wires, broken control wires
     routing/
@@ -91,7 +91,7 @@ src/
       useWireRoutes.ts  the React hook that reroutes when geometry changes
   App.tsx               header (circuit and program pickers, A−/A+, theme), side panel, canvas, error box
   index.css             theme tokens and all styles
-test/                   mirrors src/ (test/sim, test/ui, test/presets)
+test/                   mirrors src/ (test/sim, test/ui, test/templates)
 docs/BroncoSPUR/        this vault
 scripts/                docs site generator (npm run docs:site); component index, reference
                         sheet and scaffold (gen-components.ts, new-component.ts, components/)

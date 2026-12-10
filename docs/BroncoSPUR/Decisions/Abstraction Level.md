@@ -22,7 +22,7 @@ The tool works at the **block level**. Users wire together registers, the ALU, m
 | `Slice` (`hi`, `lo`), `Concat` | Bit fields. See [[Datamodel]] |
 | `Control`, `AluControl` | P&H two-level decode, both driven by decode tables. See [[Control Signals]] |
 
-## Instruction subset (MIPS single-cycle preset)
+## Instruction subset (MIPS single-cycle template)
 
 `add sub and or slt lw sw beq j addi`. This is the Patterson & Hennessy subset plus `addi`, which makes test programs much easier to write.
 

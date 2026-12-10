@@ -35,7 +35,7 @@ The **simulator** and the **UI** are separate, and they meet at a small, written
 ```
 src/
   sim/            simulator, components, bit helpers, types
-  presets/        circuits with layout (currently a stub; the MIPS preset is next)
+  templates/      circuits with layout: the stub and the MIPS datapath
 test/             Vitest tests, mirroring src/
 docs/BroncoSPUR/  scope, schedule, API contract, decision notes (an Obsidian vault)
 scripts/          docs site generator

@@ -29,7 +29,7 @@ type Layout = {
     wires?: Record<string, WirePoint[]>             // Horizon 2: bend points, keyed by the wire's `to` port
 }
 
-type CircuitFile = Circuit & { layout: Layout }     // what a preset exports
+type CircuitFile = Circuit & { layout: Layout }     // what a template exports
 ```
 
 | Type | Status | Notes |
@@ -123,11 +123,11 @@ disassemble(word: number): string        // e.g. 0x8D090004 → "lw $t1, 4($t0)"
 | End of program | UI | Step is disabled when `get("pc.q") > max(inspect("imem").keys())`. |
 | Program loading | ✅ | `sim.load(words)`. Switching programs in the UI means calling `load()` again on the same `Simulator`. |
 
-## Presets
+## Templates
 
 ```ts
-import { stub } from "#src/presets/stub"     // CircuitFile: PC, +4 adder, +8 ALU, mux
-import { mips } from "#src/presets/mips"     // CircuitFile: single-cycle MIPS, replaces stub Mon 11/30
+import { stub } from "#src/templates/stub"     // CircuitFile: PC, +4 adder, +8 ALU, mux
+import { mips } from "#src/templates/mips"     // CircuitFile: single-cycle MIPS, replaces stub Mon 11/30
 ```
 
 | Item | Status | Notes |

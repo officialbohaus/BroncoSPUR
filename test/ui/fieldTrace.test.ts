@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
-import { mips } from '#src/presets/mips.ts'
-import { demo } from '#src/presets/programs.ts'
-import { stub } from '#src/presets/stub.ts'
+import { mips } from '#src/templates/mips.ts'
+import { demo } from '#src/templates/programs.ts'
+import { stub } from '#src/templates/stub.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
 import { fieldTrace, sliceFor, traceFields, type TraceGroup } from '#src/ui/fieldTrace.ts'
 

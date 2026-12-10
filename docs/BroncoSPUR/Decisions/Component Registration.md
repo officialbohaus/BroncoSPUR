@@ -59,7 +59,7 @@ Rejected:
 
 `CircuitFile` component entries are typed per type, built from the map's factory types: type names autocomplete, params are checked, and the factory's doc comment shows on hover. This is a type-level change to the [[Datamodel]] contract only; the JSON shape is unchanged.
 
-*(Built 2026-12-09)* The typed form is a separate type, **`CircuitDesign`**, for circuits written by hand (the presets); `CircuitFile` stays as it was for code that reads circuits. Making `CircuitFile` itself strict would have broken every place the UI reads a component's params generically (`c.params?.init`), and a circuit loaded at runtime can't be typed anyway. A `CircuitDesign` is a `CircuitFile`, so it goes anywhere one is expected. `ComponentEntry` is written into the generated index, so each type and param carries its doc text for hover; a component built by a helper whose signature can't be read (the gates) is typed by its factory's real param type until its `@param` tags exist.
+*(Built 2026-12-09)* The typed form is a separate type, **`CircuitDesign`**, for circuits written by hand (the templates); `CircuitFile` stays as it was for code that reads circuits. Making `CircuitFile` itself strict would have broken every place the UI reads a component's params generically (`c.params?.init`), and a circuit loaded at runtime can't be typed anyway. A `CircuitDesign` is a `CircuitFile`, so it goes anywhere one is expected. `ComponentEntry` is written into the generated index, so each type and param carries its doc text for hover; a component built by a helper whose signature can't be read (the gates) is typed by its factory's real param type until its `@param` tags exist.
 
 ## The reference sheet
 

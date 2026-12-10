@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { stub } from '#src/presets/stub.ts'
+import { stub } from '#src/templates/stub.ts'
 import { toFlow } from '#src/ui/toFlow.ts'
 import { isControlSource } from '#src/ui/registry.ts'
 

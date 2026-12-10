@@ -103,7 +103,7 @@ The [[API Contract]] lists each type's ports for the UI; add a row there too whi
 
 ### Typed circuit files
 
-A circuit you write, such as a preset, is typed `CircuitDesign` instead of `CircuitFile`:
+A circuit you write, such as a template, is typed `CircuitDesign` instead of `CircuitFile`:
 
 ```ts
 import type { CircuitDesign } from '#src/sim/types.ts'
@@ -120,7 +120,7 @@ export const myCircuit: CircuitDesign = {
 
 - **What it catches:** VS Code autocompletes type names and each type's params, and hovering shows the doc comment. A misspelled type, a param the type doesn't have, or a value of the wrong type is a type error.
 - **Where it fits:** a `CircuitDesign` is a `CircuitFile`, so it goes anywhere one is expected. Code that *reads* circuits keeps using the looser `CircuitFile`, as a circuit loaded at runtime would be.
-- **Helpers that build entries:** type their return as `ComponentEntry` (see `field()` in `src/presets/mips.ts`).
+- **Helpers that build entries:** type their return as `ComponentEntry` (see `field()` in `src/templates/mips.ts`).
 
 ### Guard tests
 

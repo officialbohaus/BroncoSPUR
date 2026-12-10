@@ -1,8 +1,8 @@
-// One row per cycle with the PC, the instruction and its effect (Decisions/UI,
+// A cycle record: one per cycle, with the PC, the instruction and its effect (Decisions/UI,
 // "Program strip"). A row is taken while its cycle is current, before the clock edge,
 // so its effect is what Step is about to do: the program strip's focus shows the
-// current row, and past rows tell which registers have been written. The UI keeps one
-// row per cycle next to its change snapshots (SimContext): step() pushes, back()
+// current record, and past records tell which registers have been written. The UI keeps one
+// record per cycle next to its change snapshots (SimContext): step() pushes, back()
 // pops, reset() starts over.
 import { toSigned } from '#src/sim/bits.ts'
 import type { Simulator } from '#src/sim/simulator.ts'
@@ -18,7 +18,7 @@ export type Effect =
     | { kind: 'branch'; taken: boolean; target: number }
 
 /** One cycle of the program as the strip shows it, taken while the cycle is current (before its clock edge). */
-export type TraceRow = {
+export type CycleRecord = {
     /** The sim's cycle number. */
     cycle: number
     /** The PC's value. */
@@ -35,7 +35,7 @@ export type TraceRow = {
  * The row for the sim's current cycle, or undefined for a circuit without an
  * InstrMem (nothing to trace).
  */
-export function traceRow(circuit: Circuit, sim: Simulator): TraceRow | undefined {
+export function cycleRecord(circuit: Circuit, sim: Simulator): CycleRecord | undefined {
     const p = pcPort(circuit)
     if (!p) return undefined
     const pc = sim.get(p.pc)

@@ -44,13 +44,13 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `docs.test.ts` | Reading doc comments: `@param` syntax and defaults, the signature fallback, continuation lines, unknown tags |
 | `scan.test.ts` | Folder rules (loose files, hyphens, PascalCase, duplicate types), nested categories, category order |
 
-### Presets (`test/presets/`)
+### Templates (`test/templates/`)
 
 | File | Covers |
 |---|---|
 | `stub.test.ts` | The stub builds, counts by 4 (`sel = 0`) and by 8 (`sel = 1`), and its layout is complete: one entry per component, ids matching keys, no two at the same spot |
 
-`mips.test.ts` is the MIPS preset's end-to-end test: load each program, step to the end, and check the final registers and memory. It was the Monday gate in [[Checkpoints]]. Both preset tests also check that every node position is on the 16px grid, so ports line up ([[Decisions/UI|UI]], "Ports on the grid").
+`mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. It was the Monday gate in [[Checkpoints]]. Both template tests also check that every node position is on the 16px grid, so ports line up ([[Decisions/UI|UI]], "Ports on the grid").
 
 ### UI (`test/ui/`, Piper)
 
@@ -63,7 +63,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
 | `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
 | `portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
-| `layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a real preset, and a round trip back to positions |
+| `layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a real template, and a round trip back to positions |
 | `routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [[Code/Wire Routing\|Wire Routing]]. |
 | `routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
 

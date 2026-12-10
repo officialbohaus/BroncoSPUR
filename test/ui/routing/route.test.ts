@@ -74,7 +74,7 @@ describe('routeWires', () => {
         expect(dots[0].x).toBeGreaterThan(88)
     })
 
-    // Geometry of the stub preset as measured in Chrome (node boxes, chip-tip handles).
+    // Geometry of the stub template as measured in Chrome (node boxes, chip-tip handles).
     // Its tight gaps made libavoid slide wire ends along node edges (the
     // nudgeOrthogonalSegmentsConnectedToShapes option), so wires left ports sideways.
     test('on the stub, every wire runs orthogonally from handle to handle without crossing a node', () => {
@@ -110,7 +110,7 @@ describe('routeWires', () => {
 })
 
 describe('routeWires speed', () => {
-    // About the size of the MIPS preset. With libavoid's unifying nudging pre-pass on, this
+    // About the size of the MIPS template. With libavoid's unifying nudging pre-pass on, this
     // takes ~900ms, every reroute, including each drag frame; with it off, ~50ms.
     test('25 nodes and 60 wires route in well under half a second', () => {
         let seed = 7

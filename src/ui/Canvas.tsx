@@ -100,9 +100,9 @@ function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
 }
 
 /**
- * Copy layout: puts the current arrangement on the clipboard as a preset's `layout`
- * block, ready to paste into src/presets/. Reset layout: back to the preset's positions.
- * Dragged positions aren't saved anywhere else; a reload restores the preset's.
+ * Copy layout: puts the current arrangement on the clipboard as a template's `layout`
+ * block, ready to paste into src/templates/. Reset layout: back to the template's positions.
+ * Dragged positions aren't saved anywhere else; a reload restores the template's.
  */
 function LayoutPanel({ onReset }: { onReset(): void }) {
     const { circuit } = useSim()
@@ -122,10 +122,10 @@ function LayoutPanel({ onReset }: { onReset(): void }) {
 
     return (
         <Panel position="top-left" className="layout-panel">
-            <button className="tool" onClick={copy} title="Copy the current node positions as a preset layout block">
+            <button className="tool" onClick={copy} title="Copy the current node positions as a template layout block">
                 {status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : 'Copy layout'}
             </button>
-            <button className="tool" onClick={onReset} title="Move every node back to the preset's position">
+            <button className="tool" onClick={onReset} title="Move every node back to the template's position">
                 Reset layout
             </button>
         </Panel>
