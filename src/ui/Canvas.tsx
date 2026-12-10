@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, Controls, Panel, ReactFlow, useNodesState, useReactFlow, ViewportPortal } from '@xyflow/react'
+import { Background, BackgroundVariant, Controls, Panel, ReactFlow, useNodesState, useReactFlow, useStore, ViewportPortal } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useMemo, useState } from 'react'
 import { ComponentNode } from './ComponentNode.tsx'
@@ -9,14 +9,18 @@ import { WireEdge } from './WireEdge.tsx'
 import { useFieldLink } from './fieldLink.ts'
 import { useTheme } from './theme.ts'
 import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWireRoutes.ts'
+import { Icon } from './Icon.tsx'
+import { useMode } from './mode.ts'
+import { dotGrid, GRID } from './dotGrid.ts'
 
 const nodeTypes = { component: ComponentNode }
 const edgeTypes = { wire: WireEdge }
-const GRID = 16   // matches the background dots
 
 /**
- * The datapath canvas. Wires are routed around nodes by libavoid (see routing/). Nodes can be dragged to rearrange the layout (snapped to the
- * grid), but nothing can be connected or deleted. Clicking a node selects it (for the
+ * The datapath canvas. Wires are routed around nodes by libavoid (see routing/).
+ * In Simulate mode the circuit is locked: nothing moves. In Edit mode the canvas shows a
+ * dot grid and the edit toolbar, and nodes can be dragged to rearrange the layout (snapped
+ * to the grid); nothing can be connected or deleted yet. Clicking a node selects it (for the
  * Inspector); clicking a wire pins its value; clicking empty canvas clears both, and
  * unpins every field trace.
  */
@@ -35,6 +39,7 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
     const routed = useMemo(() => flow.edges.filter(e => !e.data?.control), [flow])
     const routing = useWireRoutes(routed)
     const theme = useTheme()
+    const editing = useMode() === 'edit'
 
     return (
         <RoutesContext value={routing}>
@@ -51,6 +56,9 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
             snapToGrid
             snapGrid={[GRID, GRID]}
             nodeDragThreshold={4}
+            nodesDraggable={editing}
+            // ← and → are Back and Step (App), so they never nudge a selected node.
+            disableKeyboardA11y
             nodesConnectable={false}
             edgesFocusable={false}
             deleteKeyCode={null}
@@ -65,9 +73,9 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
             onPaneClick={() => { setPinned(null); clearPins() }}
             proOptions={{ hideAttribution: true }}
         >
-            <Background variant={BackgroundVariant.Dots} gap={GRID} size={1} color="var(--grid-dot)" />
+            {editing && <EditGrid />}
             <Controls showInteractive={false} position="bottom-right" />
-            <LayoutPanel onReset={() => setNodes(flow.nodes)} />
+            {editing && <EditToolbar onReset={() => setNodes(flow.nodes)} />}
             <JunctionDots dots={routing.dots} />
         </ReactFlow>
         </RoutesContext>
@@ -85,6 +93,13 @@ function selectedLast<E extends { id: string; source: string; target: string }>(
     return [0, 1, 2].flatMap(r => edges.filter(e => rank(e) === r)).map(e => ({ ...e, selectable: false }))
 }
 
+/** Edit mode's dot grid, sized for the current zoom so it reads at any zoom (dotGrid.ts). */
+function EditGrid() {
+    const zoom = useStore(s => s.transform[2])
+    const { gap, size } = dotGrid(zoom)
+    return <Background variant={BackgroundVariant.Dots} gap={gap} size={size} color="var(--grid-dot)" />
+}
+
 /** Dots where fan-out wires from one output split apart, as on a schematic. */
 function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
     const { hoveredPort } = useSim()
@@ -100,11 +115,15 @@ function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
 }
 
 /**
- * Copy layout: puts the current arrangement on the clipboard as a template's `layout`
- * block, ready to paste into src/templates/. Reset layout: back to the template's positions.
- * Dragged positions aren't saved anywhere else; a reload restores the template's.
+ * Edit mode's toolbar, over the canvas:
+ * - Library and Wire: the component library and the wire tool. Placeholders until the
+ *   editor lands (#4, #5).
+ * - Undo and Redo (⌘Z / ⇧⌘Z): disabled until the change log lands (#25).
+ * - Copy layout: puts the current arrangement on the clipboard as a template's `layout`
+ *   block, ready to paste into src/templates/. Reset layout: back to the template's
+ *   positions. Dragged positions aren't saved anywhere else; a reload restores the template's.
  */
-function LayoutPanel({ onReset }: { onReset(): void }) {
+function EditToolbar({ onReset }: { onReset(): void }) {
     const { circuit } = useSim()
     const { getNodes } = useReactFlow<ComponentNodeType>()
     const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -121,7 +140,21 @@ function LayoutPanel({ onReset }: { onReset(): void }) {
     }
 
     return (
-        <Panel position="top-left" className="layout-panel">
+        <Panel position="top-left" className="layout-panel" aria-label="Edit tools">
+            <button className="tool" disabled title="Component library (not built yet)">
+                <Icon name="library" /><span>Library</span>
+            </button>
+            <button className="tool" disabled title="Wire tool (not built yet)">
+                <Icon name="wire" /><span>Wire</span>
+            </button>
+            <span className="toolbar-divider" />
+            <button className="tool" disabled title="Undo (⌘Z): nothing to undo yet" aria-label="Undo">
+                <Icon name="undo" />
+            </button>
+            <button className="tool" disabled title="Redo (⇧⌘Z): nothing to redo yet" aria-label="Redo">
+                <Icon name="redo" />
+            </button>
+            <span className="toolbar-divider" />
             <button className="tool" onClick={copy} title="Copy the current node positions as a template layout block">
                 {status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : 'Copy layout'}
             </button>

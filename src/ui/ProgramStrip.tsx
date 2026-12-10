@@ -73,10 +73,10 @@ function StepControls({ inline = false }: { inline?: boolean }) {
     const { sim, canStep, step, back, reset } = useSim()
     return (
         <div className={`strip-controls${inline ? ' inline' : ''}`} role="group" aria-label="Step controls">
-            <button className="tool tool-primary" onClick={step} disabled={!canStep} title="Step one cycle">
+            <button className="tool tool-primary" onClick={step} disabled={!canStep} title="Step one cycle (→)">
                 <Icon name="step" /><span>Step</span>
             </button>
-            <button className="tool" onClick={back} disabled={!sim.canBack} title="Back one cycle">
+            <button className="tool" onClick={back} disabled={!sim.canBack} title="Back one cycle (←)">
                 <Icon name="back" /><span>Back</span>
             </button>
             <button className="tool" onClick={reset} title="Reset to cycle 0">

@@ -8,6 +8,7 @@ import { SimContext, useSimulator } from '#src/ui/SimContext.ts'
 import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
+import { ModeContext, ownsKeys, pressKey, type Clock, type Mode } from '#src/ui/mode.ts'
 
 /**
  * The root: holds which circuit is picked and renders a Workbench for it. The layout
@@ -15,17 +16,28 @@ import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
  */
 function App() {
     const [templateIndex, setTemplateIndex] = useState(DEFAULT_TEMPLATE)
+    // Held here, not in Workbench, so the mode survives picking another circuit.
+    const [mode, setMode] = useState<Mode>('simulate')
     // Keyed by template, so picking another circuit starts over with a new simulator,
     // selection and panel state.
-    return <Workbench key={templateIndex} template={templates[templateIndex]} templateIndex={templateIndex} onTemplate={setTemplateIndex} />
+    return (
+        <ModeContext value={mode}>
+            <Workbench key={templateIndex} template={templates[templateIndex]} templateIndex={templateIndex}
+                onTemplate={setTemplateIndex} mode={mode} onMode={setMode} />
+        </ModeContext>
+    )
 }
 
 /** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
-function Workbench({ template, templateIndex, onTemplate }: { template: Template; templateIndex: number; onTemplate(i: number): void }) {
+function Workbench({ template, templateIndex, onTemplate, mode, onMode }: {
+    template: Template; templateIndex: number; onTemplate(i: number): void; mode: Mode; onMode(m: Mode): void
+}) {
     const { circuit, programs } = template
     const [programIndex, setProgramIndex] = useState(0)
     const view = useSimulator(circuit, programs[0]?.words)
     const [selected, setSelected] = useState<string | null>(null)
+
+    useClockKeys(view, mode)
 
     const choose = (i: number) => {
         setProgramIndex(i)
@@ -44,6 +56,7 @@ function Workbench({ template, templateIndex, onTemplate }: { template: Template
                         </span>
                     </div>
                     <span className="header-divider" />
+                    <ModeToggle mode={mode} onMode={onMode} />
                     <label className="program-select">
                         <span>Circuit</span>
                         <select value={templateIndex} onChange={e => onTemplate(Number(e.target.value))}>
@@ -85,6 +98,39 @@ function Workbench({ template, templateIndex, onTemplate }: { template: Template
                 <ProgramStrip />
             </div>
         </SimContext>
+    )
+}
+
+/**
+ * The keyboard: ← / → are Back / Step in both modes; ⌘Z / ⇧⌘Z are Undo / Redo in Edit
+ * mode and do nothing in Simulate mode. ⌘Z never moves the clock (see mode.ts). Keys typed
+ * into a text field or select stay with it.
+ */
+function useClockKeys(clock: Clock, mode: Mode) {
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.defaultPrevented || ownsKeys(e.target)) return
+            if (pressKey(e, mode, clock)) e.preventDefault()
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+    }, [clock, mode])
+}
+
+/**
+ * Simulate | Edit, in the header: one switch with a highlight over the current mode.
+ * Clicking anywhere on it flips the mode and slides the highlight across.
+ */
+function ModeToggle({ mode, onMode }: { mode: Mode; onMode(m: Mode): void }) {
+    const editing = mode === 'edit'
+    return (
+        <button className={`mode-toggle${editing ? ' editing' : ''}`} role="switch" aria-checked={editing}
+            aria-label="Edit mode" onClick={() => onMode(editing ? 'simulate' : 'edit')}
+            title={editing ? 'Switch to Simulate: lock the circuit' : 'Switch to Edit: change the circuit'}>
+            <span className="mode-highlight" aria-hidden="true" />
+            <span className={`mode-label${editing ? '' : ' active'}`}>Simulate</span>
+            <span className={`mode-label${editing ? ' active' : ''}`}>Edit</span>
+        </button>
     )
 }
 
