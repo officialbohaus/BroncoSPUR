@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
-import { stub } from '#src/presets/stub.ts'
+import { stub } from '#src/templates/stub.ts'
 import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId, touchesMemory } from '#src/ui/program.ts'
-import { mips } from '#src/presets/mips.ts'
-import { demo } from '#src/presets/programs.ts'
+import { mips } from '#src/templates/mips.ts'
+import { demo } from '#src/templates/programs.ts'
 import type { Circuit } from '#src/sim/types.ts'
 
 // PC counting by 4 and addressing an InstrMem.

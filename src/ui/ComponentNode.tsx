@@ -83,7 +83,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     // a Constant's title, and control outputs' amber wire labels.
     const showValues = visual.showValues !== false && !isControlSource(type)
     const widths = new Map(data.outputs.map(p => [p.name, p.width]))
-    const tier = visual.tier
+    const form = visual.form
     // A drawing may move ports to other sides (Control's outputs along the bottom).
     const ports = proto?.ports ?? portsOf(visual, params)
     const portsOn = (s: Side) => ports[s] ?? []
@@ -122,7 +122,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     // Every input gets a chip naming the port it feeds. An output gets one too, unless
     // it's a pill's only output on that side with no value to show (a Constant's `out`).
     const needsChip = (name: string, s: Side) => !proto?.bareChips && !proto?.bareSides?.includes(s) &&
-        (!widths.has(name) || tier === 'card' || showValues || portsOn(s).length > 1)
+        (!widths.has(name) || form === 'card' || showValues || portsOn(s).length > 1)
     const chips = Object.fromEntries((['left', 'right', 'top', 'bottom'] as Side[])
         .map(s => [s, portsOn(s).filter(n => needsChip(n, s)).map(chipFor)])) as Record<Side, Chip[]>
 
@@ -142,15 +142,15 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     }
 
     const across = (s: Side) => chips[s].length
-        ? Math.max(...chips[s].map(c => c.width)) - OUT + TEXT_GAP : proto?.padX ?? BARE[tier].across
+        ? Math.max(...chips[s].map(c => c.width)) - OUT + TEXT_GAP : proto?.padX ?? BARE[form].across
     const tallest = (s: Side) => Math.max(0, ...chips[s].map(c => c.height))
-    const along = (s: Side) => chips[s].length ? tallest(s) - OUT + 6 : BARE[tier].along
+    const along = (s: Side) => chips[s].length ? tallest(s) - OUT + 6 : BARE[form].along
     const rowWidth = (s: Side) => chips[s].reduce((w, c) => w + c.width + 8, 8)
     // Ports sit on the canvas grid (portGrid.ts): a pitch of whole grid units, centred on
     // the side. Stacked values make chips taller, so the pitch grows with them.
     const pitch = (s: Side) => s === 'left' || s === 'right'
-        ? portPitch(portsOn(s).length, Math.max(PORT_GAP[tier], tallest(s) + PORT_SPACE))
-        : portPitch(portsOn(s).length, Math.max(PORT_GAP[tier], ...chips[s].map(c => c.width + 8)))
+        ? portPitch(portsOn(s).length, Math.max(PORT_GAP[form], tallest(s) + PORT_SPACE))
+        : portPitch(portsOn(s).length, Math.max(PORT_GAP[form], ...chips[s].map(c => c.width + 8)))
     const sideHeight = (s: Side) => portsOn(s).length * pitch(s)
     const sideWidth = (s: Side) => portsOn(s).length * pitch(s)
 
@@ -163,9 +163,9 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const bodySize = !proto ? undefined
         : typeof proto.size === 'function' ? proto.size({ id, params: params ?? {}, collapsed: bodyCollapsed, state: sim.inspect(id), input }) : proto.size
     // Both round to two grid units, so the centre lines the ports are spaced around are on the grid.
-    const height = proto?.fixedHeight ?? snapSpan(Math.max(MIN[tier].h, sideHeight('left'), sideHeight('right'),
+    const height = proto?.fixedHeight ?? snapSpan(Math.max(MIN[form].h, sideHeight('left'), sideHeight('right'),
         bodySize ? along('top') + along('bottom') + bodySize.h : 0))
-    const minWidth = snapSpan(Math.max(MIN[tier].w, rowWidth('top'), rowWidth('bottom'), sideWidth('top'), sideWidth('bottom'),
+    const minWidth = snapSpan(Math.max(MIN[form].w, rowWidth('top'), rowWidth('bottom'), sideWidth('top'), sideWidth('bottom'),
         bodySize ? across('left') + across('right') + bodySize.w : 0))
     // Content can make a node wider than minWidth, so top/bottom ports centre on the grid
     // line nearest the middle of its measured width.
@@ -215,7 +215,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const summary = visual.summary?.(params ?? {})
 
     return (
-        <div className={`node node-${tier}${selected ? ' node-selected' : ''}${shown?.slices.has(id) ? ' node-traced' : ''}${proto ? ` pv-node ${proto.className ?? ''}` : ''}`}
+        <div className={`node node-${form}${selected ? ' node-selected' : ''}${shown?.slices.has(id) ? ' node-traced' : ''}${proto ? ` pv-node ${proto.className ?? ''}` : ''}`}
             style={{ minWidth, height, padding, ...hueVars(shown?.slices.get(id) ?? []) }}>
             {(Object.entries(ports) as [Side, string[]][]).flatMap(([side, names]) =>
                 names.map((name, i) => {
@@ -244,7 +244,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
                 box={{ width: measuredWidth ?? minWidth, padLeft: across('left'), padRight: across('right') }}
                 collapsed={bodyCollapsed} onToggle={() => toggle(BODY)}
                 state={sim.inspect(id)} isChanged={key => changed.has(key)} version={version} /> : <>
-                {tier === 'card' && visual.icon && <span className="node-icon"><Icon name={visual.icon} size="1.25rem" /></span>}
+                {form === 'card' && visual.icon && <span className="node-icon"><Icon name={visual.icon} size="1.25rem" /></span>}
                 <span className="node-text">
                     <span className="node-title">{id}</span>
                     <span className="node-id">{visual.title}{summary !== undefined && <span className="node-summary"> {summary}</span>}</span>

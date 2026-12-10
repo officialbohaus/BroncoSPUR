@@ -1,8 +1,8 @@
-// Demo programs for the MIPS preset, as instruction words with the assembly
+// Demo programs for the MIPS template, as instruction words with the assembly
 // beside them. Each records the registers and data memory it should end with,
-// which test/presets/mips.test.ts checks.
+// which test/templates/mips.test.ts checks.
 //
-// Data memory starts with the preset's `dmem` init: mem[0x0] = 8.
+// Data memory starts with the template's `dmem` init: mem[0x0] = 8.
 
 export type Program = {
     name: string

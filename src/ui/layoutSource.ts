@@ -1,10 +1,10 @@
 import type { CircuitFile, ComponentPos } from '#src/sim/types.ts'
 
 /**
- * The `layout` block of a preset as TypeScript source, for pasting into a preset
+ * The `layout` block of a template as TypeScript source, for pasting into a template
  * file after arranging nodes on the canvas. Components keep the circuit's order,
  * positions are rounded to whole pixels, and a `rotation` already in the circuit's
- * layout is carried over. Columns are aligned like the hand-written presets.
+ * layout is carried over. Columns are aligned like the hand-written templates.
  *
  * @param positions current top-left positions keyed by component id; components
  * missing from it keep their position from `circuit.layout`

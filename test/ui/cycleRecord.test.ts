@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
-import { mips } from '#src/presets/mips.ts'
-import { demo, sumLoop } from '#src/presets/programs.ts'
-import { stub } from '#src/presets/stub.ts'
-import { formatEffect, traceRow, type TraceRow } from '#src/ui/trace.ts'
+import { mips } from '#src/templates/mips.ts'
+import { demo, sumLoop } from '#src/templates/programs.ts'
+import { stub } from '#src/templates/stub.ts'
+import { cycleRecord, formatEffect, type CycleRecord } from '#src/ui/cycleRecord.ts'
 
 /** Runs a program to the end, taking each cycle's row before stepping, as the UI does. */
-function run(words: number[]): TraceRow[] {
+function run(words: number[]): CycleRecord[] {
     const sim = new Simulator(mips)
     sim.load(words)
-    const rows: TraceRow[] = []
+    const rows: CycleRecord[] = []
     for (let i = 0; i < 100; i++) {
-        const row = traceRow(mips, sim)!
+        const row = cycleRecord(mips, sim)!
         rows.push(row)
         if (!row.tokens) break
         sim.step()
@@ -19,10 +19,10 @@ function run(words: number[]): TraceRow[] {
     return rows
 }
 
-const text = (r: TraceRow) => r.tokens?.map(t => t.text).join('') ?? null
-const effect = (r: TraceRow) => r.effect && formatEffect(r.effect)
+const text = (r: CycleRecord) => r.tokens?.map(t => t.text).join('') ?? null
+const effect = (r: CycleRecord) => r.effect && formatEffect(r.effect)
 
-describe('traceRow', () => {
+describe('cycleRecord', () => {
     test('the Demo program, one row per cycle with its effect', () => {
         expect(run(demo.words).map(r => [r.cycle, r.pc, text(r), effect(r)])).toEqual([
             [0, 0x00, 'addi $t0, $zero, 5', '$t0 ← 5'],
@@ -43,7 +43,7 @@ describe('traceRow', () => {
     })
 
     test('nothing to trace without an InstrMem', () => {
-        expect(traceRow(stub, new Simulator(stub))).toBeUndefined()
+        expect(cycleRecord(stub, new Simulator(stub))).toBeUndefined()
     })
 })
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { stub } from '#src/presets/stub.ts'
+import { stub } from '#src/templates/stub.ts'
 import { layoutSource } from '#src/ui/layoutSource.ts'
 import type { CircuitFile } from '#src/sim/types.ts'
 
@@ -11,7 +11,7 @@ const tiny: CircuitFile = {
 }
 
 describe('layoutSource', () => {
-    test('writes aligned preset source, in component order, with rounded positions', () => {
+    test('writes aligned template source, in component order, with rounded positions', () => {
         expect(layoutSource(tiny, { pc: { x: 32.4, y: 160 }, four: { x: 240, y: 15.6 } })).toBe([
             '    layout: {',
             '        nodes: {',
@@ -37,7 +37,7 @@ describe('layoutSource', () => {
         ].join('\n'))
     })
 
-    test('works on a real preset', () => {
+    test('works on a real template', () => {
         const src = layoutSource(stub, {})
         for (const { id } of stub.components) expect(src).toContain(`{ id: '${id}',`)
     })

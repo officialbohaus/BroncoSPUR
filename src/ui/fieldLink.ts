@@ -95,8 +95,8 @@ export type FieldLink = {
  * node: the traces are cached per sim version.
  */
 export function useFieldLink(): FieldLink {
-    const { sim, circuit, version, trace, fieldHover, fieldPins, hovered, hoveredPort, hoveredNode } = useSim()
-    const tokens = trace.at(-1)?.tokens ?? []
+    const { sim, circuit, version, records, fieldHover, fieldPins, hovered, hoveredPort, hoveredNode } = useSim()
+    const tokens = records.at(-1)?.tokens ?? []
     const fieldsOf = (key: Field) => tokens.find(t => tokenKey(t) === key)?.fields
     const groupsFor = (keys: readonly Field[]) => keys.flatMap(key => {
         const fields = fieldsOf(key)
@@ -114,7 +114,7 @@ export function useFieldLink(): FieldLink {
         const [hi, lo] = FIELD_BITS[f]
         for (let b = lo; b <= hi; b++) bitKeys[b] = g.key
     }
-    const word = trace.at(-1)?.word ?? null
+    const word = records.at(-1)?.word ?? null
     const registers = new Map<number, Field[]>()
     const result: FieldLink = {
         shown,

@@ -13,7 +13,7 @@ export const REG_NAMES = [
 
 const hex8 = (w: number) => `0x${(w >>> 0).toString(16).toUpperCase().padStart(8, '0')}`
 
-/** An instruction field, named as P&H names it (and as the MIPS preset's Slice ids). */
+/** An instruction field, named as P&H names it (and as the MIPS template's Slice ids). */
 export type Field = 'opcode' | 'rs' | 'rt' | 'rd' | 'imm' | 'funct'
 
 /**

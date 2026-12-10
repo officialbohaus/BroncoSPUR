@@ -5,7 +5,7 @@ import { Icon } from './Icon.tsx'
 import { InstrHex, InstrTokens } from './InstrTokens.tsx'
 import { pcPort } from './program.ts'
 import { useSim, type SimView } from './SimContext.ts'
-import { formatEffect, type TraceRow } from './trace.ts'
+import { formatEffect, type CycleRecord } from './cycleRecord.ts'
 
 /**
  * The strip under the canvas (Decisions/UI, "Program strip"), in two parts:
@@ -19,9 +19,9 @@ import { formatEffect, type TraceRow } from './trace.ts'
  * ClockStrip instead: the cycle and the step controls.
  */
 export function ProgramStrip() {
-    const { trace } = useSim()
+    const { records } = useSim()
     const [open, setOpen] = useState(true)
-    const current = trace.at(-1)
+    const current = records.at(-1)
     if (!current) return <ClockStrip />
     return (
         <section className={`program-strip${open ? '' : ' closed'}`} aria-label="Program">
@@ -38,7 +38,7 @@ export function ProgramStrip() {
             {open && (
                 <div className="strip-body">
                     <div className="focus">
-                        <CardStack row={current} prev={trace.at(-2)} />
+                        <CardStack row={current} prev={records.at(-2)} />
                         <StepControls />
                     </div>
                     <Listing pc={current.pc} />
@@ -94,7 +94,7 @@ type Motion = 'fwd' | 'back' | 'none'
 /** Where a card sits: in front (the current instruction) or tucked behind (the previous one). */
 type Place = 'front' | 'back'
 /** A card animating away: the old front card dropping (Back), or the old back card fading (Step). */
-type Leaving = { row: TraceRow; how: 'drop' | 'fade' }
+type Leaving = { row: CycleRecord; how: 'drop' | 'fade' }
 
 /**
  * The current instruction's card, with the previous instruction's card tucked behind
@@ -110,12 +110,12 @@ type Leaving = { row: TraceRow; how: 'drop' | 'fade' }
  * under the front card on Back), kept in `leaving` until its animation ends. Reset and
  * program loads jump without animating.
  */
-function CardStack({ row, prev }: { row: TraceRow; prev?: TraceRow }) {
+function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord }) {
     const { sim, circuit, back } = useSim()
     const behind = prev && sim.canBack ? prev : undefined
     // The rows last shown, to tell which way the cycle moved (React's "store information
     // from previous renders" pattern: set state while rendering, not in an effect).
-    const [seen, setSeen] = useState<{ row: TraceRow; behind?: TraceRow; motion: Motion; leaving: Leaving[] }>(
+    const [seen, setSeen] = useState<{ row: CycleRecord; behind?: CycleRecord; motion: Motion; leaving: Leaving[] }>(
         { row, behind, motion: 'none', leaving: [] })
     if (seen.row !== row) {
         const d = row.cycle - seen.row.cycle
@@ -129,7 +129,7 @@ function CardStack({ row, prev }: { row: TraceRow; prev?: TraceRow }) {
     const done = (cycle: number) => setSeen(s => ({ ...s, leaving: s.leaving.filter(l => l.row.cycle !== cycle) }))
 
     const { first, last } = programSpan(sim, circuit)
-    const card = (r: TraceRow, place: Place, cls = '', onEnd?: () => void) => (
+    const card = (r: CycleRecord, place: Place, cls = '', onEnd?: () => void) => (
         <InstrCard key={r.cycle} row={r} place={place} cls={cls} torn={tornEdges(r, first, last)} onBack={back} onEnd={onEnd} />
     )
     return (
@@ -155,13 +155,13 @@ function programSpan(sim: SimView['sim'], circuit: SimView['circuit']): { first?
  * instruction is torn only along the bottom, the last only along the top. The
  * end-of-program card isn't from the strip, so it's plain.
  */
-function tornEdges(row: TraceRow, first?: number, last?: number): string {
+function tornEdges(row: CycleRecord, first?: number, last?: number): string {
     if (row.word === null || first === undefined || last === undefined) return ''
     return `${row.pc > first ? ' torn-top' : ''}${row.pc < last ? ' torn-bottom' : ''}`
 }
 
 /** A row's instruction as plain text, or the end-of-program line. */
-const plainText = (row: TraceRow) => row.tokens ? row.tokens.map(t => t.text).join('') : '— end of program —'
+const plainText = (row: CycleRecord) => row.tokens ? row.tokens.map(t => t.text).join('') : '— end of program —'
 
 /**
  * One instruction card, in front (everything, the tokens linked to the datapath) or
@@ -169,7 +169,7 @@ const plainText = (row: TraceRow) => row.tokens ? row.tokens.map(t => t.text).jo
  * are always there, so CSS can crossfade them when the card changes place.
  */
 function InstrCard({ row, place, cls, torn, onBack, onEnd }: {
-    row: TraceRow; place: Place; cls: string
+    row: CycleRecord; place: Place; cls: string
     /** Torn-edge classes (tornEdges), e.g. ' torn-top torn-bottom'. */
     torn: string
     onBack(): void; onEnd?: () => void

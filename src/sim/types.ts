@@ -35,7 +35,7 @@ export type Circuit = { version: 1; components: ComponentInstance[]; wires: Wire
 export type CircuitFile = Circuit & { layout: Layout; }; // eqv. to Circuit, but also holds layout data
 
 /**
- * A circuit you write by hand (a preset), checked against the component library: each
+ * A circuit you write by hand (a template), checked against the component library: each
  * component's `type` must exist and its `params` must be that type's, with their types
  * (see ComponentEntry in components/index.ts). It's a CircuitFile, so it can go
  * anywhere one is expected; code that reads circuits uses CircuitFile, which accepts any

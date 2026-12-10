@@ -64,7 +64,7 @@ Control wires are drawn as two short stubs with break marks rather than full pat
 
 ## Layout matters
 
-libavoid keeps 8px between wires and node boxes. In a gap narrower than about 40px there isn't room to separate several wires, and they end up a couple of pixels apart. With the stub's original layout, three wires shared a 22px gap; with 48px more room the fan-out ran on one clean trunk. **Leave room between columns when laying out a preset.**
+libavoid keeps 8px between wires and node boxes. In a gap narrower than about 40px there isn't room to separate several wires, and they end up a couple of pixels apart. With the stub's original layout, three wires shared a 22px gap; with 48px more room the fan-out ran on one clean trunk. **Leave room between columns when laying out a template.**
 
 ## Tests
 

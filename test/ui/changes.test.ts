@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { changedPorts, popSnapshot, pushSnapshot, stateEntries, stateKey, type Snapshot } from '#src/ui/changes.ts'
-import { mips } from '#src/presets/mips.ts'
-import { demo } from '#src/presets/programs.ts'
+import { mips } from '#src/templates/mips.ts'
+import { demo } from '#src/templates/programs.ts'
 import { Simulator } from '#src/sim/simulator.ts'
-import { stub } from '#src/presets/stub.ts'
+import { stub } from '#src/templates/stub.ts'
 
 const snap = (o: Record<string, number>): Snapshot => new Map(Object.entries(o))
 

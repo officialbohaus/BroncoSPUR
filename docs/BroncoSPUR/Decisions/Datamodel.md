@@ -20,9 +20,9 @@ Bit fields are handled by `Slice` (`hi`, `lo`) and `Concat` components. `Wire` s
 
 Each component type's shape, size, port sides and port order live in an **editor-side registry keyed by `type`**, not in `ComponentDef`. A test checks that every `library` key has a registry entry. How component types themselves are added and documented is in [[Component Registration]].
 
-## Authoring the preset
+## Authoring the template
 
-The MIPS preset is built in TypeScript with `src/sim/tools/circuitBuilder.ts`, a small fluent API (`b.add('pc','Register').wire('pc.q','imem.addr')`) that emits `Circuit` JSON. End-to-end tests run the preset without the editor. Its `layout` is arranged once and then committed.
+The MIPS template is built in TypeScript with `src/sim/tools/circuitBuilder.ts`, a small fluent API (`b.add('pc','Register').wire('pc.q','imem.addr')`) that emits `Circuit` JSON. End-to-end tests run the preset without the editor. Its `layout` is arranged once and then committed.
 
 ## Programs
 

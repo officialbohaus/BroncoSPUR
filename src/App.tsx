@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
-import { DEFAULT_PRESET, presets, type Preset } from '#src/presets/index.ts'
+import { DEFAULT_TEMPLATE, templates, type Template } from '#src/templates/index.ts'
 import { Canvas } from '#src/ui/Canvas.tsx'
 import { Icon } from '#src/ui/Icon.tsx'
 import { Inspector } from '#src/ui/Inspector.tsx'
@@ -14,15 +14,15 @@ import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
  * of the screen is in Workbench; how it works is in docs/BroncoSPUR/Code/UI Overview.md.
  */
 function App() {
-    const [presetIndex, setPresetIndex] = useState(DEFAULT_PRESET)
-    // Keyed by preset, so picking another circuit starts over with a new simulator,
+    const [templateIndex, setTemplateIndex] = useState(DEFAULT_TEMPLATE)
+    // Keyed by template, so picking another circuit starts over with a new simulator,
     // selection and panel state.
-    return <Workbench key={presetIndex} preset={presets[presetIndex]} presetIndex={presetIndex} onPreset={setPresetIndex} />
+    return <Workbench key={templateIndex} template={templates[templateIndex]} templateIndex={templateIndex} onTemplate={setTemplateIndex} />
 }
 
 /** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
-function Workbench({ preset, presetIndex, onPreset }: { preset: Preset; presetIndex: number; onPreset(i: number): void }) {
-    const { circuit, programs } = preset
+function Workbench({ template, templateIndex, onTemplate }: { template: Template; templateIndex: number; onTemplate(i: number): void }) {
+    const { circuit, programs } = template
     const [programIndex, setProgramIndex] = useState(0)
     const view = useSimulator(circuit, programs[0]?.words)
     const [selected, setSelected] = useState<string | null>(null)
@@ -46,8 +46,8 @@ function Workbench({ preset, presetIndex, onPreset }: { preset: Preset; presetIn
                     <span className="header-divider" />
                     <label className="program-select">
                         <span>Circuit</span>
-                        <select value={presetIndex} onChange={e => onPreset(Number(e.target.value))}>
-                            {presets.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
+                        <select value={templateIndex} onChange={e => onTemplate(Number(e.target.value))}>
+                            {templates.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
                         </select>
                     </label>
                     {programs.length > 0 && <label className="program-select">

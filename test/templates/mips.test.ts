@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
-import { mips } from '#src/presets/mips.ts'
-import { demo, programs } from '#src/presets/programs.ts'
+import { mips } from '#src/templates/mips.ts'
+import { demo, programs } from '#src/templates/programs.ts'
 import { disassemble } from '#src/sim/tools/disassembler.ts'
 
 const CYCLE_CAP = 1000
@@ -16,7 +16,7 @@ function run(sim: Simulator, words: number[]) {
     }
 }
 
-describe('mips preset', () => {
+describe('mips template', () => {
     test('builds before a program is loaded (InstrMem reads 0x00000000)', () => {
         expect(() => new Simulator(mips)).not.toThrow()
     })
