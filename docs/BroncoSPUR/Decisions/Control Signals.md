@@ -18,7 +18,9 @@ Settled 2026-11-27.
 
 ## How is control edited?
 
-Not this semester. Editing the decode table is Stretch ("control signal specification").
+~~Not this semester. Editing the decode table is Stretch ("control signal specification").~~
+
+*Changed 2026-12-09:* in Horizon 2, as part of custom instruction sets (story #46). Instructions and control signals are edited together in one table, one row per instruction and one column per signal; adding a signal adds a Control output. Where the instruction set lives (the circuit or Control's params) is still to be decided (#47).
 
 ## Dec 2 cut
 
