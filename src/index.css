@@ -37,7 +37,7 @@
   --wire-active: rgba(var(--ink-rgb), 0.82);   /* white: a data wire used this cycle */
   --wire-faint: rgba(75, 83, 95, 0.55);
   --control-faint: rgba(var(--amber-rgb), 0.2);
-  --grid-dot: rgba(var(--ink-rgb), 0.09);
+  --grid-dot: rgba(var(--ink-rgb), 0.22);
 
   /* Base colours as r, g, b, for rgba(var(--x-rgb), alpha): the light theme redefines them once */
   --ink: #ffffff;              /* the brightest foreground: active data, the brand */
@@ -135,7 +135,7 @@
   --wire-active: rgba(var(--ink-rgb), 0.85);
   --wire-faint: rgba(130, 138, 150, 0.45);
   --control-faint: rgba(var(--amber-rgb), 0.28);
-  --grid-dot: rgba(var(--ink-rgb), 0.13);
+  --grid-dot: rgba(var(--ink-rgb), 0.28);
 
   --text-soft: #3a414b;
   --text-bright: #20252c;
@@ -552,8 +552,53 @@ button:disabled { cursor: default; }
   box-shadow: 0 1rem 2rem rgba(var(--shadow-rgb), 0.35);
 }
 
-.react-flow__node { cursor: grab; }
+.react-flow__node { cursor: pointer; }
+.react-flow__node.draggable { cursor: grab; }
 .react-flow__node.dragging { cursor: grabbing; }
+.layout-panel .tool { height: 1.75rem; padding: 0 0.5rem; }
+.toolbar-divider { width: 1px; margin: 0.25rem 0.125rem; background: var(--border); }
+
+/* Simulate | Edit in the header (Decisions/Live Edit.md, "Modes"): one switch whose
+   highlight slides to the current mode. Both halves are the same width, so the highlight
+   is half the track and moves by its own width. */
+.mode-toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0.1875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(var(--ink-rgb), 0.03);
+  cursor: pointer;
+}
+.mode-toggle:hover { border-color: var(--border-strong); }
+.mode-toggle:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.mode-highlight {
+  position: absolute;
+  top: 0.1875rem;
+  bottom: 0.1875rem;
+  left: 0.1875rem;
+  width: calc(50% - 0.1875rem);
+  border-radius: 0.25rem;
+  background: var(--bg-raised);
+  box-shadow: 0 1px 3px rgba(var(--shadow-rgb), 0.35), inset 0 0 0 1px var(--border-strong);
+  transition: transform 200ms cubic-bezier(.2, .8, .2, 1);
+}
+.mode-toggle.editing .mode-highlight { transform: translateX(100%); }
+.mode-label {
+  position: relative;
+  padding: 0.3125rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: center;
+  color: var(--tool);
+  transition: color 200ms;
+}
+.mode-label.active { color: var(--text-bright); }
+.mode-toggle:hover .mode-label:not(.active) { color: var(--tool-hover); }
+@media (prefers-reduced-motion: reduce) {
+  .mode-highlight, .mode-label { transition: none; }
+}
 
 .tool {
   display: flex;
