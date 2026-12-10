@@ -11,7 +11,7 @@ The proposal has three tiers:
 
 Its timeline builds the canvas first and simulation last. We reversed that order: **sim core → editor → MIPS preset → visualization**. The simulator was already mostly built. Building the UI on a working core means every UI feature can be checked against real behavior.
 
-The semester target is the **Ideal tier plus a prebuilt MIPS single-cycle datapath** as the demo. All Stretch items are deferred.
+The semester target is the **Ideal tier plus a prebuilt MIPS single-cycle datapath** as the demo. All Stretch items are deferred. *(Changed 2026-12-09: custom ASM and control signal specification moved into Horizon 2 as custom instruction sets.)*
 
 The presentation deadline is **Wed Dec 2**, with refinement possibly continuing afterward. Scope is therefore split into two horizons.
 
@@ -65,8 +65,9 @@ Everything in the decision notes, including:
 - CI and GitHub Pages
 - The full usability session
 - Online project docs: publish the API contract and decision notes as shareable web pages (the [[API Contract]] already has a private draft page)
+- *(Added 2026-12-09)* Custom instruction sets: define instruction formats (opcode length and fields), instructions, control signals and the decode table, with the assembler and disassembler following the definition (story #46)
 
-**Still deferred:** custom component design, custom ASM, decode-table editing, benchmarking, share-by-link, and multi-cycle, pipelined or RISC-V variants.
+**Still deferred:** custom component design, benchmarking, share-by-link, and multi-cycle, pipelined or RISC-V variants.
 
 ## What "done" means
 
