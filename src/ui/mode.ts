@@ -61,6 +61,8 @@ export function pressKey(press: KeyPress, mode: Mode, clock: Clock): boolean {
  * fields, selects and editable text keep their own arrows and ⌘Z.
  */
 export function ownsKeys(target: EventTarget | null): boolean {
-    if (!(target instanceof Element)) return false
-    return target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]') !== null
+    // Duck-typed, not `instanceof Element`, so it also runs outside a DOM (the tests).
+    const closest = (target as Partial<Element> | null)?.closest
+    if (typeof closest !== 'function') return false
+    return closest.call(target, 'input, textarea, select, [contenteditable=""], [contenteditable="true"]') !== null
 }

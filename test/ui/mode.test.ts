@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
-import { keyAction, pressKey, type Clock, type KeyPress } from '#src/ui/mode.ts'
+import { keyAction, ownsKeys, pressKey, type Clock, type KeyPress } from '#src/ui/mode.ts'
 
 const key = (k: string, mods: Partial<KeyPress> = {}): KeyPress =>
     ({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods })
@@ -78,5 +78,20 @@ describe('pressKey', () => {
         let steps = 0
         pressKey(key('ArrowRight'), 'simulate', { step: () => steps++, back: () => {}, canStep: false })
         expect(steps).toBe(0)
+    })
+})
+
+describe('ownsKeys', () => {
+    /** An element stand-in whose closest() matches when `inField` is true. */
+    const element = (inField: boolean) => ({ closest: () => inField ? {} : null }) as unknown as EventTarget
+
+    test('text fields, selects and editable text keep their keys', () => {
+        expect(ownsKeys(element(true))).toBe(true)
+    })
+
+    test('anything else leaves them to the workbench', () => {
+        expect(ownsKeys(element(false))).toBe(false)
+        expect(ownsKeys(null)).toBe(false)
+        expect(ownsKeys({} as EventTarget)).toBe(false)
     })
 })
