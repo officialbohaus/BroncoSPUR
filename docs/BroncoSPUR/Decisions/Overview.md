@@ -13,6 +13,7 @@ The design decisions for BroncoSPUR. Each note records what was settled, why, an
 | [[Sharing]] | JSON export/import and localStorage autosave. Share-by-link is deferred. | All cut. |
 | [[Tech Stack]] | Frontend only: React, TypeScript, Vite, Vitest, React Flow. Feature branches, PRs, CI, GitHub Pages. | No CI or Pages; the demo runs from `npm run dev`. |
 | [[Component Registration]] | One file per component under a category folder; the type name is the file name. A generated, typed index replaces the hand-kept `library.ts` map. Each component documents itself in required doc-comment tags, from which the reference sheet is generated. | Added after the demo (2026-12-09). |
+| [[Live Edit]] | Simulate and Edit modes. Edits mid-run keep the cycle and carry state across; each behaviour change starts a revision. Action undo for single changes, revision undo across cycles; Back stays for cycles. | Added after the demo (2026-12-09). |
 | [[UI]] | The Figma mockup is the Horizon 2 vision. The Dec 2 screen is a view-only canvas with a state panel, Inspector, hover and pinned values with a per-port format toggle, and amber control wires. | This note *is* the Dec 2 screen. |
 
 ## Why the project is shaped this way
