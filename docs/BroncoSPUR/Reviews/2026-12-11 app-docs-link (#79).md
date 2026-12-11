@@ -1,4 +1,4 @@
-# Preflight review: app-docs-link
+# Preflight review: app-docs-link (#79)
 
 - **Range:** `a48bc9d..e33c8c9` (`main...app-docs-link`), one commit: Link the docs from the app's header
 - **Diff:** 3 files (`src/App.tsx`, `src/index.css`, `src/ui/Icon.tsx`), +13 −2. Code only; docs are reference.
