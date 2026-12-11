@@ -135,6 +135,18 @@ import { mips } from "#src/templates/mips"     // CircuitFile: single-cycle MIPS
 | `stub` | ✅ | 8 components and 9 wires. With `sel = 0` it counts by 4 through `pcAdd`; with `sel = 1` it counts by 8 through `alu`. It covers fan-out (`pc.q`), a stateful node (`pc`), narrow wires (`aluOp` 4-bit, `sel` 1-bit) and a feedback loop. **It has no control wires**, because there's no `Control` yet. |
 | `mips` | ✅ | 23 components and 44 wires: P&H Figure 4.17 without jump. `dmem` starts with `mem[0x0] = 8`. The layout is a first arrangement by column, to be refined by dragging and Copy layout. Demo programs are in `#src/presets/programs` (`demo`, `programs`), each with its expected final registers and memory. |
 
+## Circuit files (`#sim/tools/circuitFile`)
+
+```ts
+circuitJson(circuit: CircuitFile): string     // the file's text: { version, components, wires, layout }, pretty-printed
+parseCircuit(text: string): CircuitFile        // reads it back; throws a readable Error
+```
+
+| Function | Status | Notes |
+|---|---|---|
+| `circuitJson` | ✅ | Writes only the four file keys, so anything else on the object (a template's name, say) never reaches the file. |
+| `parseCircuit` | ✅ | **Strict about the circuit:** throws on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and anything `new Simulator()` throws on, with that message. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
+
 ## Who does what (UI side)
 
 These are deliberately **not** sim features:
@@ -162,3 +174,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-11-28: `inspect()` implemented. It throws on an unknown id. The ALU moves to P&H 4-bit codes: input `func` is renamed to `op`, `zero` is a computed 1-bit output, and `slt` is added. The stub's `aluOp` is now 4 bits.
 - 2026-11-30: The five "Decide first" items from [[Checkpoints]] are accepted: decoders never throw (unknown → all-zero control, add for the ALU); `DataMem` checks alignment only while reading or writing; `Control` outputs use the P&H names; `beq` disassembles with its raw offset; `DataMem` takes `init`. All six remaining components, `disassemble` and the `mips` preset are delivered.
 - 2026-11-30: `step()` is all or nothing: a throw leaves state, values, cycle and history unchanged. `mips` replaces `stub` in the UI.
+- 2026-12-10: Circuit files (#14): `circuitJson` and `parseCircuit` are added in `#sim/tools/circuitFile`. They live on the sim side because the file format is this contract. No existing type or member changes.

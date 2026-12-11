@@ -8,6 +8,8 @@ const paths = {
     back: <><path d="m17 5-9 7 9 7Z" /><path d="M5 5v14" /></>,
     chevron: <path d="m8 10 4 4 4-4" />,
     cpu: <><rect x="6" y="6" width="12" height="12" rx="2" /><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" /><rect x="10" y="10" width="4" height="4" /></>,
+    download: <><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></>,
+    file: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" /><path d="M14 3v5h5" /></>,
     library: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M17.5 14v7M14 17.5h7" /></>,
     memory: <><path d="M5 4h14v16H5z" /><path d="M8 8h8M8 12h8M8 16h5" /></>,
     register: <><rect x="4" y="7" width="16" height="10" rx="1" /><path d="M8 7V4m4 3V4m4 3V4M8 17v3m4-3v3m4-3v3" /></>,
@@ -16,10 +18,11 @@ const paths = {
     reset: <><path d="M4 8V3m0 5h5" /><path d="M5.5 16a8 8 0 1 0 .5-9" /></>,
     step: <><path d="m7 5 9 7-9 7Z" /><path d="M19 5v14" /></>,
     undo: <><path d="m9 14-4-4 4-4" /><path d="M5 10h8a5 5 0 0 1 5 5v1" /></>,
+    upload: <><path d="M12 15V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></>,
     wire: <><circle cx="5" cy="18" r="2" /><circle cx="19" cy="6" r="2" /><path d="M7 18h5V6h5" /></>,
 } satisfies Record<string, ReactNode>
 
-/** The icons available: `alu`, `back`, `chevron`, `cpu`, `library`, `memory`, `redo`, `register`, `regfile`, `reset`, `step`, `undo`, `wire`. */
+/** The icons available: `alu`, `back`, `chevron`, `cpu`, `download`, `file`, `library`, `memory`, `redo`, `register`, `regfile`, `reset`, `step`, `undo`, `upload`, `wire`. */
 export type IconName = keyof typeof paths
 
 /**

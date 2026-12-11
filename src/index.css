@@ -885,6 +885,40 @@ button.port-name:hover { color: var(--text-strong); }
   color: var(--text);
 }
 
+/* The File menu (App.tsx): a browser popover, placed under its button by script. */
+.file-button { gap: 0.375rem; padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 13rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+
+.menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.4375rem 0.625rem;
+  border: 0;
+  border-radius: 0.3125rem;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  color: var(--tool);
+}
+.menu-item svg { margin-top: 0.125rem; }
+.menu-item:hover, .menu-item:focus-visible { background: rgba(var(--ink-rgb), 0.06); color: var(--tool-hover); outline: none; }
+.menu-label { display: flex; flex-direction: column; gap: 0.125rem; }
+.menu-hint { font-family: var(--mono); font-size: 0.6875rem; color: var(--text-muted); }
+
 .text-size { display: flex; align-items: center; gap: 0.375rem; margin-left: auto; }
 .text-size .tool { padding: 0.25rem 0.5rem; }
 .theme-toggle { margin-left: 0.5rem; padding: 0.25rem 0.625rem; font-size: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: none; color: var(--tool); }

@@ -31,10 +31,10 @@ Changes and cycle records aren't caches. They are histories in `SimContext` stat
 
 ```
 main.tsx
-└─ App                       picks a template (circuit + its programs)
-   └─ Workbench              keyed by template, so switching circuits starts from scratch
+└─ App                       holds the open circuit (a template or an imported file) and autosaves it
+   └─ Workbench              keyed by each opening, so switching circuits starts from scratch
       └─ <SimContext value={useSimulator(circuit, program)}>
-         ├─ header           Circuit picker · Program picker · A−/A+ · theme
+         ├─ header           Circuit picker · Program picker · File menu (Import/Export) · A−/A+ · theme
          ├─ aside.panel      Inspector · RegistersSection · DataMemorySection   (StatePanel.tsx)
          ├─ main.canvas      <ReactFlowProvider><Canvas/></ReactFlowProvider> + error box
          │  └─ Canvas        React Flow + RoutesContext (libavoid routes)

@@ -12,6 +12,7 @@ import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWire
 import { Icon } from './Icon.tsx'
 import { useMode } from './mode.ts'
 import { dotGrid, GRID } from './dotGrid.ts'
+import type { CircuitFile } from '#src/sim/types.ts'
 
 const nodeTypes = { component: ComponentNode }
 const edgeTypes = { wire: WireEdge }
@@ -23,8 +24,14 @@ const edgeTypes = { wire: WireEdge }
  * to the grid); nothing can be connected or deleted yet. Clicking a node selects it (for the
  * Inspector); clicking a wire pins its value; clicking empty canvas clears both, and
  * unpins every field trace.
+ * @param home the circuit whose positions Reset layout goes back to
+ * @param onMove gets every node's position after a drag or Reset layout, for the autosave
  */
-export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
+export function Canvas({ onSelect, home, onMove }: {
+    onSelect(id: string | null): void
+    home: CircuitFile
+    onMove(positions: Record<string, { x: number; y: number }>): void
+}) {
     const { circuit, setPinned, setHovered, setHoveredNode, clearPins } = useSim()
     const shown = useFieldLink().shown
     const flow = useMemo(() => toFlow(circuit), [circuit])
@@ -41,12 +48,19 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
     const theme = useTheme()
     const editing = useMode() === 'edit'
 
+    const resetLayout = () => {
+        const homeNodes = toFlow(home).nodes
+        setNodes(homeNodes)
+        onMove(positionsOf(homeNodes))
+    }
+
     return (
         <RoutesContext value={routing}>
         <ReactFlow
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}
+            onNodeDragStop={(_, __, dragged) => onMove({ ...positionsOf(nodes), ...positionsOf(dragged) })}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             colorMode={theme}
@@ -75,12 +89,16 @@ export function Canvas({ onSelect }: { onSelect(id: string | null): void }) {
         >
             {editing && <EditGrid />}
             <Controls showInteractive={false} position="bottom-right" />
-            {editing && <EditToolbar onReset={() => setNodes(flow.nodes)} />}
+            {editing && <EditToolbar onReset={resetLayout} />}
             <JunctionDots dots={routing.dots} />
         </ReactFlow>
         </RoutesContext>
     )
 }
+
+/** Each node's top-left position, keyed by id. */
+const positionsOf = (nodes: { id: string; position: { x: number; y: number } }[]) =>
+    Object.fromEntries(nodes.map(n => [n.id, n.position]))
 
 /**
  * The edges, unselectable, with those touching a selected node (ids in `selectedKey`)
@@ -121,7 +139,8 @@ function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
  * - Undo and Redo (⌘Z / ⇧⌘Z): disabled until the change log lands (#25).
  * - Copy layout: puts the current arrangement on the clipboard as a template's `layout`
  *   block, ready to paste into src/templates/. Reset layout: back to the template's
- *   positions. Dragged positions aren't saved anywhere else; a reload restores the template's.
+ *   positions (an imported circuit's: as imported). Dragged positions are autosaved with
+ *   the circuit (autosave.ts) and go into Export's file.
  */
 function EditToolbar({ onReset }: { onReset(): void }) {
     const { circuit } = useSim()
