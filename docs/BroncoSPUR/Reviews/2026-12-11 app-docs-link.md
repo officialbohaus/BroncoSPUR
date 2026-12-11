@@ -3,6 +3,7 @@
 - **Range:** `a48bc9d..e33c8c9` (`main...app-docs-link`), one commit: Link the docs from the app's header
 - **Diff:** 3 files (`src/App.tsx`, `src/index.css`, `src/ui/Icon.tsx`), +13 −2. Code only; docs are reference.
 - **Spec:** no issue. Brad's request ("Add a link to the docs from the app") and his two choices: the subtitle under the name is the link, and it opens the docs deployed with the same build (the published docs under `npm run dev`).
+- **Cost:** Build 321,167 · Standards 134,404 · Spec 101,871 · Bugs 105,181 · orchestration 878,221 including the fix sub-agent's 189,934 (cost tokens). Bugs = 32.7% of Build; all three reviewers = 106.3%; with orchestration = 379.8% (a 13-line change, so the ratios run high).
 - **Line numbers** are as of `e33c8c9`, the reviewed commit, and link to it.
 - **Findings were presented** as a drawing, each finding's "now" beside its fix, with the choice under each.
 
@@ -25,14 +26,14 @@ Sp1 repeats B1 and Sp3 repeats S4; each is folded into the one it repeats.
 
 | # | Axis | Finding | Decision | Link |
 |---|---|---|---|---|
-| S1 | Standards | UI Architecture.md:11 and UI Overview.md:37 don't list the docs link (hard: docs change with the code) | Fix | this branch |
-| S2 | Standards | The published docs URL is written in [src/App.tsx:76](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/src/App.tsx#L76) and the base in [vite.config.ts:12](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/vite.config.ts#L12) | Fix: define the Pages address once in vite.config.ts | this branch |
-| S3 | Standards | Lime hover ([src/index.css:216](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/src/index.css#L216)) is a role the Color decision doesn't give lime | Fix: hover uses --tool-hover | this branch |
-| S4 | Standards | outline: none on focus ([src/index.css:216](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/src/index.css#L216)): keyboard focus shows only colour (also Sp3) | Fix: 2px lime focus ring, like the mode toggle | this branch |
+| S1 | Standards | UI Architecture.md:11 and UI Overview.md:37 don't list the docs link (hard: docs change with the code) | Fix | 7d5791c |
+| S2 | Standards | The published docs URL is written in [src/App.tsx:76](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/src/App.tsx#L76) and the base in [vite.config.ts:12](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/vite.config.ts#L12) | Fix: define the Pages address once in vite.config.ts | 7d5791c |
+| S3 | Standards | Lime hover ([src/index.css:216](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/src/index.css#L216)) is a role the Color decision doesn't give lime | Fix: hover uses --tool-hover | 7d5791c |
+| S4 | Standards | outline: none on focus ([src/index.css:216](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/src/index.css#L216)): keyboard focus shows only colour (also Sp3) | Fix: 2px lime focus ring, like the mode toggle | 7d5791c |
 | Sp1 | Spec | Folded into B1 | — | — |
 | Sp2 | Spec | New tab and tooltip not asked for in words | Keep (the ↗ in the preview implied it) | — |
 | Sp3 | Spec | Folded into S4 | — | — |
-| B1 | Bugs | A local build links to /BroncoSPUR/docs/, which only the Pages workflow puts in dist ([src/App.tsx:76](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/src/App.tsx#L76)), P3, Confirmed | Fix: an npm run build:pages script, run by the Pages workflow too | this branch |
+| B1 | Bugs | A local build links to /BroncoSPUR/docs/, which only the Pages workflow puts in dist ([src/App.tsx:76](https://github.com/officialbohaus/BroncoSPUR/blob/e33c8c989101310e5f24f7dcc328e1e3eab14789/src/App.tsx#L76)), P3, Confirmed | Fix: an npm run build:pages script, run by the Pages workflow too | 7d5791c |
 
 ## Standards
 
