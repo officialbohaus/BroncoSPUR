@@ -11,7 +11,7 @@ import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
 import { ModeContext, ownsKeys, pressKey, type Clock, type Mode } from '#src/ui/mode.ts'
 import { forget, loadStore, markOpen, openFrom, openImported, openTemplate, remember, saveStore, type OpenCircuit, type Positions, type Store } from '#src/ui/autosave.ts'
 import { parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { circuitName, withPositions } from '#src/ui/circuitFile.ts'
+import { circuitName, withBends, withPositions, type Bends } from '#src/ui/circuitFile.ts'
 import { FileMenu } from '#src/ui/FileMenu.tsx'
 
 /** The value of the Circuit picker's option for the imported circuit. */
@@ -20,7 +20,7 @@ const IMPORTED = -1
 /**
  * The root: holds which circuit is open and renders a Workbench for it. The layout
  * of the screen is in Workbench; how it works is in docs/BroncoSPUR/Code/UI Overview.md.
- * The open circuit, dragged positions included, is autosaved on every change and
+ * The open circuit, dragged positions and bend points included, is autosaved on every change and
  * reopened on the next visit; each template keeps its own layout (autosave.ts).
  */
 function App() {
@@ -46,15 +46,17 @@ function App() {
         setWorkbenchKey(k => k + 1)
     }
     const pick = (i: number) => {
-        if (i !== IMPORTED) openCircuit(openTemplate(templates, i, store.layouts))
+        if (i !== IMPORTED) openCircuit(openTemplate(templates, i, store))
         else if (store.imported) openCircuit(openFrom({ ...store, open: null }, templates, DEFAULT_TEMPLATE))
     }
     // Dragging moves the open circuit's layout, but isn't a new opening.
     const move = (positions: Positions) => setOpenAndSave({ ...open, circuit: withPositions(open.circuit, positions) })
+    // So do bend point edits.
+    const bend = (bends: Bends) => setOpenAndSave({ ...open, circuit: withBends(open.circuit, bends) })
     // Reset layout: a template forgets its saved layout and follows its code layout again;
     // an imported circuit saves the layout it was opened with.
-    const reset = (positions: Positions) => {
-        const next = { ...open, circuit: withPositions(open.circuit, positions) }
+    const reset = (positions: Positions, bends: Bends) => {
+        const next = { ...open, circuit: withBends(withPositions(open.circuit, positions), bends) }
         if (next.template === null) return setOpenAndSave(next)
         const name = templates[next.template].name
         setOpen(next)
@@ -64,15 +66,16 @@ function App() {
     return (
         <ModeContext value={mode}>
             <Workbench key={workbenchKey} open={open} importedName={store.imported?.name ?? null} onPick={pick}
-                onOpen={openCircuit} onMove={move} onReset={reset} mode={mode} onMode={setMode} />
+                onOpen={openCircuit} onMove={move} onBends={bend} onReset={reset} mode={mode} onMode={setMode} />
         </ModeContext>
     )
 }
 
 /** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
-function Workbench({ open, importedName, onPick, onOpen, onMove, onReset, mode, onMode }: {
+function Workbench({ open, importedName, onPick, onOpen, onMove, onBends, onReset, mode, onMode }: {
     open: OpenCircuit; importedName: string | null; onPick(i: number): void; onOpen(o: OpenCircuit): void
-    onMove(positions: Positions): void; onReset(positions: Positions): void; mode: Mode; onMode(m: Mode): void
+    onMove(positions: Positions): void; onBends(bends: Bends): void; onReset(positions: Positions, bends: Bends): void
+    mode: Mode; onMode(m: Mode): void
 }) {
     // Read once, when this circuit is opened: dragging changes `open.circuit`'s layout, not the sim.
     const [{ circuit, programs, home }] = useState(() => ({
@@ -142,7 +145,7 @@ function Workbench({ open, importedName, onPick, onOpen, onMove, onReset, mode, 
 
                 <main className="canvas">
                     <ReactFlowProvider>
-                        <Canvas onSelect={setSelected} home={home} onMove={onMove} onReset={onReset} />
+                        <Canvas onSelect={setSelected} home={home} onMove={onMove} onBends={onBends} onReset={onReset} />
                     </ReactFlowProvider>
                     {view.error && (
                         <div className="sim-error" role="alert">

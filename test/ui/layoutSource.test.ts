@@ -37,6 +37,25 @@ describe('layoutSource', () => {
         ].join('\n'))
     })
 
+    test('adds a wires block for wires with bend points, in wire order, aligned and rounded', () => {
+        const wired: CircuitFile = { ...tiny, wires: [{ from: 'four.out', to: 'pc.d' }, { from: 'pc.q', to: 'pc.en' }, { from: 'pc.q', to: 'four.x' }] }
+        const src = layoutSource(wired, {}, { 'four.x': [{ x: 1.4, y: 2 }], 'pc.d': [{ x: 16, y: 32 }, { x: 48, y: 32 }], 'pc.en': [] })
+        expect(src).toContain([
+            '        },',
+            '        wires: {',
+            "            'pc.d':   [{ x: 16, y: 32 }, { x: 48, y: 32 }],",
+            "            'four.x': [{ x: 1, y: 2 }],",
+            '        },',
+            '    },',
+        ].join('\n'))
+    })
+
+    test("bend points default to the circuit layout's, and none means no wires block", () => {
+        const wired: CircuitFile = { ...tiny, wires: [{ from: 'four.out', to: 'pc.d' }], layout: { ...tiny.layout, wires: { 'pc.d': [{ x: 5, y: 6 }] } } }
+        expect(layoutSource(wired, {})).toContain("'pc.d': [{ x: 5, y: 6 }],")
+        expect(layoutSource(wired, {}, {})).not.toContain('wires')
+    })
+
     test('works on a real template', () => {
         const src = layoutSource(stub, {})
         for (const { id } of stub.components) expect(src).toContain(`{ id: '${id}',`)
@@ -48,5 +67,8 @@ describe('layoutSource', () => {
         const layout = new Function(`return {${src}}`)().layout
         expect(layout.nodes.pc).toEqual({ id: 'pc', ...positions.pc })
         expect(layout.nodes.four).toEqual({ id: 'four', ...positions.four })
+        const wired: CircuitFile = { ...tiny, wires: [{ from: 'four.out', to: 'pc.d' }] }
+        const bends = { 'pc.d': [{ x: 16, y: 32 }, { x: 64, y: 32 }] }
+        expect(new Function(`return {${layoutSource(wired, positions, bends)}}`)().layout.wires).toEqual(bends)
     })
 })

@@ -74,6 +74,23 @@ describe('routeWires', () => {
         expect(dots[0].x).toBeGreaterThan(88)
     })
 
+    test('a wire passes through its bend points, in order, and stays orthogonal', () => {
+        const a = node('a', 0, 100), b = node('b', 400, 100)
+        a.ports.push(outR('out', a)); b.ports.push(inL('in', b))
+        const bends = [{ x: 160, y: 32 }, { x: 304, y: 240 }]
+        const routes = routeWires(A, [a, b], [{ id: 'b.in', source: 'a', sourceHandle: 'out', target: 'b', targetHandle: 'in', bends }])
+        const r = routes.get('b.in')!
+        expect(orthogonal(r)).toBe(true)
+        // Each bend point lies on the route (on a segment), the first one before the second.
+        const at = (p: Pt) => r.slice(1).findIndex((q, i) => {
+            const o = r[i]
+            return (o.x === q.x && o.x === p.x && p.y >= Math.min(o.y, q.y) && p.y <= Math.max(o.y, q.y))
+                || (o.y === q.y && o.y === p.y && p.x >= Math.min(o.x, q.x) && p.x <= Math.max(o.x, q.x))
+        })
+        expect(at(bends[0])).toBeGreaterThanOrEqual(0)
+        expect(at(bends[1])).toBeGreaterThanOrEqual(at(bends[0]))
+    })
+
     // Geometry of the stub template as measured in Chrome (node boxes, chip-tip handles).
     // Its tight gaps made libavoid slide wire ends along node edges (the
     // nudgeOrthogonalSegmentsConnectedToShapes option), so wires left ports sideways.

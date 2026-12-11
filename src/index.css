@@ -776,6 +776,22 @@ button.port-name:hover { color: var(--text-strong); }
 .junction-control { background: var(--control); }
 .junction-lit { width: 9px; height: 9px; }
 
+/* Bend point handles on the pinned wire, in Edit mode (WireEdge.tsx). Sized in screen px:
+   the handle is counter-scaled by the zoom. */
+.bend-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--wire-hot);
+  border: 1.5px solid var(--lime);
+  box-sizing: border-box;
+  cursor: move;
+  pointer-events: all;
+  z-index: 2;
+}
+.bend-handle:hover { background: var(--lime); }
+
 /* ---------- Wire labels ---------- */
 
 .wire-label {

@@ -14,8 +14,11 @@ export type NodeGeom = {
     ports: { name: string; side: Side; x: number; y: number }[]
 }
 
-/** A wire between two ports, keyed like the React Flow edge (the `to` port). */
-export type WireGeom = { id: string; source: string; sourceHandle: string; target: string; targetHandle: string }
+/**
+ * A wire between two ports, keyed like the React Flow edge (the `to` port), with any
+ * hand-placed bend points (`Layout.wires`) the route must pass through, in order.
+ */
+export type WireGeom = { id: string; source: string; sourceHandle: string; target: string; targetHandle: string; bends?: Pt[] }
 
 /** The router's spacing settings, in canvas px (why each is what it is: docs/BroncoSPUR/Code/Wire Routing.md). */
 export const ROUTING = {
@@ -79,7 +82,10 @@ export function routeWires(A: Avoid, nodes: NodeGeom[], wires: WireGeom[]): Map<
             const from = pins.get(`${w.source}.${w.sourceHandle}`)
             const to = pins.get(`${w.target}.${w.targetHandle}`)
             if (!from || !to) return []
-            return [{ w, from, to, conn: router.addConnector({ shape: from.shape, pin: from.pin }, { shape: to.shape, pin: to.pin }) }]
+            const conn = router.addConnector({ shape: from.shape, pin: from.pin }, { shape: to.shape, pin: to.pin })
+            // Bend points are checkpoints: the wire still routes around nodes between them.
+            if (w.bends?.length) conn.setRoutingCheckpoints(w.bends)
+            return [{ w, from, to, conn }]
         })
 
         router.processTransaction()

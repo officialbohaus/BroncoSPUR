@@ -36,14 +36,14 @@ type CircuitFile = Circuit & { layout: Layout }     // what a template exports
 |---|---|---|
 | `Port`, `ComponentInstance`, `Wire`, `Circuit` | ✅ | |
 | `ComponentPos`, `Layout`, `CircuitFile` | ✅ | The `Simulator` ignores `layout` entirely. |
-| `WirePoint`, `Layout.wires` | ✅ type only | Defined now so adding bend points in Horizon 2 doesn't reshape `Layout`. Unused for Dec 2. |
+| `WirePoint`, `Layout.wires` | ✅ | Hand-placed bend points, edited on the canvas in Edit mode (#16). The router passes each wire through its points in order; a wire with none has no entry, and a layout with none has no `wires`. |
 
 ### Layout rules
 
 - **Coordinates** are React Flow pixels at 100% zoom, measured from the node's **top-left** corner. Bend points use the same coordinates.
 - **Every component has exactly one `nodes` entry,** and there are no entries for ids that don't exist. Each entry's `id` matches its key. The Simulator can't check this, so every preset's tests do.
 - **`rotation`** defaults to `0`. Nothing rotates for Dec 2.
-- **Wire bend points are keyed by the destination port** (e.g. `"pc.d"`). An input has exactly one driver, so its `to` port identifies the wire.
+- **Wire bend points are keyed by the destination port** (e.g. `"pc.d"`). An input has exactly one driver, so its `to` port identifies the wire. The points are in order from source to destination, and the editor snaps them to the 16px grid.
 
 ## `Simulator` (`#sim/simulator`)
 
@@ -175,3 +175,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-11-30: The five "Decide first" items from [[Checkpoints]] are accepted: decoders never throw (unknown → all-zero control, add for the ALU); `DataMem` checks alignment only while reading or writing; `Control` outputs use the P&H names; `beq` disassembles with its raw offset; `DataMem` takes `init`. All six remaining components, `disassemble` and the `mips` preset are delivered.
 - 2026-11-30: `step()` is all or nothing: a throw leaves state, values, cycle and history unchanged. `mips` replaces `stub` in the UI.
 - 2026-12-10: Circuit files (#14): `circuitJson` and `parseCircuit` are added in `#sim/tools/circuitFile`. They live on the sim side because the file format is this contract. No existing type or member changes.
+- 2026-12-11: `Layout.wires` is used: bend points are edited on the canvas, autosaved, exported, and written by Copy layout (#16). The shape is unchanged.

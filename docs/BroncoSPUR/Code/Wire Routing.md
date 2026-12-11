@@ -28,7 +28,7 @@ React Flow's built-in step edges ignore nodes and stack parallel wires on top of
 2. **Each node is an obstacle**: its box, grown by `ROUTING.margin` (8px, how far port chips stick out).
 3. **Each port is a pin** at its handle (the chip's tip), allowed to connect only in the direction its side faces (a top input like `mux.sel` is entered from above). Pins are set **non-exclusive**, because libavoid by default lets only one wire use a pin that has a direction, and an output can drive several wires.
 4. A handle drawn on the node's body (no chip, e.g. a Constant's `out`) is pushed out to the obstacle box's edge for routing, and the route is joined back to the real handle afterwards.
-5. **Each wire is one connector** between two pins. `router.processTransaction()` routes everything; each connector's `displayRoute()` gives its points. A wire libavoid can't route is left out, and drawn as a plain step edge instead.
+5. **Each wire is one connector** between two pins. A wire's hand-placed bend points (`Layout.wires`) are set as the connector's **routing checkpoints**, so the route passes through each in order and still routes around nodes between them. libavoid skips a checkpoint that's inside an obstacle (a node moved on top of it). `router.processTransaction()` routes everything; each connector's `displayRoute()` gives its points. A wire libavoid can't route is left out, and drawn as a plain step edge instead.
 6. `router.delete()` frees the wasm memory.
 
 ### The settings, and why
@@ -48,6 +48,7 @@ Each of the last three has a test that fails if it's switched back.
 
 - **Loading**: the wasm module loads once per page (`AvoidLib.load()`, found with `new URL('libavoid.wasm', import.meta.url)`). `vite.config.ts` excludes `libavoid-js` from dependency pre-bundling, which would otherwise break that URL in dev; the production build ships the `.wasm` (476 kB, 180 kB gzipped) as its own asset. Until it loads, every wire is a step edge.
 - **Geometry**: React Flow measures nodes and handles after rendering. The hook reads each node's position, size and handle positions from React Flow's store (`nodeLookup`).
+- **Bend points**: `Canvas` passes the current bend points in; routing also reruns when they change, so a wire follows a dragged point live.
 - **Fingerprint**: it turns all of that into a string. Routing reruns only when the string changes: a node moved or resized (dragging, a chip collapsing, a format change that widens a node). Each rerun is a full route: about 50ms at MIPS size, 22ms when one node moves, so it runs live during a drag.
 - **Output**: `{ routes, dots, hops }`, provided to every wire through `RoutesContext`. If routing throws, it logs the error and falls back to step edges.
 
@@ -57,6 +58,12 @@ Each of the last three has a test that fails if it's switched back.
 - **`midpoint(points)`** is where a wire's value label goes (half its length along the route).
 - **`junctions(routes)`**: for the wires leaving one output, `sharedLength` walks two routes side by side to find how far they run together; the point where they split gets a dot. No dot if they split right at the port, or if one wire ends on the other's path.
 - **`findHops(wires)`**: every point where a horizontal segment crosses a vertical segment of a wire from a **different** output. The horizontal wire jumps. Crossings closer together than one jump (2 × 5px) merge into one wider arc, so a wire bridges a bundle of parallel wires once. No jump at a touch, between wires from the same output, or within 2px of a bend or port.
+
+## Bend points: `bends.ts`
+
+In Edit mode, double-clicking a data wire adds a bend point there, snapped to the 16px grid (`snap`), and pins the wire. The pinned wire shows its points as handles (`BendHandles` in `WireEdge.tsx`), the same size on screen at any zoom: drag one to move it, double-click one to remove it. `insertBend` puts a new point in order: before the first existing point that's further along the drawn route (`along`). `Canvas` holds the points while they're edited and hands them to each wire through `BendsContext`; a finished edit goes up through `onBends` to be autosaved. React Flow's double-click zoom is off in Edit mode. Bend points don't move with their nodes.
+
+Control wires take no bend points: they aren't routed.
 
 ## Control wires aren't routed
 
@@ -69,7 +76,9 @@ libavoid keeps 8px between wires and node boxes. In a gap narrower than about 40
 ## Tests
 
 - `test/ui/routing/geometry.test.ts` (16): paths, distances, shared lengths, junction dots, wire jumps, arc direction.
-- `test/ui/routing/route.test.ts` (7), against the real libavoid build:
+- `test/ui/bends.test.ts` (4): snapping, distance along a route, where a new point goes.
+- `test/ui/routing/route.test.ts` (8), against the real libavoid build:
+  - a wire passing through its bend points, in order
   - routing around a node in the way, handle to handle, orthogonally
   - parallel wires from different outputs nudged apart
   - fan-out sharing a trunk with one junction dot

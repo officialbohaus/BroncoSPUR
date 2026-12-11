@@ -3,6 +3,7 @@ import { AvoidLib, type Avoid } from 'libavoid-js'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { Side } from '../registry.ts'
 import type { WireData } from '../toFlow.ts'
+import type { Bends } from '../circuitFile.ts'
 import { findHops, junctions, type Hop, type Pt } from './geometry.ts'
 import { routeWires, type NodeGeom } from './route.ts'
 
@@ -17,6 +18,7 @@ export type WireRoutes = {
 }
 
 const EMPTY: WireRoutes = { routes: new Map(), dots: [], hops: new Map() }
+const NO_BENDS: Bends = {}
 /** Provides the routes from `useWireRoutes`; Canvas wraps React Flow in it. Empty until routing is ready. */
 export const RoutesContext = createContext<WireRoutes>(EMPTY)
 /** The current routes, for a WireEdge to find its own. */
@@ -27,11 +29,12 @@ let loading: Promise<Avoid> | undefined
 const loadAvoid = () => (loading ??= AvoidLib.load().then(() => AvoidLib.getInstance()))
 
 /**
- * Routes every wire around the nodes with libavoid, and recomputes whenever a node's
- * position, size or handles change (dragging, a chip expanding or changing format).
+ * Routes every wire around the nodes with libavoid, through its bend points in `bends`,
+ * and recomputes whenever a node's position, size or handles change (dragging, a chip
+ * expanding or changing format) or the bend points change.
  * Must be used inside a ReactFlowProvider. Falls back to no routes if libavoid fails.
  */
-export function useWireRoutes(edges: Edge<WireData>[]): WireRoutes {
+export function useWireRoutes(edges: Edge<WireData>[], bends: Bends = NO_BENDS): WireRoutes {
     const [avoid, setAvoid] = useState<Avoid | null>(null)
     useEffect(() => {
         let live = true
@@ -68,7 +71,7 @@ export function useWireRoutes(edges: Edge<WireData>[]): WireRoutes {
                 })),
             })
         }
-        const wires = edges.map(e => ({ id: e.id, source: e.source, sourceHandle: e.sourceHandle ?? '', target: e.target, targetHandle: e.targetHandle ?? '' }))
+        const wires = edges.map(e => ({ id: e.id, source: e.source, sourceHandle: e.sourceHandle ?? '', target: e.target, targetHandle: e.targetHandle ?? '', bends: bends[e.id] }))
 
         let routes: Map<string, Pt[]>
         try {
@@ -93,5 +96,5 @@ export function useWireRoutes(edges: Edge<WireData>[]): WireRoutes {
             return points && e.data ? [{ id: e.id, source: e.data.from, points }] : []
         }))
         return { routes, dots, hops }
-    }, [avoid, fingerprint, edges, store])
+    }, [avoid, fingerprint, edges, bends, store])
 }
