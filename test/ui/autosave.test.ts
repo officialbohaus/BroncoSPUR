@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { decodeStore, EMPTY_STORE, encodeStore, openFrom, openImported, openTemplate, remember, type Store } from '#src/ui/autosave.ts'
+import { decodeStore, EMPTY_STORE, encodeStore, forget, markOpen, openFrom, openImported, openTemplate, remember, type Store } from '#src/ui/autosave.ts'
 import { circuitJson } from '#src/sim/tools/circuitFile.ts'
 import { withPositions } from '#src/ui/circuitFile.ts'
 import { templates } from '#src/templates/index.ts'
@@ -91,6 +91,36 @@ describe('remember', () => {
         const store = remember(EMPTY_STORE, openTemplate(templates, STUB), templates)
         expect(store.layouts[STUB_NAME].pc).toEqual({ x: stub.layout.nodes.pc.x, y: stub.layout.nodes.pc.y })
         expect(encodeStore(store)).not.toContain('"wires"')
+    })
+})
+
+describe('markOpen', () => {
+    test('opening a template records it as open but saves no layout for it', () => {
+        const store = markOpen(EMPTY_STORE, openTemplate(templates, MIPS), templates)
+        expect(store.open).toBe(MIPS_NAME)
+        expect(store.layouts).toEqual({})
+    })
+
+    test("keeps other templates' saved layouts and the imported circuit", () => {
+        const before: Store = { open: STUB_NAME, layouts: { [STUB_NAME]: { pc: { x: 1, y: 1 } } }, imported: { name: 'mine', file: circuitJson(stub) } }
+        const after = markOpen(before, openTemplate(templates, MIPS), templates)
+        expect(after.layouts).toEqual(before.layouts)
+        expect(after.imported).toEqual(before.imported)
+    })
+
+    test('opening an imported circuit saves it whole', () => {
+        const store = markOpen(EMPTY_STORE, openImported('mine', stub), templates)
+        expect(store.open).toBeNull()
+        expect(store.imported?.name).toBe('mine')
+    })
+})
+
+describe('forget', () => {
+    test("drops one template's saved layout, so it opens with its code layout again", () => {
+        const store: Store = { ...EMPTY_STORE, layouts: { [MIPS_NAME]: { pc: { x: 7, y: 9 } }, [STUB_NAME]: { pc: { x: 1, y: 1 } } } }
+        const after = forget(store, MIPS_NAME)
+        expect(Object.keys(after.layouts)).toEqual([STUB_NAME])
+        expect(openTemplate(templates, MIPS, after.layouts).circuit).toBe(mips)
     })
 })
 

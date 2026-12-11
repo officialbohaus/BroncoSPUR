@@ -86,6 +86,7 @@ export function openFrom(store: Store, templates: Template[], fallback: number):
 /**
  * `store` with `open` as the open circuit, and its current layout written back: a
  * template's positions into `layouts`, or the imported circuit, whole, into `imported`.
+ * For a drag; opening uses `markOpen`, which saves no template layout.
  */
 export function remember(store: Store, open: OpenCircuit, templates: Template[]): Store {
     if (open.template === null) {
@@ -93,6 +94,23 @@ export function remember(store: Store, open: OpenCircuit, templates: Template[])
     }
     const name = templates[open.template].name
     return { ...store, open: name, layouts: { ...store.layouts, [name]: positions(open.circuit) } }
+}
+
+/**
+ * `store` with `open` recorded as the open circuit, for opening one: a template's
+ * layout isn't saved until it's dragged, so its code layout keeps showing until then. An
+ * imported circuit is saved whole, since it exists nowhere else.
+ */
+export function markOpen(store: Store, open: OpenCircuit, templates: Template[]): Store {
+    if (open.template === null) return remember(store, open, templates)
+    return { ...store, open: templates[open.template].name }
+}
+
+/** `store` without template `name`'s saved layout, for Reset layout: it follows its code layout again. */
+export function forget(store: Store, name: string): Store {
+    const layouts = { ...store.layouts }
+    delete layouts[name]
+    return { ...store, layouts }
 }
 
 /** The Store as localStorage text. */

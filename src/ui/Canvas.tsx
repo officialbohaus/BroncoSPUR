@@ -25,12 +25,14 @@ const edgeTypes = { wire: WireEdge }
  * Inspector); clicking a wire pins its value; clicking empty canvas clears both, and
  * unpins every field trace.
  * @param home the circuit whose positions Reset layout goes back to
- * @param onMove gets every node's position after a drag or Reset layout, for the autosave
+ * @param onMove gets every node's position after a drag, for the autosave
+ * @param onReset gets every node's position after Reset layout
  */
-export function Canvas({ onSelect, home, onMove }: {
+export function Canvas({ onSelect, home, onMove, onReset }: {
     onSelect(id: string | null): void
     home: CircuitFile
     onMove(positions: Record<string, { x: number; y: number }>): void
+    onReset(positions: Record<string, { x: number; y: number }>): void
 }) {
     const { circuit, setPinned, setHovered, setHoveredNode, clearPins } = useSim()
     const shown = useFieldLink().shown
@@ -51,7 +53,7 @@ export function Canvas({ onSelect, home, onMove }: {
     const resetLayout = () => {
         const homeNodes = toFlow(home).nodes
         setNodes(homeNodes)
-        onMove(positionsOf(homeNodes))
+        onReset(positionsOf(homeNodes))
     }
 
     return (
@@ -139,8 +141,9 @@ function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
  * - Undo and Redo (⌘Z / ⇧⌘Z): disabled until the change log lands (#25).
  * - Copy layout: puts the current arrangement on the clipboard as a template's `layout`
  *   block, ready to paste into src/templates/. Reset layout: back to the template's
- *   positions (an imported circuit's: as imported). Dragged positions are autosaved with
- *   the circuit (autosave.ts) and go into Export's file.
+ *   positions (an imported circuit's: as imported), and a template stops keeping a saved
+ *   layout. Dragged positions are autosaved with the circuit (autosave.ts) and go into
+ *   Export's file.
  */
 function EditToolbar({ onReset }: { onReset(): void }) {
     const { circuit } = useSim()

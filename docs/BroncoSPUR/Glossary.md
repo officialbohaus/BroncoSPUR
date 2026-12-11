@@ -50,7 +50,11 @@ _Avoid_: net, bus
 
 **Layout**:
 Where components and wire bend points sit on the canvas. It changes how a circuit looks, never how it behaves.
-_Avoid_: positions, arrangement
+_Avoid_: positions (for the whole layout), arrangement
+
+**Node position**:
+The x and y of one component's top-left corner on the canvas: the part of a layout a drag changes, without rotation or bend points. Code that carries only these, such as autosave and Copy layout, calls a set of them *positions*.
+_Avoid_: location, coordinates (for a whole node position)
 
 **Bend point**:
 A point you place on a wire to route it by hand.

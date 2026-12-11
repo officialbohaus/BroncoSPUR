@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { DEFAULT_TEMPLATE, templates } from '#src/templates/index.ts'
 import { Canvas } from '#src/ui/Canvas.tsx'
@@ -9,9 +9,10 @@ import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
 import { ModeContext, ownsKeys, pressKey, type Clock, type Mode } from '#src/ui/mode.ts'
-import { loadStore, openFrom, openImported, openTemplate, remember, saveStore, type OpenCircuit, type Positions, type Store } from '#src/ui/autosave.ts'
-import { circuitJson, parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { circuitName, fileName, withPositions } from '#src/ui/circuitFile.ts'
+import { forget, loadStore, markOpen, openFrom, openImported, openTemplate, remember, saveStore, type OpenCircuit, type Positions, type Store } from '#src/ui/autosave.ts'
+import { parseCircuit } from '#src/sim/tools/circuitFile.ts'
+import { circuitName, withPositions } from '#src/ui/circuitFile.ts'
+import { FileMenu } from '#src/ui/FileMenu.tsx'
 
 /** The value of the Circuit picker's option for the imported circuit. */
 const IMPORTED = -1
@@ -28,40 +29,50 @@ function App() {
     const [open, setOpen] = useState<OpenCircuit>(() => openFrom(store, templates, DEFAULT_TEMPLATE))
     // Goes up each time another circuit is opened. Workbench is keyed by it, so opening
     // starts over with a new simulator, selection and panel state.
-    const [session, setSession] = useState(0)
+    const [workbenchKey, setWorkbenchKey] = useState(0)
     // Held here, not in Workbench, so the mode survives picking another circuit.
     const [mode, setMode] = useState<Mode>('simulate')
 
     useEffect(() => saveStore(store), [store])
 
-    // Shows `next` and writes it back to the Store.
-    const show = (next: OpenCircuit) => {
+    const setOpenAndSave = (next: OpenCircuit) => {
         setOpen(next)
         setStore(s => remember(s, next, templates))
     }
+    // Opening records which circuit is open; a template's layout is saved only once it's dragged.
     const openCircuit = (next: OpenCircuit) => {
-        show(next)
-        setSession(s => s + 1)
+        setOpen(next)
+        setStore(s => markOpen(s, next, templates))
+        setWorkbenchKey(k => k + 1)
     }
     const pick = (i: number) => {
         if (i !== IMPORTED) openCircuit(openTemplate(templates, i, store.layouts))
         else if (store.imported) openCircuit(openFrom({ ...store, open: null }, templates, DEFAULT_TEMPLATE))
     }
-    // Dragging moves the open circuit's layout, but isn't a new session.
-    const move = (positions: Positions) => show({ ...open, circuit: withPositions(open.circuit, positions) })
+    // Dragging moves the open circuit's layout, but isn't a new opening.
+    const move = (positions: Positions) => setOpenAndSave({ ...open, circuit: withPositions(open.circuit, positions) })
+    // Reset layout: a template forgets its saved layout and follows its code layout again;
+    // an imported circuit saves the layout it was opened with.
+    const reset = (positions: Positions) => {
+        const next = { ...open, circuit: withPositions(open.circuit, positions) }
+        if (next.template === null) return setOpenAndSave(next)
+        const name = templates[next.template].name
+        setOpen(next)
+        setStore(s => forget(s, name))
+    }
 
     return (
         <ModeContext value={mode}>
-            <Workbench key={session} open={open} importedName={store.imported?.name ?? null} onPick={pick}
-                onOpen={openCircuit} onMove={move} mode={mode} onMode={setMode} />
+            <Workbench key={workbenchKey} open={open} importedName={store.imported?.name ?? null} onPick={pick}
+                onOpen={openCircuit} onMove={move} onReset={reset} mode={mode} onMode={setMode} />
         </ModeContext>
     )
 }
 
 /** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
-function Workbench({ open, importedName, onPick, onOpen, onMove, mode, onMode }: {
+function Workbench({ open, importedName, onPick, onOpen, onMove, onReset, mode, onMode }: {
     open: OpenCircuit; importedName: string | null; onPick(i: number): void; onOpen(o: OpenCircuit): void
-    onMove(positions: Positions): void; mode: Mode; onMode(m: Mode): void
+    onMove(positions: Positions): void; onReset(positions: Positions): void; mode: Mode; onMode(m: Mode): void
 }) {
     // Read once, when this circuit is opened: dragging changes `open.circuit`'s layout, not the sim.
     const [{ circuit, programs, home }] = useState(() => ({
@@ -131,7 +142,7 @@ function Workbench({ open, importedName, onPick, onOpen, onMove, mode, onMode }:
 
                 <main className="canvas">
                     <ReactFlowProvider>
-                        <Canvas onSelect={setSelected} home={home} onMove={onMove} />
+                        <Canvas onSelect={setSelected} home={home} onMove={onMove} onReset={onReset} />
                     </ReactFlowProvider>
                     {view.error && (
                         <div className="sim-error" role="alert">
@@ -154,66 +165,6 @@ function Workbench({ open, importedName, onPick, onOpen, onMove, mode, onMode }:
                 <ProgramStrip />
             </div>
         </SimContext>
-    )
-}
-
-/**
- * The File menu in the header (Decisions/Sharing.md): Import… opens a circuit file, which
- * then shows in the Circuit picker as imported; Export downloads the open circuit, as
- * currently arranged, as a circuit file (`{ version, components, wires, layout }`).
- * The menu is a browser popover, so Escape and a click outside close it.
- */
-function FileMenu({ open, onImport }: { open: OpenCircuit; onImport(file: File): void }) {
-    const input = useRef<HTMLInputElement>(null)
-    const menu = useRef<HTMLDivElement>(null)
-    const name = fileName(open.name)
-
-    // A popover sits in the top layer, not under its button, so it's placed by hand
-    // just below the button each time it opens.
-    const place = (e: React.MouseEvent<HTMLButtonElement>) => {
-        const r = e.currentTarget.getBoundingClientRect()
-        menu.current?.style.setProperty('top', `${r.bottom + 4}px`)
-        menu.current?.style.setProperty('left', `${r.left}px`)
-    }
-
-    const download = () => {
-        const url = URL.createObjectURL(new Blob([circuitJson(open.circuit)], { type: 'application/json' }))
-        const a = document.createElement('a')
-        a.href = url
-        a.download = name
-        a.click()
-        URL.revokeObjectURL(url)
-    }
-
-    // Runs a menu item, then closes the menu.
-    const run = (action: () => void) => {
-        menu.current?.hidePopover()
-        action()
-    }
-    const pickFile = () => input.current?.click()
-
-    return (
-        <>
-            <button className="tool file-button" popoverTarget="file-menu" onClick={place} aria-haspopup="menu"
-                title="Import or export a circuit file">
-                <Icon name="file" /><span>File</span><Icon name="chevron" />
-            </button>
-            <div ref={menu} id="file-menu" popover="auto" role="menu" className="menu">
-                <button role="menuitem" className="menu-item" onClick={() => run(pickFile)}>
-                    <Icon name="upload" />
-                    <span className="menu-label">Import…<span className="menu-hint">.json circuit file</span></span>
-                </button>
-                <button role="menuitem" className="menu-item" onClick={() => run(download)}>
-                    <Icon name="download" />
-                    <span className="menu-label">Export<span className="menu-hint">{name}</span></span>
-                </button>
-            </div>
-            <input ref={input} type="file" accept=".json,application/json" hidden onChange={e => {
-                const file = e.target.files?.[0]
-                e.target.value = ''   // so picking the same file again still fires
-                if (file) onImport(file)
-            }} />
-        </>
     )
 }
 
