@@ -1,4 +1,4 @@
-# Preflight review: docs-site-diagram-canvas
+# Preflight review: docs-site-diagram-canvas (#77)
 
 - **Range:** `1755468..d111116` (`main...docs-site-diagram-canvas`), one commit: Pan and zoom the docs site's diagrams
 - **Diff:** 1 file (`scripts/docs-site/template.html`), +201 −1. Code only; docs are reference.
