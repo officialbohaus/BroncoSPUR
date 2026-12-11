@@ -11,6 +11,7 @@
     "test": "vitest",
     "coverage": "vitest run --coverage",
     "docs:site": "npm run gen:components && node scripts/build-docs-site.mjs",
+    "build:pages": "npm run build && npm run docs:site && rm -rf dist/docs && cp -R docs-site dist/docs",
     "gen:components": "node scripts/gen-components.ts",
     "new:component": "node scripts/new-component.ts"
   },

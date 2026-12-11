@@ -72,8 +72,9 @@ function App() {
 }
 
 // The docs site is deployed next to the app (docs/ under the base path), so the link opens
-// the docs of this same build. `npm run dev` has no docs, so there it opens the published ones.
-const DOCS_URL = import.meta.env.DEV ? 'https://officialbohaus.github.io/BroncoSPUR/docs/' : `${import.meta.env.BASE_URL}docs/`
+// the docs of this same build. `npm run dev` has no docs, so there it opens the published ones
+// (PUBLISHED_DOCS_URL, defined in vite.config.ts).
+const DOCS_URL = import.meta.env.DEV ? import.meta.env.PUBLISHED_DOCS_URL : `${import.meta.env.BASE_URL}docs/`
 
 /** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
 function Workbench({ open, importedName, onPick, onOpen, onMove, onBends, onReset, mode, onMode }: {

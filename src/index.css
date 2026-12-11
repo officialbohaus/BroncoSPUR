@@ -213,7 +213,10 @@ button:disabled { cursor: default; }
 }
 /* The subtitle doubles as the link to the docs: quiet until hovered or focused. */
 .brand-docs { display: inline-flex; align-items: center; gap: 0.25rem; text-decoration: none; }
-.brand-docs:hover, .brand-docs:focus-visible { color: var(--lime); outline: none; }
+/* Hover brightens it like the other header controls. */
+.brand-docs:hover { color: var(--tool-hover); }
+/* Keyboard focus gets the same ring as .mode-toggle, so it stays visible. */
+.brand-docs:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 
 .header-divider { width: 1px; height: 1.25rem; background: var(--border); }
 
