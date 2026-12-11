@@ -34,6 +34,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
 | `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies, `libraryTypes()` |
 | `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
+| `circuitFile.test.ts` | Circuit files: every template round-trips through `circuitJson` and `parseCircuit`; non-JSON, a wrong shape, a newer `version` and circuits the `Simulator` can't build are rejected with a readable reason; a missing layout, stray ids and bad bend points are tidied |
 
 ### Component registry (`test/scripts/components/`)
 
@@ -58,6 +59,8 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 |---|---|
 | `registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
 | `toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected |
+| `autosave.test.ts` | The autosave Store: broken saves decode as empty; opening from it, falling back when a template or import is gone; each template keeping its own layout across switching and a reload; opening saving no template layout and Reset layout forgetting one; the imported circuit kept whole; bundled programs only for one `InstrMem` |
+| `circuitFile.test.ts` | Node positions written into a circuit (rounded, keeping rotation and bend points, unknown ids ignored); download and display file names |
 | `defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
 | `format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
 | `changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
