@@ -173,6 +173,29 @@ main {
 .doc pre.mermaid { background: var(--surface); color: var(--fg); text-align: center; }
 .doc pre.mermaid svg { max-width: none; height: auto; }
 
+/* Diagram canvas: a drawn diagram you can pan and zoom, like the Workbench canvas. */
+.diagram {
+  position: relative; height: clamp(320px, 60vh, 640px); margin: 0 0 1.25rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  overflow: hidden; cursor: grab; user-select: none;
+  /* Inline, one finger scrolls the page; touch panning and pinching happen in the full-window view. */
+  touch-action: pan-x pan-y;
+}
+.diagram.dragging { cursor: grabbing; }
+.diagram-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.diagram-stage svg { display: block; max-width: none !important; }
+.diagram-controls {
+  position: absolute; right: 0.6rem; bottom: 0.6rem; display: flex; gap: 0.3rem;
+}
+.diagram-controls button {
+  width: 2rem; height: 2rem; display: grid; place-items: center; padding: 0;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+}
+.diagram-controls button:hover { border-color: var(--muted); }
+.diagram-controls svg { width: 1rem; height: 1rem; }
+.diagram-overlay { position: fixed; inset: 0; z-index: 50; background: var(--bg); }
+.diagram-overlay .diagram { height: 100%; margin: 0; border: 0; border-radius: 0; touch-action: none; }
+
 .raw { white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.85rem; }
 
 /* ---------- on this page ---------- */
@@ -305,7 +328,183 @@ main {
     });
     const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
     window.mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' });
-    window.mermaid.run({ nodes }).catch((err) => console.error('Mermaid failed to draw a diagram', err));
+    window.mermaid.run({ nodes })
+      .catch((err) => console.error('Mermaid failed to draw a diagram', err))
+      .then(() => nodes.forEach((pre) => {
+        const svg = pre.querySelector('svg');
+        // A diagram Mermaid couldn't parse keeps its error picture, as it is.
+        if (pre.isConnected && svg && svg.getAttribute('aria-roledescription') !== 'error') diagramCanvas(pre, svg);
+      }));
+  }
+
+  // ---------- diagram canvas ----------
+  // Each drawn diagram goes in a canvas you can pan and zoom: drag to pan; zoom with the
+  // buttons, the + − 0 keys, or ⌘/Ctrl+wheel and trackpad pinch (a plain wheel scrolls the page).
+  // Expand shows it full-window, where a plain wheel zooms and touch can pan and pinch, as in
+  // the Workbench.
+  const ICONS = {
+    in: '<path d="M5 12h14M12 5v14"/>',
+    out: '<path d="M5 12h14"/>',
+    fit: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>',
+    expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  };
+  const icon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+  const MIN_ZOOM = 0.2, MAX_ZOOM = 4;
+  let closeOverlay = null;   // closes the open full-window view, if there is one
+
+  function diagramCanvas(pre, svg) {
+    // Draw the SVG at its own size; the canvas scales it.
+    const box = svg.viewBox.baseVal;
+    const w = box && box.width ? box.width : svg.getBoundingClientRect().width;
+    const h = box && box.height ? box.height : svg.getBoundingClientRect().height;
+    svg.setAttribute('width', w);
+    svg.setAttribute('height', h);
+    svg.style.maxWidth = 'none';
+
+    const canvas = document.createElement('div');
+    canvas.className = 'diagram';
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', (svg.getAttribute('aria-roledescription') || 'diagram') + ': drag to pan, + and − to zoom, 0 to fit');
+    const stage = document.createElement('div');
+    stage.className = 'diagram-stage';
+    stage.appendChild(svg);
+    const controls = document.createElement('div');
+    controls.className = 'diagram-controls';
+    controls.innerHTML = [['in', 'Zoom in'], ['out', 'Zoom out'], ['fit', 'Fit'], ['expand', 'Full window']]
+      .map(([name, label]) => `<button type="button" data-act="${name}" title="${label}" aria-label="${label}">${icon(name)}</button>`).join('');
+    canvas.append(stage, controls);
+    pre.replaceWith(canvas);
+
+    let view = { x: 0, y: 0, k: 1 };
+    let moved = false;     // once panned or zoomed by hand, a resize no longer refits
+    let full = false;      // shown in the full-window view
+    const apply = () => { stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`; };
+    const fit = () => {
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const pad = 24;
+      const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.min((r.width - 2 * pad) / w, (r.height - 2 * pad) / h, full ? MAX_ZOOM : 1)));
+      view = { k, x: (r.width - w * k) / 2, y: (r.height - h * k) / 2 };
+      moved = false;
+      apply();
+    };
+    // Zooms by `factor`, keeping the point (px, py) of the canvas still.
+    const zoomAt = (factor, px, py) => {
+      const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.k * factor));
+      view = { k, x: px - (px - view.x) * (k / view.k), y: py - (py - view.y) * (k / view.k) };
+      moved = true;
+      apply();
+    };
+    const zoomCenter = (factor) => {
+      const r = canvas.getBoundingClientRect();
+      zoomAt(factor, r.width / 2, r.height / 2);
+    };
+
+    controls.addEventListener('click', (e) => {
+      const act = e.target.closest('button')?.dataset.act;
+      if (act === 'in') zoomCenter(1.25);
+      if (act === 'out') zoomCenter(0.8);
+      if (act === 'fit') fit();
+      if (act === 'expand') openFull();
+      if (act === 'close') closeOverlay?.();
+    });
+    canvas.addEventListener('keydown', (e) => {
+      if (e.target !== canvas) return;
+      if (e.key === '+' || e.key === '=') zoomCenter(1.25);
+      else if (e.key === '-') zoomCenter(0.8);
+      else if (e.key === '0') fit();
+      else return;
+      e.preventDefault();
+    });
+    canvas.addEventListener('wheel', (e) => {
+      if (!full && !e.ctrlKey && !e.metaKey) return;   // inline, a plain wheel scrolls the page
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+
+    // Pointers: one drags the diagram; two (touch, full window) pinch and pan together.
+    const pointers = new Map();
+    let last = null;   // the previous centre and spread of the pointers
+    const gesture = () => {
+      const ps = [...pointers.values()];
+      const cx = ps.reduce((a, p) => a + p.x, 0) / ps.length, cy = ps.reduce((a, p) => a + p.y, 0) / ps.length;
+      return { cx, cy, d: ps.length > 1 ? Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) : 0 };
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.diagram-controls') || e.button !== 0) return;
+      if (e.pointerType === 'touch' && !full) return;   // inline, touch scrolls the page
+      // Capture keeps the drag going outside the canvas; a pointer that's already gone can't be captured.
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* drag without capture */ }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      last = gesture();
+      canvas.classList.add('dragging');
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const g = gesture();
+      view.x += g.cx - last.cx;
+      view.y += g.cy - last.cy;
+      moved = true;
+      apply();
+      if (g.d && last.d) {
+        const r = canvas.getBoundingClientRect();
+        zoomAt(g.d / last.d, g.cx - r.left, g.cy - r.top);
+      }
+      last = g;
+    });
+    const release = (e) => {
+      if (!pointers.delete(e.pointerId)) return;
+      last = pointers.size ? gesture() : null;
+      if (!pointers.size) canvas.classList.remove('dragging');
+    };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+
+    // Refit on resize, until the reader has moved the diagram themselves.
+    const resized = new ResizeObserver(() => {
+      // A canvas whose page was left is gone for good: stop watching it.
+      if (!canvas.isConnected) return resized.disconnect();
+      if (!moved) fit();
+    });
+    resized.observe(canvas);
+
+    // The full-window view moves this same canvas into an overlay, and back on close.
+    function openFull() {
+      closeOverlay?.();
+      const overlay = document.createElement('div');
+      overlay.className = 'diagram-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', 'Diagram, full window');
+      const placeholder = document.createComment('diagram');
+      canvas.replaceWith(placeholder);
+      overlay.appendChild(canvas);
+      document.body.appendChild(overlay);
+      const expandBtn = controls.querySelector('[data-act="expand"]');
+      expandBtn.outerHTML = `<button type="button" data-act="close" title="Close (Esc)" aria-label="Close full window">${icon('close')}</button>`;
+      full = true;
+      fit();
+      const onKey = (e) => { if (e.key === 'Escape') closeOverlay(); };
+      document.addEventListener('keydown', onKey);
+      controls.querySelector('[data-act="close"]').focus();
+      closeOverlay = () => {
+        document.removeEventListener('keydown', onKey);
+        placeholder.replaceWith(canvas);
+        overlay.remove();
+        const closeBtn = controls.querySelector('[data-act="close"]');
+        closeBtn.outerHTML = `<button type="button" data-act="expand" title="Full window" aria-label="Full window">${icon('expand')}</button>`;
+        full = false;
+        closeOverlay = null;
+        fit();
+        controls.querySelector('[data-act="expand"]').focus();
+      };
+    }
+
+    fit();
   }
 
   // Fenced code blocks are left as they are: a Mermaid diagram's [[...]] is a node shape, not a link.
@@ -378,6 +577,7 @@ main {
     } else {
       body = `<p>The Markdown renderer didn't load, so this is the raw file.</p><div class="raw">${esc(page.md)}</div>`;
     }
+    closeOverlay?.();   // a full-window diagram belongs to the page being left
     doc.innerHTML = `<div class="doc-path">${pathLabel}</div>` + body;
 
     // heading ids, wrapped tables, link behavior
