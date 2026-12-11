@@ -2,7 +2,8 @@
 //
 //   npm run docs:site      → docs-site/index.html (+ docs-site/mockups/*)
 //
-// The page renders the Markdown in the browser and resolves Obsidian [[links]].
+// The page renders the Markdown in the browser, resolves Obsidian [[links]], draws
+// ```mermaid blocks (the UML diagrams), and points links into src/ and scripts/ at GitHub.
 // Publish docs-site/index.html as an artifact, with the mockup images as
 // supporting files. The template is scripts/docs-site/template.html.
 
@@ -19,8 +20,10 @@ const template = readFileSync(join(root, 'scripts', 'docs-site', 'template.html'
 const slugify = (s) => s.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
 // Pages pinned to the top of their group, in this order; the rest follow alphabetically.
-const PINNED = ['Scope.md', 'Checkpoints.md', 'API Contract.md', 'Decisions/Overview.md', 'Code/Overview.md']
-const FOLDER_GROUPS = ['Decisions', 'Concepts', 'Code']   // one sidebar group per folder; everything else is Project
+const PINNED = ['Scope.md', 'Checkpoints.md', 'API Contract.md', 'Decisions/Overview.md', 'Code/Overview.md', 'UML/Coverage.md']
+const FOLDER_GROUPS = ['Decisions', 'Concepts', 'Code', 'UML']   // one sidebar group per folder; everything else is Project
+// The sidebar's groups in order, sent to the page so a new folder is added here only.
+const GROUPS = ['Project', ...FOLDER_GROUPS, 'Mockups']
 const groupOf = (path) => FOLDER_GROUPS.find((g) => path.startsWith(`${g}/`)) ?? 'Project'
 
 function walk(dir) {
@@ -65,17 +68,28 @@ if (images.length) {
     })
 }
 
-let commit = 'unknown'
+const git = (args) => execSync(`git ${args}`, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+
+// The footer's label: the commit, and whether docs/ has edits not yet committed.
+let commitLabel = 'unknown', sha = null
 try {
-    commit = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim()
-    const dirty = execSync('git status --porcelain -- docs', { cwd: root }).toString().trim()
-    if (dirty) commit += ' + uncommitted edits'
+    commitLabel = sha = git('rev-parse --short HEAD')
+    if (git('status --porcelain -- docs')) commitLabel += ' + uncommitted edits'
 } catch { /* not a git checkout */ }
 
-const data = { pages, start: 'scope', commit, built: new Date().toISOString().slice(0, 10) }
+// Where source links in the docs (../../src/...) open: the GitHub repo from origin, at this
+// commit. A commit that isn't on any remote branch would 404 there, so those link to main.
+let repo = null, ref = null
+try {
+    repo = git('remote get-url origin').match(/github\.com[:/](.+?)(\.git)?$/)?.[1] ?? null
+    ref = sha && git(`branch -r --contains ${sha}`) ? sha : 'main'
+} catch { /* no origin: source links stay relative */ }
+
+const docsRoot = relative(root, docsDir).split('\\').join('/')
+const data = { pages, start: 'scope', commit: commitLabel, repo, ref, docsRoot, groups: GROUPS, built: new Date().toISOString().slice(0, 10) }
 const json = JSON.stringify(data).replace(/</g, '\\u003c')
 if (!template.includes('/*__DOCS__*/')) throw new Error('template.html is missing the /*__DOCS__*/ placeholder')
 writeFileSync(join(outDir, 'index.html'), template.replace('/*__DOCS__*/', () => json))
 
-console.log(`docs-site/index.html: ${pages.length} pages (${images.length} image${images.length === 1 ? '' : 's'}), commit ${commit}`)
+console.log(`docs-site/index.html: ${pages.length} pages (${images.length} image${images.length === 1 ? '' : 's'}), commit ${commitLabel}`)
 if (skipped.length) console.log(`skipped empty: ${skipped.join(', ')}`)

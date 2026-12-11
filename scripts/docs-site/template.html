@@ -167,6 +167,10 @@ main {
 
 .wikilink-missing { color: var(--muted); border-bottom: 1px dashed var(--muted); }
 
+/* Mermaid diagrams (UML/): drawn on a plain surface, scrolled sideways when wider than the page. */
+.doc pre.mermaid { background: var(--surface); color: var(--fg); text-align: center; }
+.doc pre.mermaid svg { max-width: none; height: auto; }
+
 .raw { white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.85rem; }
 
 /* ---------- on this page ---------- */
@@ -245,11 +249,12 @@ main {
 
 <script type="application/json" id="docs-data">/*__DOCS__*/</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/12.4.0/mermaid.min.js"></script>
 <script>
 (function () {
   const data = JSON.parse(document.getElementById('docs-data').textContent);
   const pages = data.pages;
-  const GROUP_ORDER = ['Project', 'Decisions', 'Concepts', 'Code', 'Mockups'];
+  const GROUP_ORDER = data.groups;
   const START = data.start;
 
   const slugify = (s) => s.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -269,7 +274,44 @@ main {
     return matches.find((p) => (p.path.includes('/') ? p.path.slice(0, p.path.lastIndexOf('/')) : '') === dir) || matches[0];
   }
 
+  // A relative link out of the docs folder (../../src/sim/simulator.ts#L274) as a GitHub link at
+  // the built commit, or null if it stays inside the docs, the repo isn't known, or it won't decode.
+  function sourceLink(href, fromPath) {
+    if (!data.repo || !data.ref || /^[a-z]+:|^#/.test(href)) return null;
+    const [path, anchor] = href.split('#');
+    let segs;
+    try { segs = decodeURIComponent(path).split('/'); } catch { return null; }
+    const root = data.docsRoot.split('/');
+    const parts = [...root, ...fromPath.split('/').slice(0, -1)];
+    for (const seg of segs) {
+      if (seg === '..') parts.pop();
+      else if (seg && seg !== '.') parts.push(seg);
+    }
+    if (root.every((r, i) => parts[i] === r)) return null;
+    return `https://github.com/${data.repo}/blob/${data.ref}/${parts.map(encodeURIComponent).join('/')}${anchor ? '#' + anchor : ''}`;
+  }
+
+  // Draws every ```mermaid block on the page, in the site's light or dark theme.
+  function drawDiagrams() {
+    const blocks = [...doc.querySelectorAll('pre > code.language-mermaid')];
+    if (!blocks.length || !window.mermaid) return;
+    const nodes = blocks.map((code) => {
+      const pre = code.parentNode;
+      pre.className = 'mermaid';
+      pre.textContent = code.textContent;
+      return pre;
+    });
+    const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
+    window.mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' });
+    window.mermaid.run({ nodes }).catch((err) => console.error('Mermaid failed to draw a diagram', err));
+  }
+
+  // Fenced code blocks are left as they are: a Mermaid diagram's [[...]] is a node shape, not a link.
   function wikiToMarkdown(md, fromPath) {
+    return md.split(/(^```[^\n]*\n[\s\S]*?^```)/m).map((part, i) => i % 2 ? part : wikiLinks(part, fromPath)).join('');
+  }
+
+  function wikiLinks(md, fromPath) {
     return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => {
       // Inside a Markdown table the alias pipe is escaped ("[[Page\|label]]"): drop the backslash.
       target = target.replace(/\\$/, '');
@@ -352,12 +394,16 @@ main {
     });
     doc.querySelectorAll('a[href]').forEach((a) => {
       const href = a.getAttribute('href');
-      if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; return; }
+      const source = sourceLink(href, page.path);
+      if (source) a.setAttribute('href', source);
+      if (/^https?:/.test(a.getAttribute('href'))) { a.target = '_blank'; a.rel = 'noopener'; return; }
       if (/\.md(#.*)?$/.test(href)) {
         const target = resolve(decodeURIComponent(href), page.path);
         if (target) a.setAttribute('href', '#' + target.slug);
       }
     });
+
+    drawDiagrams();
 
     // on this page
     const h2s = [...doc.querySelectorAll('h2')];
