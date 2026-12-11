@@ -97,7 +97,7 @@ Cycle records work like the change snapshots: one **cycle record** per cycle, ke
 Connecting, deleting and keyboard selection are switched off: the Dec 2 canvas can be rearranged, not edited.
 
 The canvas also renders:
-- **`LayoutPanel`** (top left): **Copy layout** reads every node's current position and the current bend points and puts `layoutSource(circuit, positions, bends)` on the clipboard: the template's `layout: { nodes: { … }, wires: { … } }` block (`wires` only when a wire has bend points), with aligned columns and any `rotation` kept, ready to paste into `src/templates/`. **Reset layout** puts the template's positions and bend points back. Dragged positions aren't saved; a reload restores the template's.
+- **`LayoutPanel`** (top left): **Copy layout** reads every node's current position and the current bend points and puts `layoutSource(circuit, positions, bends)` on the clipboard: the template's `layout: { nodes: { … }, wires: { … } }` block (`wires` only when a wire has bend points), with aligned columns and any `rotation` kept, ready to paste into `src/templates/`. **Reset layout** puts the template's positions and bend points back. Dragged positions and bend points are autosaved ([[Decisions/Sharing|Sharing]]).
 - **`JunctionDots`**: the fan-out dots computed by the router, drawn in canvas coordinates through React Flow's `ViewportPortal`.
 - Everything inside a `RoutesContext` provider, so each wire can find its route. See [[Code/Wire Routing|Wire Routing]].
 

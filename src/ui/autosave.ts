@@ -11,7 +11,7 @@
 // template's current components and wires always come from code, so a template changed in
 // code is never masked by an old copy. The imported circuit is kept whole, in the same
 // JSON as an exported file.
-import type { CircuitFile } from '#src/sim/types.ts'
+import type { CircuitFile, WirePoint } from '#src/sim/types.ts'
 import { programs as bundledPrograms, type Program } from '#src/templates/programs.ts'
 import type { Template } from '#src/templates/index.ts'
 import { circuitJson, isObject, parseCircuit } from '#src/sim/tools/circuitFile.ts'
@@ -39,9 +39,9 @@ export type Saved = Pick<Store, 'layouts' | 'bends'>
 export function openTemplate(templates: Template[], i: number, saved: Saved = EMPTY_STORE): OpenCircuit {
     const { name, circuit, programs } = templates[i]
     const positions = saved.layouts[name], bends = saved.bends[name]
-    let c = positions ? withPositions(circuit, positions) : circuit
-    if (bends) c = withBends(c, bends)
-    return { name, circuit: c, programs, template: i }
+    let opened = positions ? withPositions(circuit, positions) : circuit
+    if (bends) opened = withBends(opened, bends)
+    return { name, circuit: opened, programs, template: i }
 }
 
 /**
@@ -194,9 +194,9 @@ function validPositions(nodes: object): Positions {
 }
 
 function validBends(wires: object): Bends {
-    const ok = (p: unknown): p is { x: number; y: number } => isObject(p)
+    const ok = (p: unknown): p is WirePoint => isObject(p)
         && Number.isFinite(p.x) && Number.isFinite(p.y)
     return Object.fromEntries(Object.entries(wires)
         .filter(([, points]) => Array.isArray(points) && points.every(ok))
-        .map(([to, points]) => [to, (points as { x: number; y: number }[]).map(p => ({ x: p.x, y: p.y }))]))
+        .map(([to, points]) => [to, (points as WirePoint[]).map(p => ({ x: p.x, y: p.y }))]))
 }

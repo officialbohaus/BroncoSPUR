@@ -52,7 +52,7 @@ function App() {
     // Dragging moves the open circuit's layout, but isn't a new opening.
     const move = (positions: Positions) => setOpenAndSave({ ...open, circuit: withPositions(open.circuit, positions) })
     // So do bend point edits.
-    const bend = (bends: Bends) => setOpenAndSave({ ...open, circuit: withBends(open.circuit, bends) })
+    const saveBends = (bends: Bends) => setOpenAndSave({ ...open, circuit: withBends(open.circuit, bends) })
     // Reset layout: a template forgets its saved layout and follows its code layout again;
     // an imported circuit saves the layout it was opened with.
     const reset = (positions: Positions, bends: Bends) => {
@@ -66,7 +66,7 @@ function App() {
     return (
         <ModeContext value={mode}>
             <Workbench key={workbenchKey} open={open} importedName={store.imported?.name ?? null} onPick={pick}
-                onOpen={openCircuit} onMove={move} onBends={bend} onReset={reset} mode={mode} onMode={setMode} />
+                onOpen={openCircuit} onMove={move} onBends={saveBends} onReset={reset} mode={mode} onMode={setMode} />
         </ModeContext>
     )
 }

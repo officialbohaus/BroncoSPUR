@@ -28,7 +28,7 @@ React Flow's built-in step edges ignore nodes and stack parallel wires on top of
 2. **Each node is an obstacle**: its box, grown by `ROUTING.margin` (8px, how far port chips stick out).
 3. **Each port is a pin** at its handle (the chip's tip), allowed to connect only in the direction its side faces (a top input like `mux.sel` is entered from above). Pins are set **non-exclusive**, because libavoid by default lets only one wire use a pin that has a direction, and an output can drive several wires.
 4. A handle drawn on the node's body (no chip, e.g. a Constant's `out`) is pushed out to the obstacle box's edge for routing, and the route is joined back to the real handle afterwards.
-5. **Each wire is one connector** between two pins. A wire's hand-placed bend points (`Layout.wires`) are set as the connector's **routing checkpoints**, so the route passes through each in order and still routes around nodes between them. libavoid skips a checkpoint that's inside an obstacle (a node moved on top of it). `router.processTransaction()` routes everything; each connector's `displayRoute()` gives its points. A wire libavoid can't route is left out, and drawn as a plain step edge instead.
+5. **Each wire is one connector** between two pins. A wire's hand-placed bend points (`Layout.wires`) are passed to libavoid as the connector's routing checkpoints (libavoid's term; in BroncoSPUR they're **bend points**), so the route passes through each in order and still routes around nodes between them. libavoid skips a bend point that's inside an obstacle (a node moved on top of it) or within about 8px of the wire's target port, and all of a wire's bend points when two in a row are on the same spot. `router.processTransaction()` routes everything; each connector's `displayRoute()` gives its points. A wire libavoid can't route is left out, and drawn as a plain step edge instead.
 6. `router.delete()` frees the wasm memory.
 
 ### The settings, and why
@@ -61,7 +61,7 @@ Each of the last three has a test that fails if it's switched back.
 
 ## Bend points: `bends.ts`
 
-In Edit mode, double-clicking a data wire adds a bend point there, snapped to the 16px grid (`snap`), and pins the wire. The pinned wire shows its points as handles (`BendHandles` in `WireEdge.tsx`), the same size on screen at any zoom: drag one to move it, double-click one to remove it. `insertBend` puts a new point in order: before the first existing point that's further along the drawn route (`along`). `Canvas` holds the points while they're edited and hands them to each wire through `BendsContext`; a finished edit goes up through `onBends` to be autosaved. React Flow's double-click zoom is off in Edit mode. Bend points don't move with their nodes.
+In Edit mode, double-clicking a data wire adds a bend point there, snapped to the 16px grid (`snap`), and pins the wire. The pinned wire shows its points as handles (`BendHandles` in `WireEdge.tsx`), the same size on screen at any zoom: drag one to move it, double-click one to remove it. `insertBend` puts a new point in order: before the first existing point that's further along the drawn route (`along`). A point added onto or dragged onto its neighbour merges with it (`tidy`), and none is added or dragged within one grid cell of either port (`nearPort`), since libavoid would ignore it. `Canvas` holds the points while they're edited and hands them to each wire through `BendsContext`; a finished edit goes up through `onBends` to be autosaved. React Flow's double-click zoom is off in Edit mode. Bend points don't move with their nodes.
 
 Control wires take no bend points: they aren't routed.
 
@@ -76,7 +76,7 @@ libavoid keeps 8px between wires and node boxes. In a gap narrower than about 40
 ## Tests
 
 - `test/ui/routing/geometry.test.ts` (16): paths, distances, shared lengths, junction dots, wire jumps, arc direction.
-- `test/ui/bends.test.ts` (4): snapping, distance along a route, where a new point goes.
+- `test/ui/bends.test.ts` (6): snapping, distance along a route, where a new point goes, merging a point onto its neighbour, keeping points away from ports.
 - `test/ui/routing/route.test.ts` (8), against the real libavoid build:
   - a wire passing through its bend points, in order
   - routing around a node in the way, handle to handle, orthogonally

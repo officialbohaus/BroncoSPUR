@@ -9,7 +9,7 @@ import { useRoutes } from './routing/useWireRoutes.ts'
 import { activeInputs } from './prototype/activeWires.ts'
 import { ControlBreak } from './prototype/ControlBreak.tsx'
 import { hue, stripes, useFieldLink, withSelected } from './fieldLink.ts'
-import { moveBend, removeBend, snap, useBends } from './bends.ts'
+import { moveBend, nearPort, removeBend, snap, useBends } from './bends.ts'
 import { useMode } from './mode.ts'
 import type { Pt } from './routing/geometry.ts'
 
@@ -85,7 +85,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
                 <path key={s.key} d={path} fill="none" stroke={s.color} strokeWidth={2}
                     strokeDasharray={s.dash} strokeDashoffset={s.offset} pointerEvents="none" />
             ))}
-            {editing && isPinned && <BendHandles id={id} />}
+            {editing && isPinned && <BendHandles id={id} route={route} />}
             {label && (
                 <EdgeLabelRenderer>
                     <div style={{ ...at, ...(!hot && { borderColor: hue(keys[0]) }) }} className={`wire-label${isPinned ? ' wire-label-pinned' : ''}`}>
@@ -105,9 +105,11 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
 
 /**
  * The bend points of wire `id`, as handles: drag one to move it (snapped to the grid;
- * the wire reroutes as it moves), double-click one to remove it. Edit mode only.
+ * the wire reroutes as it moves; it stops short of a port), double-click one to remove
+ * it. Edit mode only.
+ * @param route the wire's route, if it has one, for finding its ports
  */
-function BendHandles({ id }: { id: string }) {
+function BendHandles({ id, route }: { id: string; route: Pt[] | undefined }) {
     const { bends, change } = useBends()
     const { screenToFlowPosition } = useReactFlow()
     // Handles stay the same size on screen at any zoom, so they can be grabbed zoomed out.
@@ -132,7 +134,7 @@ function BendHandles({ id }: { id: string }) {
                     onPointerMove={e => {
                         if (dragging.current !== i) return
                         const q = at(e)
-                        if (q.x !== p.x || q.y !== p.y) change(id, moveBend(points, i, q), false)
+                        if ((q.x !== p.x || q.y !== p.y) && !nearPort(route ?? [], q)) change(id, moveBend(points, i, q), false)
                     }}
                     onPointerUp={e => {
                         if (dragging.current !== i) return

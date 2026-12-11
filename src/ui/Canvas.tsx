@@ -14,7 +14,7 @@ import { useMode } from './mode.ts'
 import { dotGrid, GRID } from './dotGrid.ts'
 import type { CircuitFile } from '#src/sim/types.ts'
 import type { Bends } from './circuitFile.ts'
-import { BendsContext, insertBend, snap, type BendEditor } from './bends.ts'
+import { BendsContext, insertBend, nearPort, snap, tidy, type BendEditor } from './bends.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
 
 const nodeTypes = { component: ComponentNode }
@@ -63,8 +63,8 @@ export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
     const bendEditor = useMemo<BendEditor>(() => ({
         bends,
         change(id, points, save) {
-            const next = { ...bends, [id]: points }
-            if (!points.length) delete next[id]
+            const next = { ...bends, [id]: tidy(points) }
+            if (!next[id].length) delete next[id]
             setBends(next)
             if (save) onBends(next)
         },
@@ -75,7 +75,9 @@ export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
         if (!editing || edge.data?.control) return
         const p = snap(screenToFlowPosition({ x: e.clientX, y: e.clientY }))
         const points = bends[edge.id] ?? []
-        bendEditor.change(edge.id, insertBend(points, routing.routes.get(edge.id) ?? points, p), true)
+        const line = routing.routes.get(edge.id) ?? points
+        if (nearPort(line, p)) return
+        bendEditor.change(edge.id, insertBend(points, line, p), true)
         setPinned(edge.id)
     }
 
@@ -117,6 +119,8 @@ export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
             onSelectionChange={({ nodes }) => onSelect(nodes[0]?.id ?? null)}
             onEdgeClick={(_, edge) => setPinned(edge.id)}
             onEdgeDoubleClick={addBend}
+            // In Edit mode the second press of a double-click starts no text selection (it adds a bend point).
+            onMouseDownCapture={e => { if (editing && e.detail > 1) e.preventDefault() }}
             onEdgeMouseEnter={(_, edge) => setHovered(edge.id)}
             onEdgeMouseLeave={() => setHovered(null)}
             onNodeMouseEnter={(_, node) => setHoveredNode(node.id)}

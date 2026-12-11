@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { along, insertBend, moveBend, removeBend, snap } from '#src/ui/bends.ts'
+import { along, insertBend, moveBend, nearPort, removeBend, snap, tidy } from '#src/ui/bends.ts'
 
 // A wire right 100, down 50, right 100.
 const line = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 200, y: 50 }]
@@ -30,5 +30,20 @@ describe('bend points', () => {
         const pts = [{ x: 0, y: 0 }, { x: 16, y: 16 }]
         expect(moveBend(pts, 1, { x: 32, y: 32 })).toEqual([{ x: 0, y: 0 }, { x: 32, y: 32 }])
         expect(removeBend(pts, 0)).toEqual([{ x: 16, y: 16 }])
+    })
+
+    test('tidy merges a point on the same spot as the one before it', () => {
+        const a = { x: 16, y: 0 }, b = { x: 32, y: 0 }
+        expect(tidy([a, { ...a }, b])).toEqual([a, b])
+        expect(tidy([a, b, a])).toEqual([a, b, a])
+        expect(tidy([])).toEqual([])
+    })
+
+    test('nearPort is true within one grid cell of either end of the route', () => {
+        expect(nearPort(line, { x: 0, y: 0 })).toBe(true)
+        expect(nearPort(line, { x: 192, y: 48 })).toBe(true)
+        expect(nearPort(line, { x: 16, y: 0 })).toBe(false)
+        expect(nearPort(line, { x: 96, y: 0 })).toBe(false)
+        expect(nearPort([], { x: 0, y: 0 })).toBe(false)
     })
 })

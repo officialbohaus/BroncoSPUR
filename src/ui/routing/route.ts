@@ -83,7 +83,7 @@ export function routeWires(A: Avoid, nodes: NodeGeom[], wires: WireGeom[]): Map<
             const to = pins.get(`${w.target}.${w.targetHandle}`)
             if (!from || !to) return []
             const conn = router.addConnector({ shape: from.shape, pin: from.pin }, { shape: to.shape, pin: to.pin })
-            // Bend points are checkpoints: the wire still routes around nodes between them.
+            // Bend points become libavoid's routing checkpoints: the wire still routes around nodes between them.
             if (w.bends?.length) conn.setRoutingCheckpoints(w.bends)
             return [{ w, from, to, conn }]
         })

@@ -1,8 +1,8 @@
 // Hand-placed wire bend points (Layout.wires), edited on the canvas in Edit mode: the
 // pure steps (snapping, where a new point goes along the wire) and the context that
 // hands each wire its points and a way to change them. Routing passes the points to
-// libavoid as checkpoints (routing/route.ts), so a wire goes through each in order and
-// still routes around nodes between them.
+// libavoid as its routing checkpoints (routing/route.ts), so a wire goes through each in
+// order and still routes around nodes between them.
 import { createContext, useContext } from 'react'
 import type { Bends } from './circuitFile.ts'
 import { GRID } from './dotGrid.ts'
@@ -44,6 +44,24 @@ export const moveBend = (points: Pt[], i: number, p: Pt): Pt[] => points.map((q,
 
 /** `points` without the `i`th. */
 export const removeBend = (points: Pt[], i: number): Pt[] => points.filter((_, j) => j !== i)
+
+/**
+ * `points` without any point on the same spot as the one before it. libavoid ignores all
+ * of a wire's bend points when two in a row are the same, so a point added onto or
+ * dragged onto its neighbour merges with it.
+ */
+export const tidy = (points: Pt[]): Pt[] =>
+    points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y)
+
+/**
+ * Whether `p` is within one grid cell of either end of `line`, the wire's route: libavoid
+ * ignores a bend point that close to a port, so none is added or dragged there.
+ */
+export function nearPort(line: Pt[], p: Pt): boolean {
+    if (!line.length) return false
+    const near = (q: Pt) => Math.hypot(q.x - p.x, q.y - p.y) < GRID
+    return near(line[0]) || near(line[line.length - 1])
+}
 
 /** What a wire needs to show and edit its bend points. */
 export type BendEditor = {

@@ -36,9 +36,9 @@ export function layoutSource(circuit: CircuitFile, positions: Record<string, { x
         key: `'${w.to}':`,
         points: bends[w.to].map(p => `{ x: ${Math.round(p.x)}, y: ${Math.round(p.y)} }`).join(', '),
     }))
-    const bentW = Math.max(0, ...bent.map(b => b.key.length))
+    const keyWidth = Math.max(0, ...bent.map(b => b.key.length))
     const wires = bent.length
-        ? ['        wires: {', ...bent.map(b => `            ${b.key.padEnd(bentW)} [${b.points}],`), '        },']
+        ? ['        wires: {', ...bent.map(b => `            ${b.key.padEnd(keyWidth)} [${b.points}],`), '        },']
         : []
 
     return ['    layout: {', '        nodes: {', ...lines, '        },', ...wires, '    },'].join('\n')
