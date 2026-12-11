@@ -3,7 +3,7 @@
 What happens, in order, from the Step button or → key to the canvas showing the next cycle, including the error path.
 
 **Covers:** [mode.ts `pressKey`](../../../../src/ui/mode.ts#L51), [SimContext.ts `step`](../../../../src/ui/SimContext.ts#L162), [simulator.ts `step` and `settle`](../../../../src/sim/simulator.ts#L260-L295)
-**Checked against:** `00076ea`
+**Checked against:** `3fecbd7`
 
 ```mermaid
 sequenceDiagram

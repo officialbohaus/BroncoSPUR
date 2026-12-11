@@ -1,0 +1,93 @@
+# UI core types
+
+The shapes UI code passes around: the open circuit and its autosave, the simulator view every panel reads, the per-cycle records, and what each canvas node and wire carries.
+
+**Covers:** [SimContext.ts `SimView`](../../../../src/ui/SimContext.ts#L20), [autosave.ts `OpenCircuit`, `Store`](../../../../src/ui/autosave.ts#L21), [registry.ts `Visual`](../../../../src/ui/registry.ts#L16), [toFlow.ts `ComponentData`, `WireData`](../../../../src/ui/toFlow.ts#L8-L36), [cycleRecord.ts](../../../../src/ui/cycleRecord.ts#L14-L32), [changes.ts `Snapshot`](../../../../src/ui/changes.ts#L7), [templates `Template`](../../../../src/templates/index.ts#L10)
+**Checked against:** `3fecbd7`
+
+```mermaid
+classDiagram
+  class OpenCircuit {
+    +string name
+    +CircuitFile circuit
+    +Program[] programs
+    +template: number or null
+  }
+  class Store {
+    +open: template name or null
+    +layouts (name → Positions)
+    +bends (name → Bends)
+    +imported: name and file, or null
+  }
+  class Template {
+    +string name
+    +CircuitFile circuit
+    +Program[] programs
+  }
+  class SimView {
+    +Simulator sim
+    +CircuitFile circuit
+    +number version
+    +boolean canStep
+    +error: string or null
+    +changed: set of ports
+    +CycleRecord[] records
+    +pinned, hovered, field pins
+    +step() back() reset()
+    +load(words) set(id, key, value)
+    +formatOf(port, width) Format
+  }
+  class CycleRecord {
+    +number cycle
+    +number pc
+    +word: number or null
+    +tokens: Token[] or null
+    +effect: Effect or null
+  }
+  class Effect {
+    <<union>>
+    reg write
+    mem write
+    branch
+  }
+  class Visual {
+    +string title
+    +form: card or pill
+    +icon
+    +ports by side
+    +summary(params)
+  }
+  class ComponentData {
+    +string id
+    +string type
+    +params
+    +Visual visual
+    +Port[] inputs
+    +Port[] outputs
+  }
+  class WireData {
+    +string from
+    +number width
+    +boolean control
+    +string signal
+  }
+  Store ..> OpenCircuit : remember / openFrom
+  OpenCircuit ..> Template : template index
+  SimView *-- "many" CycleRecord
+  CycleRecord *-- Effect
+  SimView ..> OpenCircuit : built from its circuit
+  ComponentData *-- Visual
+```
+
+## Reading it
+
+- `OpenCircuit` is what's showing and `Store` is what's saved. They meet in [`remember`](../../../../src/ui/autosave.ts#L100) and [`openFrom`](../../../../src/ui/autosave.ts#L79). See [[UML/Sequence/Open and Save|Open and Save]].
+- `SimView` ([SimContext.ts:20](../../../../src/ui/SimContext.ts#L20)) is the only way panels reach the sim. It is the `Simulator` plus what the screen adds:
+  - the error
+  - hover and pin state
+  - field traces
+  - display formats
+  - `changed`: which ports changed since the last cycle, worked out from `Snapshot`s ([changes.ts:7](../../../../src/ui/changes.ts#L7))
+  - `records`: one `CycleRecord` per cycle for the program strip ([cycleRecord.ts:21](../../../../src/ui/cycleRecord.ts#L21))
+- `version` goes up on every action that changes the sim. Per-cycle caches key on it.
+- `ComponentData` and `WireData` ([toFlow.ts:8-31](../../../../src/ui/toFlow.ts#L8-L31)) are what each React Flow node and edge carries. `Visual` ([registry.ts:16](../../../../src/ui/registry.ts#L16)) is how a component type is drawn, kept apart from the sim's `ComponentDef`.

@@ -3,7 +3,7 @@
 The data shapes the sim is built on, and who owns what: a component's definition, the circuit and its file format, and the `Simulator` that runs one.
 
 **Covers:** [src/sim/types.ts](../../../../src/sim/types.ts), [src/sim/simulator.ts](../../../../src/sim/simulator.ts) (public API and fields)
-**Checked against:** `00076ea`
+**Checked against:** `3fecbd7`
 
 ```mermaid
 classDiagram

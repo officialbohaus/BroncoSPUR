@@ -3,7 +3,7 @@
 What states the workbench can be in and what moves it between them: Simulate and Edit, and, while simulating, whether it can step.
 
 **Covers:** [src/ui/mode.ts](../../../../src/ui/mode.ts), [App.tsx mode state](../../../../src/App.tsx#L34), [SimContext.ts `canStep` and `error`](../../../../src/ui/SimContext.ts#L161), [program.ts `atProgramEnd`](../../../../src/ui/program.ts#L20)
-**Checked against:** `00076ea`
+**Checked against:** `3fecbd7`
 
 ```mermaid
 stateDiagram-v2
