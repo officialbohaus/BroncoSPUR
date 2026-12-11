@@ -60,4 +60,4 @@ The project docs live in [`docs/BroncoSPUR`](docs/BroncoSPUR). Good places to st
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Third-party code, such as the Lucide icons, keeps its own license: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
