@@ -6,15 +6,16 @@
 // circuit imported from a file; either way its layout follows the nodes as they're dragged.
 //
 // The Store keeps a layout for every template you've arranged, so each keeps its own
-// when you switch away and back. A template is kept by name with only its positions: the
+// when you switch away and back. A template is kept by name with only its positions and
+// wire bend points: the
 // template's current components and wires always come from code, so a template changed in
 // code is never masked by an old copy. The imported circuit is kept whole, in the same
 // JSON as an exported file.
-import type { CircuitFile } from '#src/sim/types.ts'
+import type { CircuitFile, WirePoint } from '#src/sim/types.ts'
 import { programs as bundledPrograms, type Program } from '#src/templates/programs.ts'
 import type { Template } from '#src/templates/index.ts'
 import { circuitJson, isObject, parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { withPositions } from './circuitFile.ts'
+import { withBends, withPositions, type Bends } from './circuitFile.ts'
 
 /** The circuit the workbench shows, with the programs offered for it. */
 export type OpenCircuit = {
@@ -27,14 +28,20 @@ export type OpenCircuit = {
     template: number | null
 }
 
+/** A Store's saved template layouts: node positions and wire bend points. */
+export type Saved = Pick<Store, 'layouts' | 'bends'>
+
 /**
  * Opens template `i` of `templates`: as it is in code, moved to its saved layout in
- * `layouts` if it has one.
+ * `saved` if it has one. Saved bend points replace the template's own; a layout saved
+ * before bend points were kept leaves the template's own in place.
  */
-export function openTemplate(templates: Template[], i: number, layouts: Store['layouts'] = {}): OpenCircuit {
+export function openTemplate(templates: Template[], i: number, saved: Saved = EMPTY_STORE): OpenCircuit {
     const { name, circuit, programs } = templates[i]
-    const saved = layouts[name]
-    return { name, circuit: saved ? withPositions(circuit, saved) : circuit, programs, template: i }
+    const positions = saved.layouts[name], bends = saved.bends[name]
+    let opened = positions ? withPositions(circuit, positions) : circuit
+    if (bends) opened = withBends(opened, bends)
+    return { name, circuit: opened, programs, template: i }
 }
 
 /**
@@ -55,12 +62,14 @@ export type Store = {
     open: string | null
     /** Dragged positions per template, keyed by template name. */
     layouts: Record<string, Positions>
+    /** Wire bend points per template, keyed by template name; saved along with `layouts`. */
+    bends: Record<string, Bends>
     /** The imported circuit, as an exported file's text, or null if there's none. */
     imported: { name: string; file: string } | null
 }
 
 /** A Store with nothing saved: opens the default template, as it is in code. */
-export const EMPTY_STORE: Store = { open: null, layouts: {}, imported: null }
+export const EMPTY_STORE: Store = { open: null, layouts: {}, bends: {}, imported: null }
 
 /**
  * The circuit `store` says is open. Falls back to template `fallback` as it is in code when
@@ -78,22 +87,26 @@ export function openFrom(store: Store, templates: Template[], fallback: number):
         }
     } else {
         const i = templates.findIndex(t => t.name === store.open)
-        if (i >= 0) return openTemplate(templates, i, store.layouts)
+        if (i >= 0) return openTemplate(templates, i, store)
     }
-    return openTemplate(templates, fallback, store.layouts)
+    return openTemplate(templates, fallback, store)
 }
 
 /**
  * `store` with `open` as the open circuit, and its current layout written back: a
- * template's positions into `layouts`, or the imported circuit, whole, into `imported`.
- * For a drag; opening uses `markOpen`, which saves no template layout.
+ * template's positions into `layouts` and its bend points into `bends`, or the imported circuit, whole, into `imported`.
+ * For a drag or a bend point edit; opening uses `markOpen`, which saves no template layout.
  */
 export function remember(store: Store, open: OpenCircuit, templates: Template[]): Store {
     if (open.template === null) {
         return { ...store, open: null, imported: { name: open.name, file: circuitJson(open.circuit) } }
     }
     const name = templates[open.template].name
-    return { ...store, open: name, layouts: { ...store.layouts, [name]: positions(open.circuit) } }
+    return {
+        ...store, open: name,
+        layouts: { ...store.layouts, [name]: positions(open.circuit) },
+        bends: { ...store.bends, [name]: open.circuit.layout.wires ?? {} },
+    }
 }
 
 /**
@@ -108,9 +121,10 @@ export function markOpen(store: Store, open: OpenCircuit, templates: Template[])
 
 /** `store` without template `name`'s saved layout, for Reset layout: it follows its code layout again. */
 export function forget(store: Store, name: string): Store {
-    const layouts = { ...store.layouts }
+    const layouts = { ...store.layouts }, bends = { ...store.bends }
     delete layouts[name]
-    return { ...store, layouts }
+    delete bends[name]
+    return { ...store, layouts, bends }
 }
 
 /** The Store as localStorage text. */
@@ -137,10 +151,15 @@ export function decodeStore(text: string | null, templates: Template[]): Store {
             .filter(([name, nodes]) => names.has(name) && isObject(nodes))
             .map(([name, nodes]) => [name, validPositions(nodes as object)]))
         : {}
+    const bends = isObject(data.bends)
+        ? Object.fromEntries(Object.entries(data.bends)
+            .filter(([name, wires]) => names.has(name) && isObject(wires))
+            .map(([name, wires]) => [name, validBends(wires as object)]))
+        : {}
     const imported = isObject(data.imported) && typeof data.imported.name === 'string' && typeof data.imported.file === 'string'
         ? { name: data.imported.name, file: data.imported.file }
         : null
-    return { open: typeof data.open === 'string' ? data.open : null, layouts, imported }
+    return { open: typeof data.open === 'string' ? data.open : null, layouts, bends, imported }
 }
 
 const KEY = 'broncospur-circuit'
@@ -172,4 +191,12 @@ function validPositions(nodes: object): Positions {
     return Object.fromEntries(Object.entries(nodes)
         .filter(([, p]) => ok(p))
         .map(([id, p]) => [id, { x: p.x, y: p.y }]))
+}
+
+function validBends(wires: object): Bends {
+    const ok = (p: unknown): p is WirePoint => isObject(p)
+        && Number.isFinite(p.x) && Number.isFinite(p.y)
+    return Object.fromEntries(Object.entries(wires)
+        .filter(([, points]) => Array.isArray(points) && points.every(ok))
+        .map(([to, points]) => [to, (points as WirePoint[]).map(p => ({ x: p.x, y: p.y }))]))
 }

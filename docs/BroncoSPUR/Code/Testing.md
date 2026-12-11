@@ -60,14 +60,15 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
 | `icon.test.ts` | Every icon the UI and the registry use draws a decorative line icon (`currentColor`, 1.7px, `aria-hidden`); sizes pass through; the hand-drawn ALU; Back and Step never draw like Undo and Redo |
 | `toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected |
-| `autosave.test.ts` | The autosave Store: broken saves decode as empty; opening from it, falling back when a template or import is gone; each template keeping its own layout across switching and a reload; opening saving no template layout and Reset layout forgetting one; the imported circuit kept whole; bundled programs only for one `InstrMem` |
-| `circuitFile.test.ts` | Node positions written into a circuit (rounded, keeping rotation and bend points, unknown ids ignored); download and display file names |
+| `autosave.test.ts` | The autosave Store: broken saves decode as empty; opening from it, falling back when a template or import is gone; each template keeping its own layout across switching and a reload; opening saving no template layout and Reset layout forgetting one; a template's bend points kept and replacing its own on reopening, and a Store saved before bend points were kept having none; the imported circuit kept whole; bundled programs only for one `InstrMem` |
+| `circuitFile.test.ts` | Node positions written into a circuit (rounded, keeping rotation and bend points, unknown ids ignored); bend points written into a circuit (`withBends`: rounded, empty lists and keys that aren't a wire dropped, no `wires` when none are left); download and display file names |
 | `defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
 | `format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
 | `changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
 | `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
 | `portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
-| `layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a real template, and a round trip back to positions |
+| `layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a `wires` block for bend points (in wire order, only when there are some), a real template, and a round trip back to positions and bend points |
+| `bends.test.ts` | Bend point editing: snapping to the grid, distance along a route, where a new point goes, moving and removing one, merging a point onto its neighbour, and keeping points away from ports. See [[Code/Wire Routing\|Wire Routing]]. |
 | `routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [[Code/Wire Routing\|Wire Routing]]. |
 | `routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
 

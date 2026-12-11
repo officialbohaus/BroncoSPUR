@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { circuitName, fileName, withPositions } from '#src/ui/circuitFile.ts'
+import { circuitName, fileName, withBends, withPositions } from '#src/ui/circuitFile.ts'
 import type { CircuitFile } from '#src/sim/types.ts'
 
 const tiny: CircuitFile = {
@@ -22,6 +22,18 @@ describe('withPositions', () => {
         const bare = { ...tiny, layout: { nodes: {} } }
         expect(withPositions(bare, { pc: { x: 1, y: 2 }, ghost: { x: 0, y: 0 } }).layout.nodes)
             .toEqual({ pc: { id: 'pc', x: 1, y: 2 } })
+    })
+})
+
+describe('withBends', () => {
+    test("replaces the bend points, rounded, dropping empty lists and keys that aren't a wire", () => {
+        const bent = withBends(tiny, { 'pc.d': [{ x: 4.6, y: 8.2 }, { x: 16, y: 16 }], 'ghost.in': [{ x: 0, y: 0 }] })
+        expect(bent.layout).toEqual({ ...tiny.layout, wires: { 'pc.d': [{ x: 5, y: 8 }, { x: 16, y: 16 }] } })
+    })
+
+    test('with no bend points left, the layout has no wires', () => {
+        const bent = { ...tiny, layout: { ...tiny.layout, wires: { 'pc.d': [{ x: 5, y: 5 }] } } }
+        expect(withBends(bent, { 'pc.d': [] }).layout).toEqual(tiny.layout)
     })
 })
 

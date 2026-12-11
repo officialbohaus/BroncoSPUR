@@ -1,4 +1,5 @@
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useStore, type EdgeProps } from '@xyflow/react'
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useReactFlow, useStore, type EdgeProps } from '@xyflow/react'
+import { useRef } from 'react'
 import { formatStacked } from './format.ts'
 import { useSim } from './SimContext.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
@@ -8,6 +9,9 @@ import { useRoutes } from './routing/useWireRoutes.ts'
 import { activeInputs } from './prototype/activeWires.ts'
 import { ControlBreak } from './prototype/ControlBreak.tsx'
 import { hue, stripes, useFieldLink, withSelected } from './fieldLink.ts'
+import { moveBend, nearPort, removeBend, snap, useBends } from './bends.ts'
+import { useMode } from './mode.ts'
+import type { Pt } from './routing/geometry.ts'
 
 /**
  * A wire, drawn along its libavoid route (see routing/), jumping wires from other
@@ -23,11 +27,13 @@ import { hue, stripes, useFieldLink, withSelected } from './fieldLink.ts'
  *   alternating stripes where traces combine; on a pinned trace it also shows its value.
  *   A traced wire of the selected node adds a lime stripe to the combination.
  *   Precedence: hover or pin > trace (with selection) > selected > active.
+ * - In Edit mode, the pinned data wire shows its bend points as handles (BendHandles).
  */
 export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const { id, source, target, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
     const { sim, circuit, version, pinned, hovered, hoveredPort, changed, formatOf, cycleFormat } = useSim()
     const { routes, hops } = useRoutes()
+    const editing = useMode() === 'edit'
     const link = useFieldLink()
     // Wires into or out of a selected node glow green.
     const selected = useStore(s => !!(s.nodeLookup.get(source)?.selected || s.nodeLookup.get(target)?.selected))
@@ -79,6 +85,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
                 <path key={s.key} d={path} fill="none" stroke={s.color} strokeWidth={2}
                     strokeDasharray={s.dash} strokeDashoffset={s.offset} pointerEvents="none" />
             ))}
+            {editing && isPinned && <BendHandles id={id} route={route} />}
             {label && (
                 <EdgeLabelRenderer>
                     <div style={{ ...at, ...(!hot && { borderColor: hue(keys[0]) }) }} className={`wire-label${isPinned ? ' wire-label-pinned' : ''}`}>
@@ -93,5 +100,51 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
                 </EdgeLabelRenderer>
             )}
         </>
+    )
+}
+
+/**
+ * The bend points of wire `id`, as handles: drag one to move it (snapped to the grid;
+ * the wire reroutes as it moves; it stops short of a port), double-click one to remove
+ * it. Edit mode only.
+ * @param route the wire's route, if it has one, for finding its ports
+ */
+function BendHandles({ id, route }: { id: string; route: Pt[] | undefined }) {
+    const { bends, change } = useBends()
+    const { screenToFlowPosition } = useReactFlow()
+    // Handles stay the same size on screen at any zoom, so they can be grabbed zoomed out.
+    const zoom = useStore(s => s.transform[2])
+    const points = bends[id] ?? []
+    // The point being dragged, if any.
+    const dragging = useRef<number | null>(null)
+    const at = (e: React.PointerEvent): Pt => snap(screenToFlowPosition({ x: e.clientX, y: e.clientY }))
+
+    return (
+        <EdgeLabelRenderer>
+            {points.map((p, i) => (
+                <div key={i} className="bend-handle nodrag nopan"
+                    title="Bend point: drag to move, double-click to remove"
+                    style={{ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${1 / zoom})` }}
+                    onPointerDown={e => {
+                        if (e.button !== 0) return
+                        e.stopPropagation()
+                        e.currentTarget.setPointerCapture(e.pointerId)
+                        dragging.current = i
+                    }}
+                    onPointerMove={e => {
+                        if (dragging.current !== i) return
+                        const q = at(e)
+                        if ((q.x !== p.x || q.y !== p.y) && !nearPort(route ?? [], q)) change(id, moveBend(points, i, q), false)
+                    }}
+                    onPointerUp={e => {
+                        if (dragging.current !== i) return
+                        dragging.current = null
+                        e.currentTarget.releasePointerCapture(e.pointerId)
+                        change(id, points, true)
+                    }}
+                    onClick={e => e.stopPropagation()}
+                    onDoubleClick={e => { e.stopPropagation(); change(id, removeBend(points, i), true) }} />
+            ))}
+        </EdgeLabelRenderer>
     )
 }

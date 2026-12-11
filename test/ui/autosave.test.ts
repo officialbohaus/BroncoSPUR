@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { decodeStore, EMPTY_STORE, encodeStore, forget, markOpen, openFrom, openImported, openTemplate, remember, type Store } from '#src/ui/autosave.ts'
 import { circuitJson } from '#src/sim/tools/circuitFile.ts'
-import { withPositions } from '#src/ui/circuitFile.ts'
+import { withBends, withPositions } from '#src/ui/circuitFile.ts'
 import { templates } from '#src/templates/index.ts'
 import { programs } from '#src/templates/programs.ts'
 import { stub } from '#src/templates/stub.ts'
@@ -31,9 +31,23 @@ describe('decodeStore', () => {
                 Gone: { pc: { x: 0, y: 0 } },
                 [STUB_NAME]: null,
             },
+            bends: {
+                [MIPS_NAME]: { 'pc.d': [{ x: 3, y: 4 }], 'alu.a': [{ x: 'a', y: 0 }], 'alu.b': 7 },
+                Gone: { 'pc.d': [] },
+            },
             imported: { name: 'x' },
         }), templates)
-        expect(store).toEqual({ open: null, layouts: { [MIPS_NAME]: { pc: { x: 1, y: 2 } } }, imported: null })
+        expect(store).toEqual({
+            open: null,
+            layouts: { [MIPS_NAME]: { pc: { x: 1, y: 2 } } },
+            bends: { [MIPS_NAME]: { 'pc.d': [{ x: 3, y: 4 }] } },
+            imported: null,
+        })
+    })
+
+    test('a Store saved before bend points were kept has none', () => {
+        const store = decodeStore(JSON.stringify({ open: MIPS_NAME, layouts: { [MIPS_NAME]: { pc: { x: 1, y: 2 } } } }), templates)
+        expect(store.bends).toEqual({})
     })
 })
 
@@ -72,10 +86,10 @@ describe('remember', () => {
         let store = EMPTY_STORE
         const mipsOpen = openTemplate(templates, MIPS)
         store = remember(store, { ...mipsOpen, circuit: withPositions(mipsOpen.circuit, { pc: { x: 1, y: 1 } }) }, templates)
-        store = remember(store, openTemplate(templates, STUB, store.layouts), templates)
+        store = remember(store, openTemplate(templates, STUB, store), templates)
         store = reload(store)
         expect(store.open).toBe(STUB_NAME)
-        expect(openTemplate(templates, MIPS, store.layouts).circuit.layout.nodes.pc).toEqual({ id: 'pc', x: 1, y: 1 })
+        expect(openTemplate(templates, MIPS, store).circuit.layout.nodes.pc).toEqual({ id: 'pc', x: 1, y: 1 })
     })
 
     test('the imported circuit survives switching to a template and a reload', () => {
@@ -87,7 +101,18 @@ describe('remember', () => {
         expect(back.circuit.components).toEqual(stub.components)
     })
 
-    test('a template is kept by name and positions only', () => {
+    test("a template's bend points are kept, and replace the template's own on reopening", () => {
+        const stubOpen = openTemplate(templates, STUB)
+        const store = reload(remember(EMPTY_STORE, { ...stubOpen, circuit: withBends(stubOpen.circuit, { 'pc.d': [{ x: 16, y: 32 }] }) }, templates))
+        expect(openTemplate(templates, STUB, store).circuit.layout.wires).toEqual({ 'pc.d': [{ x: 16, y: 32 }] })
+        // A layout saved without bend points (before they were kept) leaves the template's own.
+        const bent = { ...templates[STUB], circuit: withBends(stub, { 'pc.d': [{ x: 1, y: 1 }] }) }
+        const old: Store = { ...EMPTY_STORE, layouts: { [STUB_NAME]: { pc: { x: 0, y: 0 } } } }
+        expect(openTemplate(templates.map((t, i) => i === STUB ? bent : t), STUB, old).circuit.layout.wires)
+            .toEqual({ 'pc.d': [{ x: 1, y: 1 }] })
+    })
+
+    test('a template is kept by name, positions and bend points only', () => {
         const store = remember(EMPTY_STORE, openTemplate(templates, STUB), templates)
         expect(store.layouts[STUB_NAME].pc).toEqual({ x: stub.layout.nodes.pc.x, y: stub.layout.nodes.pc.y })
         expect(encodeStore(store)).not.toContain('"wires"')
@@ -102,7 +127,7 @@ describe('markOpen', () => {
     })
 
     test("keeps other templates' saved layouts and the imported circuit", () => {
-        const before: Store = { open: STUB_NAME, layouts: { [STUB_NAME]: { pc: { x: 1, y: 1 } } }, imported: { name: 'mine', file: circuitJson(stub) } }
+        const before: Store = { open: STUB_NAME, layouts: { [STUB_NAME]: { pc: { x: 1, y: 1 } } }, bends: {}, imported: { name: 'mine', file: circuitJson(stub) } }
         const after = markOpen(before, openTemplate(templates, MIPS), templates)
         expect(after.layouts).toEqual(before.layouts)
         expect(after.imported).toEqual(before.imported)
@@ -117,10 +142,15 @@ describe('markOpen', () => {
 
 describe('forget', () => {
     test("drops one template's saved layout, so it opens with its code layout again", () => {
-        const store: Store = { ...EMPTY_STORE, layouts: { [MIPS_NAME]: { pc: { x: 7, y: 9 } }, [STUB_NAME]: { pc: { x: 1, y: 1 } } } }
+        const store: Store = {
+            ...EMPTY_STORE,
+            layouts: { [MIPS_NAME]: { pc: { x: 7, y: 9 } }, [STUB_NAME]: { pc: { x: 1, y: 1 } } },
+            bends: { [MIPS_NAME]: { 'pc.d': [{ x: 0, y: 0 }] }, [STUB_NAME]: {} },
+        }
         const after = forget(store, MIPS_NAME)
         expect(Object.keys(after.layouts)).toEqual([STUB_NAME])
-        expect(openTemplate(templates, MIPS, after.layouts).circuit).toBe(mips)
+        expect(Object.keys(after.bends)).toEqual([STUB_NAME])
+        expect(openTemplate(templates, MIPS, after).circuit).toBe(mips)
     })
 })
 
