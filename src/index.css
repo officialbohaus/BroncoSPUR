@@ -211,6 +211,9 @@ button:disabled { cursor: default; }
   text-transform: uppercase;
   color: var(--text-muted);
 }
+/* The subtitle doubles as the link to the docs: quiet until hovered or focused. */
+.brand-docs { display: inline-flex; align-items: center; gap: 0.25rem; text-decoration: none; }
+.brand-docs:hover, .brand-docs:focus-visible { color: var(--lime); outline: none; }
 
 .header-divider { width: 1px; height: 1.25rem; background: var(--border); }
 

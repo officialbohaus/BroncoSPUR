@@ -71,6 +71,10 @@ function App() {
     )
 }
 
+// The docs site is deployed next to the app (docs/ under the base path), so the link opens
+// the docs of this same build. `npm run dev` has no docs, so there it opens the published ones.
+const DOCS_URL = import.meta.env.DEV ? 'https://officialbohaus.github.io/BroncoSPUR/docs/' : `${import.meta.env.BASE_URL}docs/`
+
 /** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
 function Workbench({ open, importedName, onPick, onOpen, onMove, onBends, onReset, mode, onMode }: {
     open: OpenCircuit; importedName: string | null; onPick(i: number): void; onOpen(o: OpenCircuit): void
@@ -112,7 +116,10 @@ function Workbench({ open, importedName, onPick, onOpen, onMove, onBends, onRese
                         <span className="brand-mark"><Icon name="cpu" size="1.125rem" /></span>
                         <span>
                             <span className="brand-name">BroncoSPUR</span>
-                            <span className="brand-sub">Datapath simulator</span>
+                            <a className="brand-sub brand-docs" href={DOCS_URL} target="_blank" rel="noopener"
+                                title="Open the documentation in a new tab">
+                                Datapath simulator · docs <Icon name="external" size="0.625rem" />
+                            </a>
                         </span>
                     </div>
                     <span className="header-divider" />
