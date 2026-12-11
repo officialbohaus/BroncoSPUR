@@ -58,6 +58,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | File | Covers |
 |---|---|
 | `registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
+| `icon.test.ts` | Every icon the UI and the registry use draws a decorative line icon (`currentColor`, 1.7px, `aria-hidden`); sizes pass through; the hand-drawn ALU; Back and Step never draw like Undo and Redo |
 | `toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected |
 | `autosave.test.ts` | The autosave Store: broken saves decode as empty; opening from it, falling back when a template or import is gone; each template keeping its own layout across switching and a reload; opening saving no template layout and Reset layout forgetting one; the imported circuit kept whole; bundled programs only for one `InstrMem` |
 | `circuitFile.test.ts` | Node positions written into a circuit (rounded, keeping rotation and bend points, unknown ids ignored); download and display file names |
