@@ -59,6 +59,7 @@ All four start expanded except Data memory.
 - Routing reruns whenever a node moves or resizes, including live during a drag. About 50ms for a MIPS-sized circuit (25 nodes, 60 wires), with libavoid's optional "unifying nudging" pre-pass turned off; with it on, about 900ms. A test guards this.
 - Until the WebAssembly module loads, or if a wire can't be routed, it's drawn as a plain step edge.
 - **Layout needs room:** libavoid keeps 8px between wires and nodes, so in gaps narrower than about 40px parallel wires get squeezed to a couple of pixels apart. Leave room between columns when laying out a preset.
+- Icons come from **Lucide** (`lucide-react`, ISC; some icons MIT via Feather), drawn at a 1.7px stroke to keep the mockup's line style. The ALU is hand-drawn in Lucide's format, since Lucide has none (#44). Its license is in `THIRD_PARTY_NOTICES.md`.
 - `libavoid-js` is **LGPL-2.1**, the only non-permissive dependency. Its `.wasm` is shipped as a separate file and loaded at runtime.
 
 ### Wire values
