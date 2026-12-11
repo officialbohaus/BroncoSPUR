@@ -254,7 +254,7 @@ main {
 (function () {
   const data = JSON.parse(document.getElementById('docs-data').textContent);
   const pages = data.pages;
-  const GROUP_ORDER = ['Project', 'Decisions', 'Concepts', 'Code', 'UML', 'Mockups'];
+  const GROUP_ORDER = data.groups;
   const START = data.start;
 
   const slugify = (s) => s.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -275,17 +275,20 @@ main {
   }
 
   // A relative link out of the docs folder (../../src/sim/simulator.ts#L274) as a GitHub link at
-  // the built commit, or null if it stays inside the docs or the repo isn't known.
+  // the built commit, or null if it stays inside the docs, the repo isn't known, or it won't decode.
   function sourceLink(href, fromPath) {
-    if (!data.repo || !data.sha || /^[a-z]+:|^#/.test(href)) return null;
+    if (!data.repo || !data.ref || /^[a-z]+:|^#/.test(href)) return null;
     const [path, anchor] = href.split('#');
-    const parts = ['docs', 'BroncoSPUR', ...fromPath.split('/').slice(0, -1)];
-    for (const seg of decodeURIComponent(path).split('/')) {
+    let segs;
+    try { segs = decodeURIComponent(path).split('/'); } catch { return null; }
+    const root = data.docsRoot.split('/');
+    const parts = [...root, ...fromPath.split('/').slice(0, -1)];
+    for (const seg of segs) {
       if (seg === '..') parts.pop();
       else if (seg && seg !== '.') parts.push(seg);
     }
-    if (parts[0] === 'docs' && parts[1] === 'BroncoSPUR') return null;
-    return `https://github.com/${data.repo}/blob/${data.sha}/${parts.map(encodeURIComponent).join('/')}${anchor ? '#' + anchor : ''}`;
+    if (root.every((r, i) => parts[i] === r)) return null;
+    return `https://github.com/${data.repo}/blob/${data.ref}/${parts.map(encodeURIComponent).join('/')}${anchor ? '#' + anchor : ''}`;
   }
 
   // Draws every ```mermaid block on the page, in the site's light or dark theme.

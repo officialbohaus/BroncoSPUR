@@ -46,7 +46,8 @@ Coverage: **Full** = the diagram shows this code's role and main shapes; **Parti
 | `src/ui/SimContext.ts` | System, UI Core Types, Step, Workbench Modes | Partial: `load`, `set` and `back` aren't sequenced |
 | `src/ui/mode.ts` | Step, Workbench Modes | Full |
 | `src/ui/program.ts` | Workbench Modes | Partial |
-| `src/ui/autosave.ts`, `circuitFile.ts` | Open and Save, UI Core Types | Full |
+| `src/ui/autosave.ts` | Open and Save, UI Core Types | Full |
+| `src/ui/circuitFile.ts` | Open and Save | Partial: `withPositions`, `withBends` and `circuitName` are named in calls but not drawn |
 | `src/ui/layoutSource.ts` | — | None |
 | `src/ui/Canvas.tsx`, `toFlow.ts`, `registry.ts` | System, Render and Route, UI Core Types | Full |
 | `src/ui/routing/`, `WireEdge.tsx` | System, Render and Route | Full |

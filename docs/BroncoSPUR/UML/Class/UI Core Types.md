@@ -32,7 +32,7 @@ classDiagram
     +error: string or null
     +changed: set of ports
     +CycleRecord[] records
-    +pinned, hovered, field pins
+    +pinned, hovered, fieldPins
     +step() back() reset()
     +load(words) set(id, key, value)
     +formatOf(port, width) Format

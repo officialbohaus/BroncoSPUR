@@ -24,6 +24,19 @@ sequenceDiagram
   AS-->>App: OpenCircuit (falls back to the default template)
   App->>WB: render, keyed by workbenchKey
 
+  Note over User,WB: Pick a circuit
+  User->>WB: Circuit picker
+  WB->>App: onPick(i)
+  alt a template
+    App->>AS: openTemplate(templates, i, store)
+    AS-->>App: OpenCircuit at its saved layout, if any
+  else the imported circuit
+    App->>AS: openFrom(store with open = null)
+    AS->>CF: parseCircuit(imported.file)
+  end
+  App->>AS: markOpen(store, open)
+  App->>App: workbenchKey++ (new simulator)
+
   Note over User,WB: Import a file
   User->>WB: File ▸ Import
   WB->>CF: parseCircuit(text)
@@ -36,7 +49,7 @@ sequenceDiagram
     WB->>WB: setImportError(message)
   end
 
-  Note over User,WB: Drag a node or edit a bend point
+  Note over User,WB: Drag a component or edit a bend point
   User->>WB: drag stop / bend edit
   WB->>App: onMove(positions) / onBends(bends)
   App->>AS: remember(store, open)
@@ -54,6 +67,7 @@ sequenceDiagram
 ## Reading it
 
 - `App` holds two pieces of state: the `Store` (what's saved) and the `OpenCircuit` (what's showing) ([App.tsx:28-29](../../../../src/App.tsx#L28-L29)). Every Store change is written to localStorage by one effect ([App.tsx:36](../../../../src/App.tsx#L36)).
+- Picking a circuit ([`pick`, App.tsx:48](../../../../src/App.tsx#L48)) and importing one both end in `openCircuit` ([App.tsx:43](../../../../src/App.tsx#L43)), which bumps `workbenchKey` so the Workbench starts over with a new simulator.
 - Opening and editing save differently. Opening a template only records which one is open ([`markOpen`, autosave.ts:117](../../../../src/ui/autosave.ts#L117)), so it keeps following its code layout until it's dragged. Dragging or editing a bend point saves the whole layout ([`remember`, autosave.ts:100](../../../../src/ui/autosave.ts#L100)).
 - A template is saved by name, as positions and bend points only. Its components and wires always come from code. An imported circuit is saved whole, in the same JSON as an exported file.
 - Reading never throws. `decodeStore` drops broken parts and layouts for templates that no longer exist ([autosave.ts:139](../../../../src/ui/autosave.ts#L139)), and `openFrom` falls back to the default template ([autosave.ts:79](../../../../src/ui/autosave.ts#L79)).

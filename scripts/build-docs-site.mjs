@@ -22,6 +22,8 @@ const slugify = (s) => s.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/
 // Pages pinned to the top of their group, in this order; the rest follow alphabetically.
 const PINNED = ['Scope.md', 'Checkpoints.md', 'API Contract.md', 'Decisions/Overview.md', 'Code/Overview.md', 'UML/Coverage.md']
 const FOLDER_GROUPS = ['Decisions', 'Concepts', 'Code', 'UML']   // one sidebar group per folder; everything else is Project
+// The sidebar's groups in order, sent to the page so a new folder is added here only.
+const GROUPS = ['Project', ...FOLDER_GROUPS, 'Mockups']
 const groupOf = (path) => FOLDER_GROUPS.find((g) => path.startsWith(`${g}/`)) ?? 'Project'
 
 function walk(dir) {
@@ -66,20 +68,28 @@ if (images.length) {
     })
 }
 
-let commit = 'unknown', sha = null, repo = null
+const git = (args) => execSync(`git ${args}`, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+
+// The footer's label: the commit, and whether docs/ has edits not yet committed.
+let commitLabel = 'unknown', sha = null
 try {
-    commit = sha = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim()
-    // The GitHub repo, from origin: source links in the docs (../../src/...) open there, at this commit.
-    const origin = execSync('git remote get-url origin', { cwd: root }).toString().trim()
-    repo = origin.match(/github\.com[:/](.+?)(\.git)?$/)?.[1] ?? null
-    const dirty = execSync('git status --porcelain -- docs', { cwd: root }).toString().trim()
-    if (dirty) commit += ' + uncommitted edits'
+    commitLabel = sha = git('rev-parse --short HEAD')
+    if (git('status --porcelain -- docs')) commitLabel += ' + uncommitted edits'
 } catch { /* not a git checkout */ }
 
-const data = { pages, start: 'scope', commit, sha, repo, built: new Date().toISOString().slice(0, 10) }
+// Where source links in the docs (../../src/...) open: the GitHub repo from origin, at this
+// commit. A commit that isn't on any remote branch would 404 there, so those link to main.
+let repo = null, ref = null
+try {
+    repo = git('remote get-url origin').match(/github\.com[:/](.+?)(\.git)?$/)?.[1] ?? null
+    ref = sha && git(`branch -r --contains ${sha}`) ? sha : 'main'
+} catch { /* no origin: source links stay relative */ }
+
+const docsRoot = relative(root, docsDir).split('\\').join('/')
+const data = { pages, start: 'scope', commit: commitLabel, repo, ref, docsRoot, groups: GROUPS, built: new Date().toISOString().slice(0, 10) }
 const json = JSON.stringify(data).replace(/</g, '\\u003c')
 if (!template.includes('/*__DOCS__*/')) throw new Error('template.html is missing the /*__DOCS__*/ placeholder')
 writeFileSync(join(outDir, 'index.html'), template.replace('/*__DOCS__*/', () => json))
 
-console.log(`docs-site/index.html: ${pages.length} pages (${images.length} image${images.length === 1 ? '' : 's'}), commit ${commit}`)
+console.log(`docs-site/index.html: ${pages.length} pages (${images.length} image${images.length === 1 ? '' : 's'}), commit ${commitLabel}`)
 if (skipped.length) console.log(`skipped empty: ${skipped.join(', ')}`)
