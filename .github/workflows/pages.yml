@@ -1,5 +1,6 @@
-# Builds the app and publishes it to GitHub Pages on every push to main.
-# Served at https://officialbohaus.github.io/BroncoSPUR/ (the base path is set in vite.config.ts).
+# Builds the app and the docs site and publishes both to GitHub Pages on every push to main.
+# The app is at https://officialbohaus.github.io/BroncoSPUR/ (the base path is set in vite.config.ts),
+# the docs at https://officialbohaus.github.io/BroncoSPUR/docs/.
 # One-time setup: Settings → Pages → Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
@@ -29,6 +30,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The docs site (npm run docs:site → docs-site/) is static and uses relative paths only,
+      # so it is served as is, under the app.
+      - run: npm run docs:site
+      - run: cp -r docs-site dist/docs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
