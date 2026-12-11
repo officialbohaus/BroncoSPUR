@@ -83,7 +83,7 @@ src/
     InstrTokens.tsx     the current instruction's linked tokens and its hex word
     program.ts          finds the PC, RegFile and DataMem; end of program; memory access
     layoutSource.ts     Copy layout: positions → template source code
-    Icon.tsx            line icons
+    Icon.tsx            line icons (Lucide, and a hand-drawn ALU)
     prototype/          the schematic visuals: per-type drawings, active wires, broken control wires
     routing/
       route.ts          libavoid: nodes and ports in, routes out
