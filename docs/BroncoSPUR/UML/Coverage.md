@@ -2,14 +2,14 @@
 
 The accounting for the UML diagrams: which diagrams exist, what each shows, and which code each covers. When code changes, look up the changed files in **By code** to find the diagrams to update. If changed code has no diagram, or its diagram no longer fits, check **Gaps**.
 
-Mermaid diagrams, one per file, in a folder for each kind:
+Mermaid diagrams, one page per subject, in a folder for each kind:
 
 - `Package/`: what depends on what
 - `Class/`: data shapes and who owns what
 - `Sequence/`: what happens, in what order, across modules
 - `State/`: what states something can be in and what moves it between them
 
-Every diagram file names the code it covers, the commit it was last checked against, and links each claim to the source as `file:line`. The `update-uml` skill keeps them current: it runs in each feature PR, after preflight-review.
+A page that covers several separate things opens with an overview diagram, then gives each thing a section with its own diagram (Open and Save, UI Core Types, Sim). Every diagram file names the code it covers, the commit it was last checked against, and links each claim to the source as `file:line`. The `update-uml` skill keeps them current: it runs in each feature PR, after preflight-review.
 
 **Baseline:** built from `main` at `00076ea` (2026-12-11). The five gap diagrams were added at `3fecbd7`.
 
@@ -18,12 +18,12 @@ Every diagram file names the code it covers, the commit it was last checked agai
 | Diagram | Kind | Shows | Covers | Checked against |
 |---|---|---|---|---|
 | [[UML/Package/System\|System]] | Package | The modules of sim, UI and templates, and the imports that cross between them | `App.tsx`, `src/ui/` top level and `routing/`, `src/sim/` top level, `components/`, `tools/`, `src/templates/` | `3fecbd7` |
-| [[UML/Package/Sim\|Sim]] | Package | Inside `src/sim/`, and the generator that writes the component index | all of `src/sim/`, `scripts/gen-components.ts`, `scripts/components/`, `scripts/new-component.ts`, `vite.config.ts` | `3fecbd7` |
+| [[UML/Package/Sim\|Sim]] | Package | Inside `src/sim/`, and the generator that writes the component index. Overview, then Core, Components, Tools | all of `src/sim/`, `scripts/gen-components.ts`, `scripts/components/`, `scripts/new-component.ts`, `vite.config.ts` | `c16ffa9` |
 | [[UML/Class/Sim Core Types\|Sim Core Types]] | Class | `ComponentDef`, `Circuit`/`CircuitFile`/`Layout`, `Simulator`'s API | `src/sim/types.ts`, `src/sim/simulator.ts` | `3fecbd7` |
-| [[UML/Class/UI Core Types\|UI Core Types]] | Class | `OpenCircuit`, `Store`, `Template`, `SimView`, `CycleRecord`, `Visual`, `ComponentData`, `WireData` | `SimContext.ts`, `autosave.ts`, `registry.ts`, `toFlow.ts`, `cycleRecord.ts`, `changes.ts`, `templates/index.ts` | `3fecbd7` |
+| [[UML/Class/UI Core Types\|UI Core Types]] | Class | `OpenCircuit`, `Store`, `Template`, `SimView`, `CycleRecord`, `Visual`, `ComponentData`, `WireData`. Overview, then Saving, Simulating, Canvas | `SimContext.ts`, `autosave.ts`, `registry.ts`, `toFlow.ts`, `cycleRecord.ts`, `changes.ts`, `templates/index.ts` | `c16ffa9` |
 | [[UML/Sequence/Build Simulator\|Build Simulator]] | Sequence | `new Simulator(circuit)`, and every place it rejects a circuit | `simulator.ts` constructor through `topoSort`, `params.ts`, `library.ts` | `3fecbd7` |
 | [[UML/Sequence/Step\|Step]] | Sequence | One clock edge from key or button to re-render, with the error path | `mode.ts` `pressKey`, `SimContext.ts` `step`, `simulator.ts` `step`/`settle` | `3fecbd7` |
-| [[UML/Sequence/Open and Save\|Open and Save]] | Sequence | Opening from the picker, a file or the last visit; autosave; export | `App.tsx` `App` and `importFile`, `autosave.ts`, `FileMenu.tsx`, `sim/tools/circuitFile.ts` | `3fecbd7` |
+| [[UML/Sequence/Open and Save\|Open and Save]] | Sequence | Opening from the picker, a file or the last visit; autosave; export. Overview, then one section per action | `App.tsx` `App` and `importFile`, `autosave.ts`, `FileMenu.tsx`, `sim/tools/circuitFile.ts` | `c16ffa9` |
 | [[UML/Sequence/Render and Route\|Render and Route]] | Sequence | Circuit → React Flow nodes and edges → libavoid routes → drawn wires | `Canvas.tsx`, `toFlow.ts`, `registry.ts`, `routing/`, `WireEdge.tsx` | `3fecbd7` |
 | [[UML/State/Workbench Modes\|Workbench Modes]] | State | Simulate/Edit, and Ready/Error/Ended while stepping | `mode.ts`, `App.tsx` mode, `SimContext.ts` `canStep`, `program.ts` `atProgramEnd` | `3fecbd7` |
 
