@@ -9,9 +9,10 @@ import { setTheme, useTheme } from '#src/ui/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
 import { ModeContext, ownsKeys, pressKey, type Clock, type Mode } from '#src/ui/mode.ts'
-import { forget, loadStore, markOpen, openFrom, openImported, openTemplate, remember, saveStore, type OpenCircuit, type Positions, type Store } from '#src/ui/autosave.ts'
+import { forget, loadAutosave, markOpen, openFrom, openImported, openTemplate, remember, saveAutosave, type AutosaveEntry, type OpenCircuit } from '#src/ui/autosave.ts'
 import { parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { circuitName, withBends, withPositions, type Bends } from '#src/ui/circuitFile.ts'
+import { circuitName, withLayout } from '#src/ui/circuitFile.ts'
+import type { Layout } from '#src/sim/types.ts'
 import { FileMenu } from '#src/ui/FileMenu.tsx'
 
 /** The value of the Circuit picker's option for the imported circuit. */
@@ -20,70 +21,64 @@ const IMPORTED = -1
 /**
  * The root: holds which circuit is open and renders a Workbench for it. The layout
  * of the screen is in Workbench; how it works is in docs/BroncoSPUR/Code/UI Overview.md.
- * The open circuit, dragged positions and bend points included, is autosaved on every change and
- * reopened on the next visit; each template keeps its own layout (autosave.ts).
+ * The open circuit, its layout included, is autosaved on every change and reopened on
+ * the next visit; each template keeps its own layout (autosave.ts).
  */
 function App() {
     // What's saved (autosave.ts): which circuit is open, each template's layout, the imported circuit.
-    const [store, setStore] = useState<Store>(() => loadStore(templates))
-    const [open, setOpen] = useState<OpenCircuit>(() => openFrom(store, templates, DEFAULT_TEMPLATE))
+    const [autosave, setAutosave] = useState<AutosaveEntry>(() => loadAutosave(templates))
+    const [open, setOpen] = useState<OpenCircuit>(() => openFrom(autosave, templates, DEFAULT_TEMPLATE))
     // Goes up each time another circuit is opened. Workbench is keyed by it, so opening
     // starts over with a new simulator, selection and panel state.
     const [workbenchKey, setWorkbenchKey] = useState(0)
     // Held here, not in Workbench, so the mode survives picking another circuit.
     const [mode, setMode] = useState<Mode>('simulate')
 
-    useEffect(() => saveStore(store), [store])
+    useEffect(() => saveAutosave(autosave), [autosave])
 
     const setOpenAndSave = (next: OpenCircuit) => {
         setOpen(next)
-        setStore(s => remember(s, next, templates))
+        setAutosave(a => remember(a, next, templates))
     }
-    // Opening records which circuit is open; a template's layout is saved only once it's dragged.
+    // Opening records which circuit is open; a template's layout is saved only once it's arranged.
     const openCircuit = (next: OpenCircuit) => {
         setOpen(next)
-        setStore(s => markOpen(s, next, templates))
+        setAutosave(a => markOpen(a, next, templates))
         setWorkbenchKey(k => k + 1)
     }
     const pick = (i: number) => {
-        if (i !== IMPORTED) openCircuit(openTemplate(templates, i, store))
-        else if (store.imported) openCircuit(openFrom({ ...store, open: null }, templates, DEFAULT_TEMPLATE))
+        if (i !== IMPORTED) openCircuit(openTemplate(templates, i, autosave.layouts))
+        else if (autosave.imported) openCircuit(openFrom({ ...autosave, open: null }, templates, DEFAULT_TEMPLATE))
     }
-    // Dragging moves the open circuit's layout, but isn't a new opening.
-    const move = (positions: Positions) => setOpenAndSave({ ...open, circuit: withPositions(open.circuit, positions) })
-    // So do bend point edits.
-    const saveBends = (bends: Bends) => setOpenAndSave({ ...open, circuit: withBends(open.circuit, bends) })
-    // Reset layout: a template forgets its saved layout and follows its code layout again;
-    // an imported circuit saves the layout it was opened with.
-    const reset = (positions: Positions, bends: Bends) => {
-        const next = { ...open, circuit: withBends(withPositions(open.circuit, positions), bends) }
+    // Arranging (dragging a node, editing a bend point) changes the open circuit's layout,
+    // but isn't a new opening.
+    const arrange = (layout: Layout) => setOpenAndSave({ ...open, circuit: withLayout(open.circuit, layout) })
+    // Reset layout goes back home: a template forgets its saved layout and follows its code
+    // layout again; an imported circuit goes back to the layout it was imported with.
+    const reset = () => {
+        const next = { ...open, circuit: open.home }
         if (next.template === null) return setOpenAndSave(next)
         const name = templates[next.template].name
         setOpen(next)
-        setStore(s => forget(s, name))
+        setAutosave(a => forget(a, name))
     }
 
     return (
         <ModeContext value={mode}>
-            <Workbench key={workbenchKey} open={open} importedName={store.imported?.name ?? null} onPick={pick}
-                onOpen={openCircuit} onMove={move} onBends={saveBends} onReset={reset} mode={mode} onMode={setMode} />
+            <Workbench key={workbenchKey} open={open} importedName={autosave.imported?.name ?? null} onPick={pick}
+                onOpen={openCircuit} onLayout={arrange} onReset={reset} mode={mode} onMode={setMode} />
         </ModeContext>
     )
 }
 
 /** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
-function Workbench({ open, importedName, onPick, onOpen, onMove, onBends, onReset, mode, onMode }: {
+function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode, onMode }: {
     open: OpenCircuit; importedName: string | null; onPick(i: number): void; onOpen(o: OpenCircuit): void
-    onMove(positions: Positions): void; onBends(bends: Bends): void; onReset(positions: Positions, bends: Bends): void
+    onLayout(layout: Layout): void; onReset(): void
     mode: Mode; onMode(m: Mode): void
 }) {
-    // Read once, when this circuit is opened: dragging changes `open.circuit`'s layout, not the sim.
-    const [{ circuit, programs, home }] = useState(() => ({
-        circuit: open.circuit,
-        programs: open.programs,
-        // Where Reset layout goes: a template's positions in code, or the circuit as opened.
-        home: open.template === null ? open.circuit : templates[open.template].circuit,
-    }))
+    // Read once, when this circuit is opened: arranging changes `open.circuit`'s layout, not the sim.
+    const [{ circuit, programs, home }] = useState(() => ({ circuit: open.circuit, programs: open.programs, home: open.home }))
     const [programIndex, setProgramIndex] = useState(0)
     const view = useSimulator(circuit, programs[0]?.words)
     const [selected, setSelected] = useState<string | null>(null)
@@ -145,7 +140,7 @@ function Workbench({ open, importedName, onPick, onOpen, onMove, onBends, onRese
 
                 <main className="canvas">
                     <ReactFlowProvider>
-                        <Canvas onSelect={setSelected} home={home} onMove={onMove} onBends={onBends} onReset={onReset} />
+                        <Canvas onSelect={setSelected} home={home} onLayout={onLayout} onReset={onReset} />
                     </ReactFlowProvider>
                     {view.error && (
                         <div className="sim-error" role="alert">

@@ -1,202 +1,203 @@
-// Defines the "OpenCircuit" type, which holds various data used
-// across the UI and Simulator sides. Can serve as a point of reference
-// between what circuit is chosen in the UI, and what is loaded into the simulator.
-// The open circuit, and the autosave Store that brings it back after a reload
+// The open circuit, and the autosave that brings it back after a reload
 // (Decisions/Sharing.md). What's open is either a template from the header's picker or a
-// circuit imported from a file; either way its layout follows the nodes as they're dragged.
+// circuit imported from a file; either way its layout follows the canvas as it's arranged.
 //
-// The Store keeps a layout for every template you've arranged, so each keeps its own
-// when you switch away and back. A template is kept by name with only its positions and
-// wire bend points: the
-// template's current components and wires always come from code, so a template changed in
-// code is never masked by an old copy. The imported circuit is kept whole, in the same
-// JSON as an exported file.
-import type { CircuitFile, WirePoint } from '#src/sim/types.ts'
+// The autosave is one localStorage entry, an AutosaveEntry. It keeps a whole layout for
+// every template you've arranged, so each keeps its own when you switch away and back. A
+// template is kept by name with only its layout: its components and wires always come
+// from code. Its saved layout wins over the one in code until Reset layout, even when the
+// layout in code improves, since you arranged it that way. The imported circuit exists
+// nowhere else, so it's kept whole: the file as imported (where Reset layout goes back
+// to) and its layout as arranged.
+import type { CircuitFile, ComponentPos, Layout, WirePoint } from '#src/sim/types.ts'
 import { programs as bundledPrograms, type Program } from '#src/templates/programs.ts'
 import type { Template } from '#src/templates/index.ts'
 import { circuitJson, isObject, parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { withBends, withPositions, type Bends } from './circuitFile.ts'
+import { withLayout, type Bends } from './circuitFile.ts'
 
 /** The circuit the workbench shows, with the programs offered for it. */
 export type OpenCircuit = {
     name: string
-    /** The current circuit loaded into the simulator, and represented in the UI*/
-    circuit: CircuitFile // The current circuit loaded
-    /** The programs available to load into `Instruction Memory` components*/
-    programs: Program[] // Program loaded into any instruction memory
+    /** The circuit loaded into the simulator and drawn on the canvas, as arranged. */
+    circuit: CircuitFile
+    /** Where Reset layout goes back to: a template as it is in code, or an imported circuit as imported. */
+    home: CircuitFile
+    /** The programs available to load into `Instruction Memory` components. */
+    programs: Program[]
     /** Its index in `templates`, or null for a circuit imported from a file. */
     template: number | null
 }
 
-/** A Store's saved template layouts: node positions and wire bend points. */
-export type Saved = Pick<Store, 'layouts' | 'bends'>
-
-/**
- * Opens template `i` of `templates`: as it is in code, moved to its saved layout in
- * `saved` if it has one. Saved bend points replace the template's own; a layout saved
- * before bend points were kept leaves the template's own in place.
- */
-export function openTemplate(templates: Template[], i: number, saved: Saved = EMPTY_STORE): OpenCircuit {
-    const { name, circuit, programs } = templates[i]
-    const positions = saved.layouts[name], bends = saved.bends[name]
-    let opened = positions ? withPositions(circuit, positions) : circuit
-    if (bends) opened = withBends(opened, bends)
-    return { name, circuit: opened, programs, template: i }
-}
-
-/**
- * Opens an imported circuit. It's offered the bundled programs when it has exactly one
- * InstrMem (what `Simulator.load` needs), and none otherwise.
- */
-export function openImported(name: string, circuit: CircuitFile): OpenCircuit {
-    const memories = circuit.components.filter(c => c.type === 'InstrMem').length
-    return { name, circuit, programs: memories === 1 ? bundledPrograms : [], template: null }
-}
-
-/** Node positions keyed by component id. */
-export type Positions = Record<string, { x: number; y: number }>
-
-/** Everything the autosave keeps, in one localStorage entry. */
-export type Store = {
+/** Everything the autosave keeps: one localStorage entry. */
+export type AutosaveEntry = {
+    /** The entry's format. Version 1, `{ open, layouts, bends, imported }` with positions and bend points apart, is still read. */
+    version: 2
     /** The open circuit: a template's name, or null for the imported circuit. */
     open: string | null
-    /** Dragged positions per template, keyed by template name. */
-    layouts: Record<string, Positions>
-    /** Wire bend points per template, keyed by template name; saved along with `layouts`. */
-    bends: Record<string, Bends>
-    /** The imported circuit, as an exported file's text, or null if there's none. */
-    imported: { name: string; file: string } | null
+    /** Each arranged template's whole layout, keyed by template name. */
+    layouts: Record<string, Layout>
+    /**
+     * The imported circuit, or null if there's none: `file` is its text as imported, and
+     * `layout` how it's arranged now (left out until it's arranged).
+     */
+    imported: { name: string; file: string; layout?: Layout } | null
 }
 
-/** A Store with nothing saved: opens the default template, as it is in code. */
-export const EMPTY_STORE: Store = { open: null, layouts: {}, bends: {}, imported: null }
+/** An autosave with nothing saved: opens the default template, as it is in code. */
+export const EMPTY_AUTOSAVE: AutosaveEntry = { version: 2, open: null, layouts: {}, imported: null }
 
 /**
- * The circuit `store` says is open. Falls back to template `fallback` as it is in code when
- * the Store names a template that no longer exists, or the imported circuit is missing or
- * no longer parses (say, a component type was renamed). Never throws.
+ * Opens template `i` of `templates`: as it is in code, arranged by its saved layout in
+ * `layouts` if it has one.
  */
-export function openFrom(store: Store, templates: Template[], fallback: number): OpenCircuit {
-    if (store.open === null) {
-        if (store.imported) {
+export function openTemplate(templates: Template[], i: number, layouts: AutosaveEntry['layouts'] = {}): OpenCircuit {
+    const { name, circuit, programs } = templates[i]
+    const saved = layouts[name]
+    return { name, circuit: saved ? withLayout(circuit, saved) : circuit, home: circuit, programs, template: i }
+}
+
+/**
+ * Opens an imported circuit, arranged by `layout` if it has been arranged. It's offered
+ * the bundled programs when it has exactly one InstrMem (what `Simulator.load` needs), and
+ * none otherwise.
+ */
+export function openImported(name: string, circuit: CircuitFile, layout?: Layout): OpenCircuit {
+    const memories = circuit.components.filter(c => c.type === 'InstrMem').length
+    return {
+        name, circuit: layout ? withLayout(circuit, layout) : circuit, home: circuit,
+        programs: memories === 1 ? bundledPrograms : [], template: null,
+    }
+}
+
+/**
+ * The circuit `autosave` says is open. Falls back to template `fallback` as it is in code
+ * when the autosave names a template that no longer exists, or the imported circuit is
+ * missing or no longer parses (say, a component type was renamed). Never throws.
+ */
+export function openFrom(autosave: AutosaveEntry, templates: Template[], fallback: number): OpenCircuit {
+    if (autosave.open === null) {
+        const imported = autosave.imported
+        if (imported) {
             try {
-                return openImported(store.imported.name, parseCircuit(store.imported.file))
+                return openImported(imported.name, parseCircuit(imported.file), imported.layout)
             } catch {
                 // fall through to the fallback
             }
         }
     } else {
-        const i = templates.findIndex(t => t.name === store.open)
-        if (i >= 0) return openTemplate(templates, i, store)
+        const i = templates.findIndex(t => t.name === autosave.open)
+        if (i >= 0) return openTemplate(templates, i, autosave.layouts)
     }
-    return openTemplate(templates, fallback, store)
+    return openTemplate(templates, fallback, autosave.layouts)
 }
 
 /**
- * `store` with `open` as the open circuit, and its current layout written back: a
- * template's positions into `layouts` and its bend points into `bends`, or the imported circuit, whole, into `imported`.
- * For a drag or a bend point edit; opening uses `markOpen`, which saves no template layout.
+ * `autosave` with `open` as the open circuit, and its current layout written back: a
+ * template's into `layouts`, or the imported circuit's, with the file as imported, into
+ * `imported`. For any change to the layout; opening uses `markOpen`, which saves no
+ * template layout.
  */
-export function remember(store: Store, open: OpenCircuit, templates: Template[]): Store {
+export function remember(autosave: AutosaveEntry, open: OpenCircuit, templates: Template[]): AutosaveEntry {
     if (open.template === null) {
-        return { ...store, open: null, imported: { name: open.name, file: circuitJson(open.circuit) } }
+        return { ...autosave, open: null, imported: { name: open.name, file: circuitJson(open.home), layout: open.circuit.layout } }
     }
     const name = templates[open.template].name
-    return {
-        ...store, open: name,
-        layouts: { ...store.layouts, [name]: positions(open.circuit) },
-        bends: { ...store.bends, [name]: open.circuit.layout.wires ?? {} },
-    }
+    return { ...autosave, open: name, layouts: { ...autosave.layouts, [name]: open.circuit.layout } }
 }
 
 /**
- * `store` with `open` recorded as the open circuit, for opening one: a template's
- * layout isn't saved until it's dragged, so its code layout keeps showing until then. An
+ * `autosave` with `open` recorded as the open circuit, for opening one: a template's
+ * layout isn't saved until it's arranged, so its code layout keeps showing until then. An
  * imported circuit is saved whole, since it exists nowhere else.
  */
-export function markOpen(store: Store, open: OpenCircuit, templates: Template[]): Store {
-    if (open.template === null) return remember(store, open, templates)
-    return { ...store, open: templates[open.template].name }
+export function markOpen(autosave: AutosaveEntry, open: OpenCircuit, templates: Template[]): AutosaveEntry {
+    if (open.template === null) return remember(autosave, open, templates)
+    return { ...autosave, open: templates[open.template].name }
 }
 
-/** `store` without template `name`'s saved layout, for Reset layout: it follows its code layout again. */
-export function forget(store: Store, name: string): Store {
-    const layouts = { ...store.layouts }, bends = { ...store.bends }
+/** `autosave` without template `name`'s saved layout, for Reset layout: it follows its code layout again. */
+export function forget(autosave: AutosaveEntry, name: string): AutosaveEntry {
+    const layouts = { ...autosave.layouts }
     delete layouts[name]
-    delete bends[name]
-    return { ...store, layouts, bends }
+    return { ...autosave, layouts }
 }
 
-/** The Store as localStorage text. */
-export function encodeStore(store: Store): string {
-    return JSON.stringify(store)
+/** The autosave as localStorage text. */
+export function encodeAutosave(autosave: AutosaveEntry): string {
+    return JSON.stringify(autosave)
 }
 
 /**
- * The Store in a localStorage text. Never throws: broken text gives an empty Store, and
- * broken parts are dropped, along with layouts for templates that no longer exist.
+ * The autosave in a localStorage text, in either version. Never throws: broken text gives
+ * an empty autosave, and broken parts are dropped, along with layouts for templates that
+ * no longer exist.
  */
-export function decodeStore(text: string | null, templates: Template[]): Store {
-    if (!text) return EMPTY_STORE
+export function decodeAutosave(text: string | null, templates: Template[]): AutosaveEntry {
+    if (!text) return EMPTY_AUTOSAVE
     let data: unknown
     try {
         data = JSON.parse(text)
     } catch {
-        return EMPTY_STORE
+        return EMPTY_AUTOSAVE
     }
-    if (!isObject(data)) return EMPTY_STORE
+    if (!isObject(data)) return EMPTY_AUTOSAVE
     const names = new Set(templates.map(t => t.name))
-    const layouts = isObject(data.layouts)
-        ? Object.fromEntries(Object.entries(data.layouts)
-            .filter(([name, nodes]) => names.has(name) && isObject(nodes))
-            .map(([name, nodes]) => [name, validPositions(nodes as object)]))
-        : {}
-    const bends = isObject(data.bends)
-        ? Object.fromEntries(Object.entries(data.bends)
-            .filter(([name, wires]) => names.has(name) && isObject(wires))
-            .map(([name, wires]) => [name, validBends(wires as object)]))
-        : {}
-    const imported = isObject(data.imported) && typeof data.imported.name === 'string' && typeof data.imported.file === 'string'
-        ? { name: data.imported.name, file: data.imported.file }
+    const layouts: Record<string, Layout> = {}
+    if (isObject(data.layouts)) {
+        for (const [name, saved] of Object.entries(data.layouts)) {
+            if (!names.has(name) || !isObject(saved)) continue
+            // Version 1 kept positions alone, keyed by id, and bend points in `bends`.
+            layouts[name] = data.version === 2
+                ? validLayout(saved)
+                : validLayout({ nodes: saved, wires: isObject(data.bends) ? data.bends[name] : undefined })
+        }
+    }
+    const i = data.imported
+    const imported = isObject(i) && typeof i.name === 'string' && typeof i.file === 'string'
+        ? { name: i.name, file: i.file, ...(isObject(i.layout) && { layout: validLayout(i.layout) }) }
         : null
-    return { open: typeof data.open === 'string' ? data.open : null, layouts, bends, imported }
+    return { version: 2, open: typeof data.open === 'string' ? data.open : null, layouts, imported }
 }
 
 const KEY = 'broncospur-circuit'
 
-/** The saved Store, or an empty one if there's none (or storage is blocked). */
-export function loadStore(templates: Template[]): Store {
+/** The saved autosave, or an empty one if there's none (or storage is blocked). */
+export function loadAutosave(templates: Template[]): AutosaveEntry {
     try {
-        return decodeStore(localStorage.getItem(KEY), templates)
+        return decodeAutosave(localStorage.getItem(KEY), templates)
     } catch {
-        return EMPTY_STORE
+        return EMPTY_AUTOSAVE
     }
 }
 
-/** Saves `store` for the next visit. Quietly does nothing when storage is blocked or full. */
-export function saveStore(store: Store) {
+/** Saves `autosave` for the next visit. Quietly does nothing when storage is blocked or full. */
+export function saveAutosave(autosave: AutosaveEntry) {
     try {
-        localStorage.setItem(KEY, encodeStore(store))
+        localStorage.setItem(KEY, encodeAutosave(autosave))
     } catch {
         // not saved; the circuit still works
     }
 }
 
-const positions = (circuit: CircuitFile): Positions =>
-    Object.fromEntries(Object.entries(circuit.layout.nodes).map(([id, p]) => [id, { x: p.x, y: p.y }]))
+const ROTATIONS: unknown[] = [0, 90, 180, 270]
+const isPoint = (p: unknown): p is WirePoint => isObject(p) && Number.isFinite(p.x) && Number.isFinite(p.y)
 
-function validPositions(nodes: object): Positions {
-    const ok = (p: unknown): p is { x: number; y: number } => isObject(p)
-        && Number.isFinite(p.x) && Number.isFinite(p.y)
-    return Object.fromEntries(Object.entries(nodes)
-        .filter(([, p]) => ok(p))
-        .map(([id, p]) => [id, { x: p.x, y: p.y }]))
-}
-
-function validBends(wires: object): Bends {
-    const ok = (p: unknown): p is WirePoint => isObject(p)
-        && Number.isFinite(p.x) && Number.isFinite(p.y)
-    return Object.fromEntries(Object.entries(wires)
-        .filter(([, points]) => Array.isArray(points) && points.every(ok))
-        .map(([to, points]) => [to, (points as WirePoint[]).map(p => ({ x: p.x, y: p.y }))]))
+/** The well-formed parts of a saved layout: nodes with a numeric x and y, and wires whose bend points all are points. */
+function validLayout(v: Record<string, unknown>): Layout {
+    const nodes: Record<string, ComponentPos> = {}
+    if (isObject(v.nodes)) {
+        for (const [id, p] of Object.entries(v.nodes)) {
+            if (!isObject(p) || !isPoint(p)) continue
+            nodes[id] = { id, x: p.x, y: p.y }
+            const { rotation } = p as Record<string, unknown>
+            if (ROTATIONS.includes(rotation)) nodes[id].rotation = rotation as ComponentPos['rotation']
+        }
+    }
+    const wires: Bends = {}
+    if (isObject(v.wires)) {
+        for (const [to, points] of Object.entries(v.wires)) {
+            if (Array.isArray(points) && points.every(isPoint)) wires[to] = points.map(p => ({ x: p.x, y: p.y }))
+        }
+    }
+    return Object.keys(wires).length ? { nodes, wires } : { nodes }
 }

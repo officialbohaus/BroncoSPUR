@@ -12,7 +12,7 @@ import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWire
 import { Icon } from './Icon.tsx'
 import { useMode } from './mode.ts'
 import { dotGrid, GRID } from './dotGrid.ts'
-import type { CircuitFile } from '#src/sim/types.ts'
+import type { CircuitFile, Layout } from '#src/sim/types.ts'
 import type { Bends } from './circuitFile.ts'
 import { BendsContext, insertBend, nearPort, snap, tidy, type BendEditor } from './bends.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
@@ -29,17 +29,16 @@ const edgeTypes = { wire: WireEdge }
  * double-click away. Nothing can be connected or deleted yet. Clicking a node selects it (for the
  * Inspector); clicking a wire pins its value; clicking empty canvas clears both, and
  * unpins every field trace.
- * @param home the circuit whose positions Reset layout goes back to
- * @param onMove gets every node's position after a drag, for the autosave
- * @param onBends gets every wire's bend points after one is added, moved or removed
- * @param onReset gets every node's position and the bend points after Reset layout
+ * @param home the circuit whose layout Reset layout goes back to
+ * @param onLayout gets the whole layout after a node is dragged or a bend point is added,
+ * moved or removed, for the autosave
+ * @param onReset is told when Reset layout puts the canvas back to `home`
  */
-export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
+export function Canvas({ onSelect, home, onLayout, onReset }: {
     onSelect(id: string | null): void
     home: CircuitFile
-    onMove(positions: Record<string, { x: number; y: number }>): void
-    onBends(bends: Bends): void
-    onReset(positions: Record<string, { x: number; y: number }>, bends: Bends): void
+    onLayout(layout: Layout): void
+    onReset(): void
 }) {
     const { circuit, setPinned, setHovered, setHoveredNode, clearPins } = useSim()
     const shown = useFieldLink().shown
@@ -53,7 +52,7 @@ export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
     const edges = useMemo(() => selectedLast(flow.edges, selectedKey, tracedKey), [flow, selectedKey, tracedKey])
     // Control wires are drawn broken, not routed, so data wires get the room (prototype/ControlBreak.tsx).
     const routed = useMemo(() => flow.edges.filter(e => !e.data?.control), [flow])
-    // Bend points as edited here; saved through onBends once an edit is done.
+    // Bend points as edited here; saved through onLayout once an edit is done.
     const [bends, setBends] = useState<Bends>(() => circuit.layout.wires ?? {})
     const routing = useWireRoutes(routed, bends)
     const theme = useTheme()
@@ -66,9 +65,9 @@ export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
             const next = { ...bends, [id]: tidy(points) }
             if (!next[id].length) delete next[id]
             setBends(next)
-            if (save) onBends(next)
+            if (save) onLayout(layoutOf(nodes, next))
         },
-    }), [bends, onBends])
+    }), [bends, nodes, onLayout])
 
     // Double-clicking a data wire in Edit mode adds a bend point there, in order along it.
     const addBend = (e: MouseEvent, edge: WireEdgeType) => {
@@ -82,11 +81,9 @@ export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
     }
 
     const resetLayout = () => {
-        const homeNodes = toFlow(home).nodes
-        const homeBends = home.layout.wires ?? {}
-        setNodes(homeNodes)
-        setBends(homeBends)
-        onReset(positionsOf(homeNodes), homeBends)
+        setNodes(toFlow(home).nodes)
+        setBends(home.layout.wires ?? {})
+        onReset()
     }
 
     return (
@@ -96,7 +93,7 @@ export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}
-            onNodeDragStop={(_, __, dragged) => onMove({ ...positionsOf(nodes), ...positionsOf(dragged) })}
+            onNodeDragStop={(_, __, dragged) => onLayout(layoutOf([...nodes.filter(n => !dragged.some(d => d.id === n.id)), ...dragged], bends))}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             colorMode={theme}
@@ -138,9 +135,11 @@ export function Canvas({ onSelect, home, onMove, onBends, onReset }: {
     )
 }
 
-/** Each node's top-left position, keyed by id. */
-const positionsOf = (nodes: { id: string; position: { x: number; y: number } }[]) =>
-    Object.fromEntries(nodes.map(n => [n.id, n.position]))
+/** The canvas's layout: every node's top-left position, and the bend points. */
+const layoutOf = (nodes: { id: string; position: { x: number; y: number } }[], bends: Bends): Layout => ({
+    nodes: Object.fromEntries(nodes.map(n => [n.id, { id: n.id, x: n.position.x, y: n.position.y }])),
+    wires: bends,
+})
 
 /**
  * The edges, unselectable, with those touching a selected node (ids in `selectedKey`)
