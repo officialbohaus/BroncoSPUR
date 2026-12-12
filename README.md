@@ -2,7 +2,8 @@
 
 A browser-based datapath simulator for computer architecture courses. You step a MIPS single-cycle datapath one clock edge at a time and watch the values on every wire, the control signals, the registers and memory change, in the style of Patterson & Hennessy's diagrams.
 
-It's a frontend-only app built with React, TypeScript and Vite. There's no backend.
+Simulator: https://officialbohaus.github.io/BroncoSPUR/
+Docs: https://officialbohaus.github.io/BroncoSPUR/docs/
 
 
 ## Getting started
