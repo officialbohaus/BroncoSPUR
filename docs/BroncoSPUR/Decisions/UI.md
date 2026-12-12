@@ -12,6 +12,7 @@ Settled 2026-11-28 by grilling the Figma mockup (`mockups/figma-canvas-2026-11-2
 ### Header
 
 - Shows the BroncoSPUR name.
+- *(Added 2026-12-11)* The subtitle under the name, "Datapath simulator · docs", links to the docs site in a new tab: the copy deployed with the app (`docs/` beside it), or the published one under `npm run dev`.
 - The circuit dropdown becomes a **program selector** for the 1–2 bundled demo programs. Switching programs resets the sim.
 - "Saved" and the menu are hidden until Horizon 2.
 

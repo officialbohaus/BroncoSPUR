@@ -34,7 +34,7 @@ main.tsx
 └─ App                       holds the open circuit (a template or an imported file) and autosaves it
    └─ Workbench              keyed by each opening, so switching circuits starts from scratch
       └─ <SimContext value={useSimulator(circuit, program)}>
-         ├─ header           Circuit picker · Program picker · File menu (Import/Export) · A−/A+ · theme
+         ├─ header           Docs link (subtitle, DOCS_URL) · Circuit picker · Program picker · File menu (Import/Export) · A−/A+ · theme
          ├─ aside.panel      Inspector · RegistersSection · DataMemorySection   (StatePanel.tsx)
          ├─ main.canvas      <ReactFlowProvider><Canvas/></ReactFlowProvider> + error box
          │  └─ Canvas        React Flow + RoutesContext (libavoid routes)

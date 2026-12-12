@@ -134,6 +134,7 @@ npx vitest run       # all tests once
 npm run lint
 npm run build        # type-check + production build (dist/, including libavoid.wasm)
 npm run docs:site    # rebuild this documentation site into docs-site/ (main publishes it at /BroncoSPUR/docs/)
+npm run build:pages  # build + docs:site, with the docs copied into dist/docs: what main publishes to GitHub Pages
 npm run gen:components            # regenerate the component index and reference sheet
 npm run new:component <Name> [Category]   # start a new component file
 ```

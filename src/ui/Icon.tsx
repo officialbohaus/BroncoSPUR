@@ -1,5 +1,5 @@
 import {
-    Blocks, ChevronDown, Cpu, Download, File, MemoryStick, Microchip, Redo2, RotateCcw, Route, Rows4,
+    ArrowUpRight, Blocks, ChevronDown, Cpu, Download, File, MemoryStick, Microchip, Redo2, RotateCcw, Route, Rows4,
     SkipBack, SkipForward, Undo2, Upload, createLucideIcon, type LucideIcon,
 } from 'lucide-react'
 
@@ -11,6 +11,7 @@ const icons = {
     chevron: ChevronDown,
     cpu: Cpu,
     download: Download,
+    external: ArrowUpRight,
     file: File,
     library: Blocks,
     memory: MemoryStick,

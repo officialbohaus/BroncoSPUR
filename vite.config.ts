@@ -2,14 +2,20 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { componentsIndex } from './scripts/components/vitePlugin.ts'
 
+// Where GitHub Pages publishes the app; the build's base path and the dev docs link both come from it.
+const PAGES_URL = 'https://officialbohaus.github.io/BroncoSPUR/'
+
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
   // componentsIndex keeps src/sim/components/index.ts in step with the component files
   // (docs/BroncoSPUR/Code/Adding a Component.md).
   plugins: [react(), componentsIndex()],
-  // GitHub Pages serves the build at https://officialbohaus.github.io/BroncoSPUR/, so built
-  // asset URLs need that prefix. `npm run dev` stays at / .
-  base: command === 'build' ? '/BroncoSPUR/' : '/',
+  // GitHub Pages serves the build at PAGES_URL, so built asset URLs need its path as a prefix.
+  // `npm run dev` stays at / .
+  base: command === 'build' ? new URL(PAGES_URL).pathname : '/',
+  // The published docs, for the header's docs link under `npm run dev`, which has no docs of its own
+  // (typed in src/vite-env.d.ts).
+  define: { 'import.meta.env.PUBLISHED_DOCS_URL': JSON.stringify(`${PAGES_URL}docs/`) },
   // libavoid-js finds its .wasm with new URL('libavoid.wasm', import.meta.url), which
   // pre-bundling breaks: serve the package as-is so the URL resolves.
   optimizeDeps: { exclude: ['libavoid-js'] },
