@@ -2,7 +2,7 @@
 
 - **Range:** `main..68-autosave-entry`, 00076ea..00e2cad (1 commit), issues #68, #60, #55
 - **Diff (code only):** 6 files, +309 −288
-- **Cost:** _filled in after the run_
+- **Cost (cost tokens):** build 2,653,779 · Standards 180,308 · Spec 138,587 · Bugs 176,276 · orchestration 1,258,323 (fixes 185,638 included). Bugs = 6.6% of build; all three reviewers = 18.7%; with orchestration = 66.1%.
 
 **Summary:** Standards 7 (worst: S1, UI Architecture.md still describes the old Reset and autosave). Spec 3 (Sp1 folded into S4, Sp3 folded into B3; the one left is Sp2, a docstring saying the imported layout is left out until arranged). Bugs 3, all P3 (worst: B3, a save with an unknown version is read as version 1 and loses every template's bend points).
 
@@ -107,19 +107,19 @@ flowchart LR
 
 | # | Axis | Finding | Decision | Link |
 |---|---|---|---|---|
-| S1 | Standards | UI Architecture.md still says Reset puts *the template's* positions back; misses the imported circuit and whole-layout autosave | _pending_ | — |
-| S2 | Standards | Sharing.md still says "saved only once it's dragged" / "dragged layout"; bend edits also save | _pending_ | — |
-| S3 | Standards | Relative `./circuitFile.ts` import in an edited line of autosave.ts | _pending_ | — |
-| S4 | Standards | `Positions` type exported but unused (Spec's Sp1 folded in here) | _pending_ | — |
-| S5 | Standards | `Object.keys(wires).length ? { nodes, wires } : { nodes }` written twice | _pending_ | — |
-| S6 | Standards | Drag-stop prop inlines "nodes with the dragged ones moved" | _pending_ | — |
-| S7 | Standards | `arrange` / "arranged" next to the Glossary's _Avoid_: arrangement | _pending_ | — |
+| S1 | Standards | UI Architecture.md still says Reset puts *the template's* positions back; misses the imported circuit and whole-layout autosave | Fix | 9229ce6 |
+| S2 | Standards | Sharing.md still says "saved only once it's dragged" / "dragged layout"; bend edits also save | Fix | 9229ce6 |
+| S3 | Standards | Relative `./circuitFile.ts` import in an edited line of autosave.ts | Fix | 9229ce6 |
+| S4 | Standards | `Positions` type exported but unused (Spec's Sp1 folded in here) | Fix | 9229ce6 |
+| S5 | Standards | `Object.keys(wires).length ? { nodes, wires } : { nodes }` written twice | Fix | 9229ce6 |
+| S6 | Standards | Drag-stop prop inlines "nodes with the dragged ones moved" | Fix | 9229ce6 |
+| S7 | Standards | `arrange` / "arranged" next to the Glossary's _Avoid_: arrangement | Fix: use the glossary term "layout edit" | 9229ce6 |
 | Sp1 | Spec | Unused `Positions`: folded into S4 | — | — |
-| Sp2 | Spec | `imported.layout` docstring says "left out until arranged", but it's always written | _pending_ | — |
+| Sp2 | Spec | `imported.layout` docstring says "left out until arranged", but it's always written | Fix | 9229ce6 |
 | Sp3 | Spec | Non-2 version read as version 1: folded into B3 | — | — |
-| B1 | Bugs | Saved template layout said not to hold rotation. Checked: wrong, the saved entry is the circuit's layout after `withLayout`, which keeps rotation | _pending_ | — |
-| B2 | Bugs | A component and wire added in code to a template with a saved layout: the node gets its code position, the wire loses its code bend points | _pending_ | — |
-| B3 | Bugs | A save with an unknown version is read as version 1, emptying every template layout and dropping code bend points (Spec's Sp3 folded in here) | _pending_ | — |
+| B1 | Bugs | Saved template layout said not to hold rotation. Checked: wrong, the saved entry is the circuit's layout after `withLayout`, which keeps rotation | Disregard: not a bug, the saved layout keeps rotation | 9229ce6 |
+| B2 | Bugs | A component and wire added in code to a template with a saved layout: the node gets its code position, the wire loses its code bend points | Disregard: follows "the whole saved layout wins"; graceful template updates filed as a feature | #82 |
+| B3 | Bugs | A save with an unknown version is read as version 1, emptying every template layout and dropping code bend points (Spec's Sp3 folded in here) | Fix | 9229ce6 |
 
 ## Standards
 
