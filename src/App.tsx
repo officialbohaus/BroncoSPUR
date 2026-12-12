@@ -40,7 +40,7 @@ function App() {
         setOpen(next)
         setAutosave(a => remember(a, next, templates))
     }
-    // Opening records which circuit is open; a template's layout is saved only once it's arranged.
+    // Opening records which circuit is open; a template's layout is saved only after a layout edit.
     const openCircuit = (next: OpenCircuit) => {
         setOpen(next)
         setAutosave(a => markOpen(a, next, templates))
@@ -50,9 +50,9 @@ function App() {
         if (i !== IMPORTED) openCircuit(openTemplate(templates, i, autosave.layouts))
         else if (autosave.imported) openCircuit(openFrom({ ...autosave, open: null }, templates, DEFAULT_TEMPLATE))
     }
-    // Arranging (dragging a node, editing a bend point) changes the open circuit's layout,
+    // A layout edit (moving a component or bend point) changes the open circuit's layout,
     // but isn't a new opening.
-    const arrange = (layout: Layout) => setOpenAndSave({ ...open, circuit: withLayout(open.circuit, layout) })
+    const editLayout = (layout: Layout) => setOpenAndSave({ ...open, circuit: withLayout(open.circuit, layout) })
     // Reset layout goes back home: a template forgets its saved layout and follows its code
     // layout again; an imported circuit goes back to the layout it was imported with.
     const reset = () => {
@@ -66,7 +66,7 @@ function App() {
     return (
         <ModeContext value={mode}>
             <Workbench key={workbenchKey} open={open} importedName={autosave.imported?.name ?? null} onPick={pick}
-                onOpen={openCircuit} onLayout={arrange} onReset={reset} mode={mode} onMode={setMode} />
+                onOpen={openCircuit} onLayout={editLayout} onReset={reset} mode={mode} onMode={setMode} />
         </ModeContext>
     )
 }
@@ -77,7 +77,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
     onLayout(layout: Layout): void; onReset(): void
     mode: Mode; onMode(m: Mode): void
 }) {
-    // Read once, when this circuit is opened: arranging changes `open.circuit`'s layout, not the sim.
+    // Read once, when this circuit is opened: a layout edit changes `open.circuit`'s layout, not the sim.
     const [{ circuit, programs, home }] = useState(() => ({ circuit: open.circuit, programs: open.programs, home: open.home }))
     const [programIndex, setProgramIndex] = useState(0)
     const view = useSimulator(circuit, programs[0]?.words)

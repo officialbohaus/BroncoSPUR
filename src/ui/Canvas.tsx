@@ -93,7 +93,7 @@ export function Canvas({ onSelect, home, onLayout, onReset }: {
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}
-            onNodeDragStop={(_, __, dragged) => onLayout(layoutOf([...nodes.filter(n => !dragged.some(d => d.id === n.id)), ...dragged], bends))}
+            onNodeDragStop={(_, __, dragged) => onLayout(layoutOf(moved(nodes, dragged), bends))}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             colorMode={theme}
@@ -140,6 +140,10 @@ const layoutOf = (nodes: { id: string; position: { x: number; y: number } }[], b
     nodes: Object.fromEntries(nodes.map(n => [n.id, { id: n.id, x: n.position.x, y: n.position.y }])),
     wires: bends,
 })
+
+/** `nodes` with the `dragged` ones at their new positions. */
+const moved = <N extends { id: string }>(nodes: N[], dragged: N[]): N[] =>
+    nodes.map(n => dragged.find(d => d.id === n.id) ?? n)
 
 /**
  * The edges, unselectable, with those touching a selected node (ids in `selectedKey`)

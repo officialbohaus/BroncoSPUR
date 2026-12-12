@@ -10,7 +10,7 @@ const tiny: CircuitFile = {
 }
 
 describe('withLayout', () => {
-    test("arranges nodes at rounded positions, keeping what an entry doesn't give (rotation)", () => {
+    test("lays out nodes at rounded positions, keeping what an entry doesn't give (rotation)", () => {
         const moved = withLayout(tiny, { nodes: { pc: { id: 'pc', x: 32.6, y: 15.2 } } })
         expect(moved.layout).toEqual({
             nodes: { four: { id: 'four', x: 0, y: 0 }, pc: { id: 'pc', x: 33, y: 15, rotation: 90 } },

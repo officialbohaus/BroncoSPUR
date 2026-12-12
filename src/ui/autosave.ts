@@ -1,24 +1,24 @@
 // The open circuit, and the autosave that brings it back after a reload
 // (Decisions/Sharing.md). What's open is either a template from the header's picker or a
-// circuit imported from a file; either way its layout follows the canvas as it's arranged.
+// circuit imported from a file; either way its layout follows the canvas after each layout edit.
 //
 // The autosave is one localStorage entry, an AutosaveEntry. It keeps a whole layout for
-// every template you've arranged, so each keeps its own when you switch away and back. A
-// template is kept by name with only its layout: its components and wires always come
-// from code. Its saved layout wins over the one in code until Reset layout, even when the
-// layout in code improves, since you arranged it that way. The imported circuit exists
-// nowhere else, so it's kept whole: the file as imported (where Reset layout goes back
-// to) and its layout as arranged.
+// every template whose layout you've edited, so each keeps its own when you switch away
+// and back. A template is kept by name with only its layout: its components and wires
+// always come from code. Its saved layout wins over the one in code until Reset layout,
+// even when the layout in code improves, since you edited it that way. The imported
+// circuit exists nowhere else, so it's kept whole: the file as imported (where Reset
+// layout goes back to) and its layout as edited.
 import type { CircuitFile, ComponentPos, Layout, WirePoint } from '#src/sim/types.ts'
 import { programs as bundledPrograms, type Program } from '#src/templates/programs.ts'
 import type { Template } from '#src/templates/index.ts'
 import { circuitJson, isObject, parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { withLayout, type Bends } from './circuitFile.ts'
+import { layoutFrom, withLayout, type Bends } from '#src/ui/circuitFile.ts'
 
 /** The circuit the workbench shows, with the programs offered for it. */
 export type OpenCircuit = {
     name: string
-    /** The circuit loaded into the simulator and drawn on the canvas, as arranged. */
+    /** The circuit loaded into the simulator and drawn on the canvas, with its layout as edited. */
     circuit: CircuitFile
     /** Where Reset layout goes back to: a template as it is in code, or an imported circuit as imported. */
     home: CircuitFile
@@ -34,11 +34,13 @@ export type AutosaveEntry = {
     version: 2
     /** The open circuit: a template's name, or null for the imported circuit. */
     open: string | null
-    /** Each arranged template's whole layout, keyed by template name. */
+    /** The whole layout of each template whose layout has been edited, keyed by template name. */
     layouts: Record<string, Layout>
     /**
      * The imported circuit, or null if there's none: `file` is its text as imported, and
-     * `layout` how it's arranged now (left out until it's arranged).
+     * `layout` its layout now. `layout` is written whenever the imported circuit is saved
+     * (the file's own layout until it's edited), and may be missing in an entry converted
+     * from version 1.
      */
     imported: { name: string; file: string; layout?: Layout } | null
 }
@@ -47,7 +49,7 @@ export type AutosaveEntry = {
 export const EMPTY_AUTOSAVE: AutosaveEntry = { version: 2, open: null, layouts: {}, imported: null }
 
 /**
- * Opens template `i` of `templates`: as it is in code, arranged by its saved layout in
+ * Opens template `i` of `templates`: as it is in code, laid out by its saved layout in
  * `layouts` if it has one.
  */
 export function openTemplate(templates: Template[], i: number, layouts: AutosaveEntry['layouts'] = {}): OpenCircuit {
@@ -57,7 +59,7 @@ export function openTemplate(templates: Template[], i: number, layouts: Autosave
 }
 
 /**
- * Opens an imported circuit, arranged by `layout` if it has been arranged. It's offered
+ * Opens an imported circuit, laid out by `layout` if it has one. It's offered
  * the bundled programs when it has exactly one InstrMem (what `Simulator.load` needs), and
  * none otherwise.
  */
@@ -107,7 +109,7 @@ export function remember(autosave: AutosaveEntry, open: OpenCircuit, templates: 
 
 /**
  * `autosave` with `open` recorded as the open circuit, for opening one: a template's
- * layout isn't saved until it's arranged, so its code layout keeps showing until then. An
+ * layout isn't saved until a layout edit, so its code layout keeps showing until then. An
  * imported circuit is saved whole, since it exists nowhere else.
  */
 export function markOpen(autosave: AutosaveEntry, open: OpenCircuit, templates: Template[]): AutosaveEntry {
@@ -141,6 +143,9 @@ export function decodeAutosave(text: string | null, templates: Template[]): Auto
         return EMPTY_AUTOSAVE
     }
     if (!isObject(data)) return EMPTY_AUTOSAVE
+    // Version 1 had no `version` field. Any version other than 2 is a newer or unknown
+    // format that can't be read safely, so it gives an empty autosave.
+    if (data.version !== undefined && data.version !== 2) return EMPTY_AUTOSAVE
     const names = new Set(templates.map(t => t.name))
     const layouts: Record<string, Layout> = {}
     if (isObject(data.layouts)) {
@@ -199,5 +204,5 @@ function validLayout(v: Record<string, unknown>): Layout {
             if (Array.isArray(points) && points.every(isPoint)) wires[to] = points.map(p => ({ x: p.x, y: p.y }))
         }
     }
-    return Object.keys(wires).length ? { nodes, wires } : { nodes }
+    return layoutFrom(nodes, wires)
 }

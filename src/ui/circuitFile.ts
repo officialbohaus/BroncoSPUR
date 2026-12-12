@@ -6,11 +6,8 @@ import type { CircuitFile, ComponentPos, Layout, WirePoint } from '#src/sim/type
 /** Wire bend points keyed by the wire's `to` port, as in `Layout.wires`. */
 export type Bends = Record<string, WirePoint[]>
 
-/** Node positions keyed by component id: what a drag changes. */
-export type Positions = Record<string, { x: number; y: number }>
-
 /**
- * `circuit` arranged by `layout`, rounded to whole pixels and kept to what's in the
+ * `circuit` laid out by `layout`, rounded to whole pixels and kept to what's in the
  * circuit: node entries for ids that aren't a component, and bend points for wires that
  * aren't in it, are dropped.
  * - A component `layout` leaves out keeps the position it had, if it had one (a component
@@ -33,7 +30,12 @@ export function withLayout(circuit: CircuitFile, layout: Layout): CircuitFile {
         const points = layout.wires?.[to]
         if (points?.length) wires[to] = points.map(q => ({ x: Math.round(q.x), y: Math.round(q.y) }))
     }
-    return { ...circuit, layout: Object.keys(wires).length ? { nodes, wires } : { nodes } }
+    return { ...circuit, layout: layoutFrom(nodes, wires) }
+}
+
+/** A layout of `nodes` and the bend points `wires`, with no `wires` at all when no wire has bend points. */
+export function layoutFrom(nodes: Record<string, ComponentPos>, wires: Bends): Layout {
+    return Object.keys(wires).length ? { nodes, wires } : { nodes }
 }
 
 /** A file name for `name`: lower case, words joined by `-`, ending in `.json`. */

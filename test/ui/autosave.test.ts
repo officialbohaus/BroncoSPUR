@@ -29,6 +29,11 @@ describe('decodeAutosave', () => {
         expect(decodeAutosave('null', templates)).toEqual(EMPTY_AUTOSAVE)
     })
 
+    test('an unknown version is an empty autosave', () => {
+        const text = JSON.stringify({ version: 3, open: MIPS_NAME, layouts: { [MIPS_NAME]: pcAt(1, 2) }, imported: null })
+        expect(decodeAutosave(text, templates)).toEqual(EMPTY_AUTOSAVE)
+    })
+
     test('drops broken parts and layouts for templates that no longer exist', () => {
         const autosave = decodeAutosave(JSON.stringify({
             version: 2,
@@ -96,7 +101,7 @@ describe('openFrom', () => {
         expect(openFrom({ ...EMPTY_AUTOSAVE, imported: { name: 'x', file: '{}' } }, templates, STUB).template).toBe(STUB)
     })
 
-    test('the imported circuit opens whole, arranged by its saved layout', () => {
+    test('the imported circuit opens whole, laid out by its saved layout', () => {
         const autosave = { ...EMPTY_AUTOSAVE, imported: { name: 'mine', file: circuitJson(stub), layout: pcAt(3, 4) } }
         const open = openFrom(autosave, templates, MIPS)
         expect(open.template).toBeNull()
@@ -119,10 +124,10 @@ describe('remember', () => {
 
     test("a template's whole layout is kept, bend points included, and wins over the code's", () => {
         const stubOpen = openTemplate(templates, STUB)
-        const arranged = withLayout(stubOpen.circuit, { ...pcAt(16, 32), wires: { 'pc.d': [{ x: 16, y: 32 }] } })
-        const autosave = reload(remember(EMPTY_AUTOSAVE, { ...stubOpen, circuit: arranged }, templates))
-        expect(autosave.layouts[STUB_NAME]).toEqual(arranged.layout)
-        expect(openTemplate(templates, STUB, autosave.layouts).circuit.layout).toEqual(arranged.layout)
+        const edited = withLayout(stubOpen.circuit, { ...pcAt(16, 32), wires: { 'pc.d': [{ x: 16, y: 32 }] } })
+        const autosave = reload(remember(EMPTY_AUTOSAVE, { ...stubOpen, circuit: edited }, templates))
+        expect(autosave.layouts[STUB_NAME]).toEqual(edited.layout)
+        expect(openTemplate(templates, STUB, autosave.layouts).circuit.layout).toEqual(edited.layout)
     })
 
     test('a template is kept by name and layout only', () => {
@@ -142,10 +147,10 @@ describe('remember', () => {
 
     // #55: Reset layout on an imported circuit did nothing after a reopen, because the
     // dragged layout overwrote the file as imported.
-    test('an arranged imported circuit still goes home to its layout as imported after a reload', () => {
+    test('an imported circuit with an edited layout still goes home to its layout as imported after a reload', () => {
         const imported = openImported('mine', stub)
-        const arranged = { ...imported, circuit: withLayout(imported.circuit, pcAt(400, 400)) }
-        const reopened = openFrom(reload(remember(EMPTY_AUTOSAVE, arranged, templates)), templates, MIPS)
+        const edited = { ...imported, circuit: withLayout(imported.circuit, pcAt(400, 400)) }
+        const reopened = openFrom(reload(remember(EMPTY_AUTOSAVE, edited, templates)), templates, MIPS)
         expect(reopened.circuit.layout.nodes.pc).toMatchObject({ x: 400, y: 400 })
         expect(reopened.home.layout.nodes.pc).toEqual(stub.layout.nodes.pc)
     })

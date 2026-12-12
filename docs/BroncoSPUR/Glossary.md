@@ -201,7 +201,7 @@ Moving a component or bend point. It can be action-undone and never starts a rev
 _Avoid_: cosmetic edit
 
 **Autosave**:
-What the app keeps in this browser so a reload brings back where you left off: which circuit is open, the whole layout of each template you've arranged (kept until Reset layout), and the imported circuit, both as imported and as arranged. It's one localStorage entry, an `AutosaveEntry` in code. It isn't the simulation (a reload starts again at cycle 0), an exported file, or undo history.
+What the app keeps in this browser so a reload brings back where you left off: which circuit is open, the whole layout of each template whose layout you've edited (kept until Reset layout), and the imported circuit, both as imported and with its layout as edited. It's one localStorage entry, an `AutosaveEntry` in code. It isn't the simulation (a reload starts again at cycle 0), an exported file, or undo history.
 _Avoid_: store, save (for the autosave), session
 
 ## Planning
