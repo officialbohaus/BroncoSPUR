@@ -189,7 +189,7 @@ Its state is each signal's value. `Simulator.set(id, name, value)` changes one
 **Notes**
 
 - It counts as a control source, like Control: its wires are drawn as amber control
-     wires (`CONTROL_SOURCES` in `src/ui/registry.ts`).
+     wires (`CONTROL_SOURCES` in `src/ui/canvas/registry.ts`).
 
 ## Logic
 
