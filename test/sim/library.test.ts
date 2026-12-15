@@ -1,5 +1,5 @@
 import { describe as group, expect, test } from 'vitest'
-import { describe, libraryTypes, library } from '#src/sim/library.ts'
+import { describe, library } from '#src/sim/library.ts'
 
 group('describe', () => {
     test('reports the ports from the component definition', () => {
@@ -15,7 +15,7 @@ group('describe', () => {
     })
 
     test('matches the library definition for every type (no second source of truth)', () => {
-        for (const type of libraryTypes()) {
+        for (const type of Object.keys(library)) {
             const def = library[type]()
             expect(describe(type)).toEqual({ inputs: def.inputs, outputs: def.outputs })
         }
@@ -33,12 +33,5 @@ group('describe', () => {
             inputs: [{ name: 'd', width: 32 }],
             outputs: [{ name: 'q', width: 32 }],
         })
-    })
-})
-
-group('libraryTypes', () => {
-    test('lists every library type', () => {
-        expect(libraryTypes().sort()).toEqual(Object.keys(library).sort())
-        expect(libraryTypes()).toContain('InstrMem')
     })
 })

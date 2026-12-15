@@ -5,7 +5,7 @@ import { isControlSource, visualFor, type Visual } from './registry.ts'
 import { placeUnpositioned } from './defaultLayout.ts'
 
 /** What each React Flow node carries: the component, how it's drawn, and its ports. */
-export type ComponentData = {
+type ComponentData = {
     /** The component id (also the node id). */
     id: string
     /** The library type name, e.g. "Mux2". */

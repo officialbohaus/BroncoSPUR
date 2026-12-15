@@ -4,12 +4,8 @@
 // nothing is imported or run, so this is safe and fast to call from the dev server.
 import ts from 'typescript'
 
-/** The tags a component's doc comment may use. Anything else is a mistake. */
-export const KNOWN_TAGS = ['param', 'port', 'example', 'behavior', 'note'] as const
-export type Tag = typeof KNOWN_TAGS[number]
-
 /** One param, from its `@param` tag, the signature, or both. */
-export type ParamDoc = {
+type ParamDoc = {
     name: string
     /** What the param does, from its tag. Empty when it has no tag. */
     description: string
@@ -37,7 +33,7 @@ export type ComponentDoc = {
     examples: string[]
     behavior: string[]
     notes: string[]
-    /** Tags that aren't in KNOWN_TAGS, with their `@`. */
+    /** Tags other than @param, @port, @example, @behavior and @note, with their `@`. */
     unknownTags: string[]
     /** Whether the file has a default export. */
     hasDefaultExport: boolean
@@ -97,7 +93,7 @@ export function parseParamTag(text: string): { name: string; default?: string; r
 }
 
 /** Splits a `@port` tag's text into the port name and its meaning. */
-export function parsePortTag(text: string): { name: string; description: string } {
+function parsePortTag(text: string): { name: string; description: string } {
     const m = /^(\S+)\s*([\s\S]*)$/.exec(text)
     return { name: m?.[1] ?? '', description: (m?.[2] ?? '').trim() }
 }
@@ -150,6 +146,7 @@ export function readComponentDoc(source: string, fileName = 'component.ts'): Com
     doc.summary = summary
 
     const tagged = new Map<string, ReturnType<typeof parseParamTag>>()
+    // The tags a component's doc comment may use; anything else is a mistake, kept in unknownTags.
     for (const { tag, text } of tags) {
         switch (tag) {
             case 'param': { const p = parseParamTag(text); tagged.set(p.name, p); break }

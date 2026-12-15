@@ -3,8 +3,16 @@ import { Simulator } from '#src/sim/simulator.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import { stub } from '#src/templates/stub.ts'
+import type { Circuit } from '#src/sim/types.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
-import { fieldTrace, sliceFor, traceFields, type TraceGroup } from '#src/ui/tracing/fieldTrace.ts'
+import { sliceFor, traceFields, type FieldTrace, type TraceGroup } from '#src/ui/tracing/fieldTrace.ts'
+
+// The app always asks for traces together (traceFields); one trace as sets reads more clearly in these tests.
+/** One trace on its own (a mnemonic is opcode, plus funct for R-type), as sets. */
+function fieldTrace(circuit: Circuit, sim: Simulator, version: number, fields: readonly Field[]): FieldTrace {
+    const t = traceFields(circuit, sim, version, [{ key: fields[0], fields }])
+    return { slices: new Set(t.slices.keys()), wires: new Set(t.wires.keys()), ports: new Set(t.ports.keys()), ends: new Set(t.ends.keys()) }
+}
 
 // Demo: 0 addi, 2 add, 3 lw, 4 beq (taken), 7 sw.
 function at(cycle: number) {

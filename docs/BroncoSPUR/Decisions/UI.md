@@ -84,7 +84,7 @@ All four start expanded except Data memory.
 
 ### Schematic visuals *(added 2026-11-30, the only look from 2026-12-01)*
 
-Prototyped on the `control-visuals` branch as one of three variants (A inline, B mechanical, C schematic) and adopted as C. On 2026-12-01 the other variants, the original look and the switcher were removed, so this is the only look. The code is in `src/ui/prototype/` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]); the prototype is preserved on the `control-visuals` branch.
+Prototyped on the `control-visuals` branch as one of three variants (A inline, B mechanical, C schematic) and adopted as C. On 2026-12-01 the other variants, the original look and the switcher were removed, so this is the only look. The code is in `src/ui/canvas/bodies/` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]); the prototype is preserved on the `control-visuals` branch.
 
 **The rule: a control signal is drawn inside what it controls**, so its effect is visible where it happens rather than only as a value on a wire.
 
@@ -105,7 +105,7 @@ Prototyped on the `control-visuals` branch as one of three variants (A inline, B
 
 - **White:** active data, meaning wires, ports and values used this cycle (the read rows of the register file, the instruction at the PC). **Gray:** inactive data.
 - **Lime:**
-  - **"Changed since the previous cycle."** On the canvas, a value that changed on the last clock edge flashes lime, then fades to its normal color over 1.6s, so a change is noticed without the canvas staying lime: port chips, the hatch of a collapsed chip, wire labels and the register and memory rows. The side panel and the Inspector keep changed values lime for the whole cycle. The UI keeps one snapshot of all outputs per cycle (`src/ui/changes.ts`), always comparing cycle N−1 with N, including after Back, so a given cycle always looks the same. Reset clears it.
+  - **"Changed since the previous cycle."** On the canvas, a value that changed on the last clock edge flashes lime, then fades to its normal color over 1.6s, so a change is noticed without the canvas staying lime: port chips, the hatch of a collapsed chip, wire labels and the register and memory rows. The side panel and the Inspector keep changed values lime for the whole cycle. The UI keeps one snapshot of all outputs per cycle (`src/ui/session/changes.ts`), always comparing cycle N−1 with N, including after Back, so a given cycle always looks the same. Reset clears it.
   - The wires of the **selected node** (added 2026-12-01).
   - The primary-action accent.
 - **Amber:** control. A control chip, its stubs and its digit on the Control node are amber only when the signal is **used this cycle and nonzero**; otherwise they're dim. This includes multi-bit codes, so `ALUOp = 00` is dim even though it means "add". Becoming lit or dim fades over 0.6s, and a signal that changes between two nonzero values while used flares bright amber and settles over 1.4s. With reduced motion, these effects are switched off.

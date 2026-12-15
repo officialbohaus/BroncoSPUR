@@ -81,13 +81,12 @@ The UI needs every component's ports and widths to draw handles and choose value
 
 ```ts
 describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs: Port[] }
-libraryTypes(): string[]     // every valid `type`, used by the registry-coverage test
 ```
 
 | Function | Status | Notes |
 |---|---|---|
 | `describe` | ✅ | Calls the type's own library factory and returns copies of its ports, so ports are defined only once, in the component. Params apply (`describe("Constant", { width: 3 })` gives a 3-bit output). Hides `ComponentDef`'s internals (`evaluate`, `clock`, `combInputs`, `load`). Throws on an unknown type. |
-| `libraryTypes` | ✅ | The same as `Object.keys(library)`. |
+| `libraryTypes` | Removed (#84) | Only tests used it; they read `Object.keys(library)` instead. |
 
 ### Port names the UI can rely on
 

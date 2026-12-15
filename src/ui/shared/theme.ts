@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react'
 
 /** The color theme: dark by default, light for projectors in bright rooms. */
-export type Theme = 'dark' | 'light'
+type Theme = 'dark' | 'light'
 
 const KEY = 'broncospur-theme'
 const EVENT = 'broncospur-theme'

@@ -7,7 +7,7 @@ import type { ComponentDoc } from './docs.ts'
 import type { ComponentFile } from './scan.ts'
 
 /** A file's documentation, ready to be written into the index. */
-export type IndexEntry = ComponentFile & { doc: ComponentDoc }
+type IndexEntry = ComponentFile & { doc: ComponentDoc }
 
 /** Text safe inside a `/** … *\/` comment, as comment lines at `indent`. */
 function jsdoc(text: string, indent: string): string {

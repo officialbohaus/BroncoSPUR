@@ -6,7 +6,7 @@ import type { ComponentRuntime } from './load.ts'
 import { sortCategories, type ComponentFile } from './scan.ts'
 
 /** Everything the sheet shows about one component. */
-export type ReferenceEntry = ComponentFile & { doc: ComponentDoc; runtime: ComponentRuntime }
+type ReferenceEntry = ComponentFile & { doc: ComponentDoc; runtime: ComponentRuntime }
 
 /** Text for a Markdown table cell: one line, pipes escaped. */
 const cell = (text: string) => text.replace(/\s*\n\s*/g, ' ').replaceAll('|', '\\|') || '—'

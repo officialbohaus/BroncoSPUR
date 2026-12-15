@@ -1,6 +1,6 @@
 # Nodes and Port Chips
 
-`src/ui/registry.ts`, `toFlow.ts`, `ComponentNode.tsx`, `WireEdge.tsx`, `portGrid.ts`, `format.ts`, `measure.ts`, `ValueText.tsx` and `prototype/`, built by Piper. How a circuit becomes boxes and wires on the canvas, and how values are shown on them. The rules are in [[Decisions/UI|UI]] ("Canvas", "Wire values" and "Schematic visuals").
+`src/ui/canvas/` (`registry.ts`, `toFlow.ts`, `ComponentNode.tsx`, `WireEdge.tsx`, `portGrid.ts` and `bodies/`) and `src/ui/shared/` (`format.ts`, `measure.ts`, `ValueText.tsx`), built by Piper. How a circuit becomes boxes and wires on the canvas, and how values are shown on them. The rules are in [[Decisions/UI|UI]] ("Canvas", "Wire values" and "Schematic visuals").
 
 ## The visual registry: `registry.ts`
 
@@ -80,21 +80,24 @@ Each wire is drawn along its route from the router (with wire jumps), or as a pl
 - **Selected node's wires** are lime with a faint glow. `WireEdge` reads the selection from React Flow's store, and `Canvas` puts those edges last in the edge list, since edges draw in array order: they end up above the other wires without being raised above nodes, which a `zIndex` would do.
 - **Schematic visuals:** data wires are white when active and faint gray otherwise (`activeInputs`). Control wires are drawn by `ControlBreak` as two stubs with break marks, plus the dashed full path when lit or the node is selected.
 
-## Schematic visuals: `prototype/`
+## Schematic visuals: `canvas/bodies/`
 
-The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") is built as **protos**: a per-type drawing that replaces a node's default body. The folder keeps its prototype name because it came from the `control-visuals` branch (variant C of three); the other variants and the switcher were removed, and that branch keeps the prototype.
+The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") is built as **drawn bodies**: a per-type drawing that replaces a node's default body. It started as variant C of three on the `control-visuals` branch; the other variants and the switcher were removed, and that branch keeps the prototype.
 
 | File | Role |
 |---|---|
-| `controlVisuals.tsx` | The `Proto` and `BodyProps` types, the Mux, ALU and Slice drawings, and `protoFor(type)` |
+| `index.ts` | `bodyFor(type)` and the table of drawn types; imports `bodies.css` |
+| `types.ts` | The `BodyDef` and `BodyProps` types |
+| `shapeBodies.tsx` | The Mux, ALU and Slice drawings |
 | `memoryBodies.tsx` | RegFile, InstrMem and DataMem contents |
 | `controlBody.tsx` | Control as a microcode word over its bottom ports |
 | `switchBody.tsx` | SwitchBank as a row of switches beside its output ports; clicking one calls `set()` from `SimContext` |
-| `activeWires.ts` | Which inputs are used this cycle, worked backwards from the clock edge |
-| `ControlBreak.tsx` | A control wire as two stubs with break marks |
-| `controlVisuals.css` | All `pv-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |
+| `parts.tsx` | Small components the bodies share (cell values, titles, rows, the id label) |
+| `bodies.css` | All `pv-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |
 
-**A `Proto`** gives the body's minimum `size` and a `Body` component, and may override how `ComponentNode` lays the node out:
+Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inputs are used this cycle, backwards from the clock edge, and `canvas/ControlBreak.tsx` draws a control wire as two stubs with break marks.
+
+**A `BodyDef`** gives the body's minimum `size` and a `Body` component, and may override how `ComponentNode` lays the node out:
 
 | Field | Effect |
 |---|---|

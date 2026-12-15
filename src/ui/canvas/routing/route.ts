@@ -18,10 +18,10 @@ export type NodeGeom = {
  * A wire between two ports, keyed like the React Flow edge (the `to` port), with any
  * hand-placed bend points (`Layout.wires`) the route must pass through, in order.
  */
-export type WireGeom = { id: string; source: string; sourceHandle: string; target: string; targetHandle: string; bends?: Pt[] }
+type WireGeom = { id: string; source: string; sourceHandle: string; target: string; targetHandle: string; bends?: Pt[] }
 
 /** The router's spacing settings, in canvas px (why each is what it is: docs/BroncoSPUR/Code/Wire Routing.md). */
-export const ROUTING = {
+const ROUTING = {
     /** How far the obstacle box reaches past the node's body: the port chips stick out this far. */
     margin: 8,
     /** Space kept between wires and node boxes. */

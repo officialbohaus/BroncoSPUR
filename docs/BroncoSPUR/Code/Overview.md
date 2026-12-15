@@ -17,7 +17,7 @@ The seam is the circuit file: `{ version, components, wires, layout }`. The simu
           ┌───────────────┴────────────────┐
           ▼                                ▼
    new Simulator(circuit)            toFlow(circuit)
-   src/sim/simulator.ts              src/ui/toFlow.ts
+   src/sim/simulator.ts              src/ui/canvas/toFlow.ts
    ├─ library[type](params)          ├─ describe(type, params) ── ports, widths
    ├─ wires → driver map             ├─ visual registry ── sides, order, card or pill
    ├─ topological order              └─ nodes + edges for React Flow
@@ -37,7 +37,7 @@ src/
   sim/
     simulator.ts        the Simulator class: build, settle, step, back, reset, load, get, inspect
     types.ts            Port, ComponentDef, ComponentInstance, Wire, Circuit, Layout, CircuitFile
-    library.ts          type name → factory (the generated index); describe() and libraryTypes()
+    library.ts          type name → factory (the generated index); and describe()
     params.ts           the params a type declares; rejecting unknown ones
     bits.ts             mask, trunc, toSigned, bits: unsigned bit helpers
     components/         one file per component type, in category folders (see Adding a Component)
@@ -53,42 +53,57 @@ src/
       gates.ts          builds the two-input gates
     tools/
       disassembler.ts   instruction word → assembly text, for display
-      circuitBuilder.ts empty: cut for Dec 2, see Checkpoints
+      circuitFile.ts    the circuit file format: write, parse and check
   templates/
     mips.ts             single-cycle MIPS (P&H 4.17 without jump) with its layout
     programs.ts         demo programs with their expected end state
     stub.ts             the PC incrementer: the small test circuit with its layout
     index.ts            the templates the header's circuit picker offers, with their programs
   ui/
-    SimContext.ts       owns the Simulator; step/back/reset/load/set, pin and hover, formats, change tracking
-    Canvas.tsx          React Flow setup, interactions, layout panel, junction dots
-    ComponentNode.tsx   one node: card or pill, port chips with values
-    portGrid.ts         port spacing on the 16px grid
-    theme.ts            dark or light theme, remembered across reloads
-    WireEdge.tsx        one wire: routed path, jumps, labels, highlight
-    Inspector.tsx       the selected node's ports and state
-    StatePanel.tsx      panel sections: Registers, Data memory
-    ProgramStrip.tsx    the strip under the canvas: instruction cards, step controls, program listing
-    registry.ts         how each component type is drawn
-    toFlow.ts           circuit → React Flow nodes and edges
-    defaultLayout.ts    positions for components the layout leaves out
-    format.ts           hex/bin/dec formatting, stacked (multi-line) values
-    measure.ts          size of a formatted value, for node sizing
-    ValueText.tsx       draws a stacked value
-    changes.ts          per-cycle snapshots: what changed on the last clock edge
-    cycleRecord.ts      one cycle record per cycle: PC, instruction tokens, what Step will do
-    registers.ts        which registers the Registers panel lists in full
-    fieldTrace.ts       where each instruction field's value goes this cycle
-    fieldLink.ts        hovered and pinned traces, hues and stripes
-    InstrTokens.tsx     the current instruction's linked tokens and its hex word
-    program.ts          finds the PC, RegFile and DataMem; end of program; memory access
-    layoutSource.ts     Copy layout: positions → template source code
-    Icon.tsx            line icons (Lucide, and a hand-drawn ALU)
-    prototype/          the schematic visuals: per-type drawings, active wires, broken control wires
-    routing/
-      route.ts          libavoid: nodes and ports in, routes out
-      geometry.ts       paths, label points, junction dots, wire jumps
-      useWireRoutes.ts  the React hook that reroutes when geometry changes
+    session/
+      SimContext.ts     owns the Simulator; step/back/reset/load/set, pin and hover, formats, change tracking
+      changes.ts        per-cycle snapshots: what changed on the last clock edge
+      cycleRecord.ts    one cycle record per cycle: PC, instruction tokens, what Step will do
+      program.ts        finds the PC, RegFile and DataMem; end of program; memory access
+      mode.ts           Simulate and Edit modes
+    canvas/
+      Canvas.tsx        React Flow setup, interactions, layout panel, junction dots
+      ComponentNode.tsx one node: card or pill, port chips with values
+      WireEdge.tsx      one wire: routed path, jumps, labels, highlight
+      ControlBreak.tsx  control wires drawn broken, as two amber stubs
+      registry.ts       how each component type is drawn
+      toFlow.ts         circuit → React Flow nodes and edges
+      portGrid.ts       port spacing on the 16px grid
+      dotGrid.ts        Edit mode's dot grid, visible at any zoom
+      defaultLayout.ts  positions for components the layout leaves out
+      bends.ts          hand-placed wire bend points
+      bodies/           drawn node bodies per type (bodyFor): mux, ALU, slice, memories, Control, SwitchBank
+      routing/
+        route.ts        libavoid: nodes and ports in, routes out
+        geometry.ts     paths, label points, junction dots, wire jumps
+        useWireRoutes.ts the React hook that reroutes when geometry changes
+    tracing/
+      fieldTrace.ts     where each instruction field's value goes this cycle
+      fieldLink.ts      hovered and pinned traces, hues and stripes
+      activeWires.ts    which inputs are used this cycle (active vs dimmed wires)
+      InstrTokens.tsx   the current instruction's linked tokens and its hex word
+    program/
+      ProgramStrip.tsx  the strip under the canvas: instruction cards, step controls, program listing
+    panels/
+      Inspector.tsx     the selected node's ports and state
+      StatePanel.tsx    panel sections: Registers, Data memory
+      registers.ts      which registers the Registers panel lists in full
+    files/
+      autosave.ts       the open circuit and its autosave
+      FileMenu.tsx      Import and Export
+      layout.ts         a layout written into a circuit; file names
+      layoutSource.ts   Copy layout: positions → template source code
+    shared/
+      Icon.tsx          line icons (Lucide, and a hand-drawn ALU)
+      format.ts         hex/bin/dec formatting, stacked (multi-line) values
+      measure.ts        size of a formatted value, for node sizing
+      ValueText.tsx     draws a stacked value
+      theme.ts          dark or light theme, remembered across reloads
   App.tsx               header (circuit and program pickers, A−/A+, theme), side panel, canvas, error box
   index.css             theme tokens and all styles
 test/                   mirrors src/ (test/sim, test/ui, test/templates)

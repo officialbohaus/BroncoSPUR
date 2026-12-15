@@ -23,7 +23,7 @@ export function useMode(): Mode {
  *   on it either.
  * - `null`: not ours.
  */
-export type KeyAction = 'back' | 'step' | 'undo' | 'redo' | 'swallow'
+type KeyAction = 'back' | 'step' | 'undo' | 'redo' | 'swallow'
 
 /** The parts of a KeyboardEvent that `keyAction` reads. */
 export type KeyPress = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>

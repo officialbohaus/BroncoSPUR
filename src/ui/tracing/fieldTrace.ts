@@ -36,7 +36,7 @@ export const FIELD_BITS: Record<Field, [hi: number, lo: number]> = {
 export type TraceKey = Field | 'other'
 
 /** The order keys are listed in, so a combination's stripes are always in the same order. */
-export const KEY_ORDER: readonly TraceKey[] = ['opcode', 'rs', 'rt', 'rd', 'imm', 'funct', 'other']
+const KEY_ORDER: readonly TraceKey[] = ['opcode', 'rs', 'rt', 'rd', 'imm', 'funct', 'other']
 
 /** One trace to compute: its key, and the fields it starts from. */
 export type TraceGroup = { key: Field; fields: readonly Field[] }
@@ -93,12 +93,6 @@ export function traceFields(circuit: Circuit, sim: Simulator, version: number, g
     let t = cache.traces.get(key)
     if (!t) cache.traces.set(key, t = compute(circuit, sim, version, groups))
     return t
-}
-
-/** One trace on its own (a mnemonic is opcode, plus funct for R-type), as sets. */
-export function fieldTrace(circuit: Circuit, sim: Simulator, version: number, fields: readonly Field[]): FieldTrace {
-    const t = traceFields(circuit, sim, version, [{ key: fields[0], fields }])
-    return { slices: new Set(t.slices.keys()), wires: new Set(t.wires.keys()), ports: new Set(t.ports.keys()), ends: new Set(t.ends.keys()) }
 }
 
 /**

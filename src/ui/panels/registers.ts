@@ -29,7 +29,7 @@ export type Overrides = ReadonlyMap<number, 'shown' | 'hidden'>
 export const startValue = (init: Readonly<Record<number, number>>, r: number) => (init[r] ?? 0) >>> 0
 
 /** Whether a register would be listed in full without an override. */
-export const shownByDefault = (r: number, value: number, init: Readonly<Record<number, number>>, written: ReadonlySet<number>) =>
+const shownByDefault = (r: number, value: number, init: Readonly<Record<number, number>>, written: ReadonlySet<number>) =>
     SPECIAL_REGISTERS.includes(r) || value >>> 0 !== startValue(init, r) || written.has(r)
 
 /**

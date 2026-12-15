@@ -33,7 +33,7 @@ export type BodyProps = {
     version: number
 }
 
-export type Size = { w: number; h: number }
+type Size = { w: number; h: number }
 /** What a `BodyDef.size` function gets: enough to size the body before it renders. */
 export type SizeContext = Pick<BodyProps, 'id' | 'params' | 'collapsed' | 'state' | 'input'>
 

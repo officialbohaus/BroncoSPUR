@@ -11,7 +11,7 @@ import type { Circuit } from '#src/sim/types.ts'
 import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId } from './program.ts'
 
 /** What an instruction does on its clock edge. At most one per instruction in the Dec 2 subset. */
-export type Effect =
+type Effect =
     /** A register write; `load` is the data memory address it came from, for `lw`. */
     | { kind: 'reg'; reg: number; value: number; load?: number }
     | { kind: 'mem'; addr: number; value: number }

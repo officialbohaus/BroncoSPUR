@@ -1,14 +1,22 @@
 import { describe, expect, test } from 'vitest'
-import { describe as describePorts, libraryTypes } from '#src/sim/library.ts'
-import { portsOf, registry, sideOf, visualFor } from '#src/ui/canvas/registry.ts'
+import { describe as describePorts, library } from '#src/sim/library.ts'
+import { portsOf, registry, visualFor, type Side, type Visual } from '#src/ui/canvas/registry.ts'
+
+// The app never asks a port's side, so this lookup lives with the test that checks placement.
+/** The side a port is drawn on. */
+function sideOf(visual: Visual, port: string, params?: Record<string, any>): Side {
+    for (const [side, names] of Object.entries(portsOf(visual, params)) as [Side, string[]][])
+        if (names.includes(port)) return side
+    throw new Error(`Port "${port}" isn't placed in the "${visual.title}" registry entry`)
+}
 
 describe('visual registry', () => {
     test('has an entry for every library type', () => {
-        const missing = libraryTypes().filter(t => !(t in registry))
+        const missing = Object.keys(library).filter(t => !(t in registry))
         expect(missing).toEqual([])
     })
 
-    test.each(libraryTypes())('%s places exactly the ports describe() reports, once each', type => {
+    test.each(Object.keys(library))('%s places exactly the ports describe() reports, once each', type => {
         const { inputs, outputs } = describePorts(type)
         const placed = Object.values(portsOf(visualFor(type))).flat()
         expect([...placed].sort()).toEqual([...inputs, ...outputs].map(p => p.name).sort())

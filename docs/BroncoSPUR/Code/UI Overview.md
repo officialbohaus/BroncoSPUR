@@ -18,14 +18,14 @@ What the screen should do is decided in [[Decisions/UI|UI]]. These pages explain
 
 | Analysis | File | Answers | Used by |
 |---|---|---|---|
-| Activity | `prototype/activeWires.ts` | Which inputs are used this cycle and which outputs feed them, worked back from the clock edge | Wire and chip colors (white when used, gray when not), drawings, traces |
+| Activity | `tracing/activeWires.ts` | Which inputs are used this cycle and which outputs feed them, worked back from the clock edge | Wire and chip colors (white when used, gray when not), drawings, traces |
 | Field traces | `fieldTrace.ts` | Where each instruction field's value goes this cycle, and where it stops | Trace hues on wires, chips, Slices, registers and hex digits |
 | Changes | `changes.ts` (via `SimContext`) | Which ports, registers and memory words changed on the last clock edge | Lime highlighting |
 | Cycle records | `cycleRecord.ts` (via `SimContext`) | Each cycle's PC, instruction and effect | Program strip, the Registers panel's "written" list |
 
 Changes and cycle records aren't caches. They are histories in `SimContext` state: one entry is pushed on each Step and popped on each Back.
 
-**4. How things look is decided in `src/ui/`, never in `src/sim/`.** The sim doesn't know about sides, icons or colors. Each component type gets its visual entry from `registry.ts`, keyed by type name. Types with a schematic drawing (mux, ALU, Slice, memories, Control, SwitchBank) also get a **proto** from `prototype/`. A test fails if any library type has no registry entry, so adding a sim component forces you to say how it's drawn ([[Decisions/Datamodel|Datamodel]]).
+**4. How things look is decided in `src/ui/`, never in `src/sim/`.** The sim doesn't know about sides, icons or colors. Each component type gets its visual entry from `registry.ts`, keyed by type name. Types with a schematic drawing (mux, ALU, Slice, memories, Control, SwitchBank) also get a **drawn body** from `canvas/bodies/`. A test fails if any library type has no registry entry, so adding a sim component forces you to say how it's drawn ([[Decisions/Datamodel|Datamodel]]).
 
 ## How the screen is built
 
@@ -96,33 +96,33 @@ When a wire carries several traces, their hues alternate in stripes (`stripes()`
 
 | Concern | Files |
 |---|---|
-| App shell, pickers, text size, theme | `App.tsx`, `theme.ts`, `src/templates/index.ts` |
-| Sim ↔ React bridge | `SimContext.ts` |
-| History for lime and for the strip | `changes.ts`, `cycleRecord.ts` |
-| Finding parts without assuming ids | `program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
-| Circuit → React Flow | `toFlow.ts`, `registry.ts` |
-| A node | `ComponentNode.tsx`, `portGrid.ts`, `measure.ts`, `format.ts`, `ValueText.tsx`, `Icon.tsx` |
-| Schematic drawings | `prototype/controlVisuals.tsx` (mux, ALU, Slice, the `Proto` type), `memoryBodies.tsx`, `controlBody.tsx`, `switchBody.tsx`, `controlVisuals.css` |
-| Which wires are in use | `prototype/activeWires.ts` |
-| A wire | `WireEdge.tsx`, `prototype/ControlBreak.tsx`, `routing/` |
-| Instruction ↔ datapath linking | `fieldTrace.ts` (the graph walk), `fieldLink.ts` (hover/pin → what to draw, hues), `InstrTokens.tsx` |
-| Side panel | `Inspector.tsx`, `StatePanel.tsx`, `registers.ts` |
-| Program strip | `ProgramStrip.tsx` |
-| Layout tools | `layoutSource.ts` (Copy layout), `Canvas.tsx` (`LayoutPanel`) |
+| App shell, pickers, text size, theme | `App.tsx`, `shared/theme.ts`, `src/templates/index.ts` |
+| Sim ↔ React bridge | `session/SimContext.ts` |
+| History for lime and for the strip | `session/changes.ts`, `session/cycleRecord.ts` |
+| Finding parts without assuming ids | `session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
+| Circuit → React Flow | `canvas/toFlow.ts`, `canvas/registry.ts` |
+| A node | `canvas/ComponentNode.tsx`, `canvas/portGrid.ts`, `shared/measure.ts`, `shared/format.ts`, `shared/ValueText.tsx`, `shared/Icon.tsx` |
+| Schematic drawings | `canvas/bodies/`: `index.ts` (`bodyFor` and its table), `types.ts` (`BodyDef`, `BodyProps`), `shapeBodies.tsx` (mux, ALU, Slice), `memoryBodies.tsx`, `controlBody.tsx`, `switchBody.tsx`, `parts.tsx`, `bodies.css` |
+| Which wires are in use | `tracing/activeWires.ts` |
+| A wire | `canvas/WireEdge.tsx`, `canvas/ControlBreak.tsx`, `canvas/routing/` |
+| Instruction ↔ datapath linking | `tracing/fieldTrace.ts` (the graph walk), `tracing/fieldLink.ts` (hover/pin → what to draw, hues), `tracing/InstrTokens.tsx` |
+| Side panel | `panels/Inspector.tsx`, `panels/StatePanel.tsx`, `panels/registers.ts` |
+| Program strip | `program/ProgramStrip.tsx` |
+| Layout tools | `files/layoutSource.ts` (Copy layout), `canvas/Canvas.tsx` (`LayoutPanel`) |
 
 The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Common changes
 
 **Show a new sim component type on the canvas.** Adding the type itself is in [[Code/Adding a Component|Adding a Component]]; on the UI side:
-1. Add a `registry.ts` entry: `title`, `form` (`card` for a major unit, `pill` otherwise), `icon` for a card, and every port by side, in drawing order. `test/ui/registry.test.ts` fails until each port the type's `describe()` reports is placed exactly once.
-2. If it is stateful, or its outputs ignore some inputs depending on values, add a `RULES` entry in `prototype/activeWires.ts`. Without one, the UI assumes every output depends on every input and nothing is consumed on the clock edge, so its wires won't be highlighted correctly and traces won't stop in the right place.
+1. Add a `canvas/registry.ts` entry: `title`, `form` (`card` for a major unit, `pill` otherwise), `icon` for a card, and every port by side, in drawing order. `test/ui/canvas/registry.test.ts` fails until each port the type's `describe()` reports is placed exactly once.
+2. If it is stateful, or its outputs ignore some inputs depending on values, add a `RULES` entry in `tracing/activeWires.ts`. Without one, the UI assumes every output depends on every input and nothing is consumed on the clock edge, so its wires won't be highlighted correctly and traces won't stop in the right place.
 3. If its outputs are control signals, add the type to `CONTROL_SOURCES` in `registry.ts`. Its wires are then drawn broken (`ControlBreak`) and left out of routing.
 4. If it holds state worth showing, check that `Inspector`'s `State` table shows it sensibly (a number, a Map or an array).
 
-**Give a type its own drawing.** Write a `Proto` (see `BodyProps` and `Proto` in `prototype/controlVisuals.tsx`) and add it to `TABLE`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [[Decisions/UI|UI]], a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `controlVisuals.css` as `pv-*` classes.
+**Give a type its own drawing.** Write a `BodyDef` (see `BodyProps` and `BodyDef` in `canvas/bodies/types.ts`) and add it to `TABLE` in `canvas/bodies/index.ts`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [[Decisions/UI|UI]], a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `canvas/bodies/bodies.css` as `pv-*` classes.
 
-**Add a circuit.** Write a `CircuitFile` in `src/templates/`, and add it to `templates` in `src/templates/index.ts` with its programs, or `[]`. A circuit without an InstrMem gets the clock strip instead of the program strip. The layout can start empty, `layout: { nodes: {} }`: components without a position are placed in a grid in circuit order (`defaultLayout.ts`). To lay it out, drag nodes on the canvas, click **Copy layout**, and paste the result over the template's `layout` block. Leave about 40px between columns so the router can keep wires apart.
+**Add a circuit.** Write a `CircuitFile` in `src/templates/`, and add it to `templates` in `src/templates/index.ts` with its programs, or `[]`. A circuit without an InstrMem gets the clock strip instead of the program strip. The layout can start empty, `layout: { nodes: {} }`: components without a position are placed in a grid in circuit order (`canvas/defaultLayout.ts`). To lay it out, drag nodes on the canvas, click **Copy layout**, and paste the result over the template's `layout` block. Leave about 40px between columns so the router can keep wires apart.
 
 **Add UI state that several components share.** Add the field and its setter to `SimView` and `useSimulator()` in `SimContext.ts`, and to the `useMemo` dependency list. Clear it in `restart()` if it shouldn't survive Reset or a program load.
 

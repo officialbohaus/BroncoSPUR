@@ -19,7 +19,7 @@ export const tokenKey = (t: Token): Field | undefined => t.fields?.[0]
  * What a stripe can be drawn for: a trace key, or `selected`, a wire into or out of the
  * selected node, which joins the combination in the selection's lime.
  */
-export type StripeKey = TraceKey | 'selected'
+type StripeKey = TraceKey | 'selected'
 
 /** A key's hue, as a CSS color. `other` (the untraced part of a value) has none. */
 export const hue = (key: StripeKey) =>
@@ -71,7 +71,7 @@ export function stripes(keys: readonly StripeKey[]) {
 }
 
 /** What `useFieldLink()` gives: the traces to draw, and which tokens, bits and registers to light. */
-export type FieldLink = {
+type FieldLink = {
     /** The traces to draw (pinned and hovered together), or null if none. */
     shown: Traces | null
     /** Whether any of these keys is pinned: a pinned trace shows values along the way. */

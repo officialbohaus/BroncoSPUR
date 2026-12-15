@@ -46,7 +46,7 @@ const RULES: Record<string, Uses> = {
 }
 
 /** What's in use this cycle. */
-export type Activity = {
+type Activity = {
     /** Input ports ("id.port") used this cycle. */
     used: Set<string>
     /** Output ports ("id.port") whose value something uses this cycle. */

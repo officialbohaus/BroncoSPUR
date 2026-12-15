@@ -41,7 +41,7 @@ function stub(port: Pt, side: Position): { d: string; end: Pt } {
 }
 
 /** Where a control wire's ends are, and how lit it is. */
-export type ControlBreakProps = {
+type ControlBreakProps = {
     id: string
     source: Pt; sourcePosition: Position
     target: Pt; targetPosition: Position

@@ -13,7 +13,7 @@ const same = (a: Pt, b: Pt) => Math.abs(a.x - b.x) < EPS && Math.abs(a.y - b.y) 
 export type Hop = { y: number; from: number; to: number }
 
 /** Radius of a wire jump, in canvas px. */
-export const HOP_RADIUS = 5
+const HOP_RADIUS = 5
 
 /**
  * An SVG path through the points. Horizontal segments jump over the given hops

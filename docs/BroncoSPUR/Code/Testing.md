@@ -32,7 +32,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
 | `memory.test.ts` | `InstrMem` and `load()`: reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, Back across a program, reloading, unsigned words, and circuits with zero or two program-holding components |
 | `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
-| `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies, `libraryTypes()` |
+| `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
 | `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
 | `circuitFile.test.ts` | Circuit files: every template round-trips through `circuitJson` and `parseCircuit`; non-JSON, a wrong shape, a newer `version` and circuits the `Simulator` can't build are rejected with a readable reason; a missing layout, stray ids and bad bend points are tidied |
 
@@ -57,20 +57,20 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 | File | Covers |
 |---|---|
-| `registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
-| `icon.test.ts` | Every icon the UI and the registry use draws a decorative line icon (`currentColor`, 1.7px, `aria-hidden`); sizes pass through; the hand-drawn ALU; Back and Step never draw like Undo and Redo |
-| `toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected |
-| `autosave.test.ts` | The `AutosaveEntry`: broken saves and unknown versions decode as empty, with broken parts dropped; a version 1 autosave read as one layout per template; opening from it, falling back when a template or import is gone; each template keeping its whole layout as edited, bend points included, across switching and a reload; opening saving no template layout and Reset layout forgetting one; the imported circuit kept whole, going home to its layout as imported after a reload (#55); bundled programs only for one `InstrMem` |
-| `circuitFile.test.ts` | A layout written into a circuit (`withLayout`): rounded, keeping what an entry doesn't give (rotation), unknown ids and wires dropped, bend points replaced as a whole with no `wires` when none are left; download and display file names |
-| `defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
-| `format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
-| `changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
-| `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
-| `portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
-| `layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a `wires` block for bend points (in wire order, only when there are some), a real template, and a round trip back to positions and bend points |
-| `bends.test.ts` | Bend point editing: snapping to the grid, distance along a route, where a new point goes, moving and removing one, merging a point onto its neighbour, and keeping points away from ports. See [[Code/Wire Routing\|Wire Routing]]. |
-| `routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [[Code/Wire Routing\|Wire Routing]]. |
-| `routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
+| `canvas/registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
+| `shared/icon.test.ts` | Every icon the UI and the registry use draws a decorative line icon (`currentColor`, 1.7px, `aria-hidden`); sizes pass through; the hand-drawn ALU; Back and Step never draw like Undo and Redo |
+| `canvas/toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected |
+| `files/autosave.test.ts` | The `AutosaveEntry`: broken saves and unknown versions decode as empty, with broken parts dropped; a version 1 autosave read as one layout per template; opening from it, falling back when a template or import is gone; each template keeping its whole layout as edited, bend points included, across switching and a reload; opening saving no template layout and Reset layout forgetting one; the imported circuit kept whole, going home to its layout as imported after a reload (#55); bundled programs only for one `InstrMem` |
+| `files/layout.test.ts` | A layout written into a circuit (`withLayout`): rounded, keeping what an entry doesn't give (rotation), unknown ids and wires dropped, bend points replaced as a whole with no `wires` when none are left; download and display file names |
+| `canvas/defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
+| `shared/format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
+| `session/changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
+| `session/program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
+| `canvas/portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
+| `files/layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a `wires` block for bend points (in wire order, only when there are some), a real template, and a round trip back to positions and bend points |
+| `canvas/bends.test.ts` | Bend point editing: snapping to the grid, distance along a route, where a new point goes, moving and removing one, merging a point onto its neighbour, and keeping points away from ports. See [[Code/Wire Routing\|Wire Routing]]. |
+| `canvas/routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [[Code/Wire Routing\|Wire Routing]]. |
+| `canvas/routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
 
 ## Guard tests
 
@@ -88,11 +88,11 @@ A few tests protect decisions that would be easy to undo by accident. Each was c
 
 ## What isn't unit-tested
 
-The React components (`ComponentNode`, `WireEdge`, `Canvas`, `Inspector`, `App`) and the schematic drawings in `prototype/` have no unit tests; the logic they rely on is in the pure modules above. They were checked by driving the running app in headless Chrome: stepping, backing, resetting, hovering, pinning, dragging, collapsing chips and cycling formats, with screenshots and console errors checked each time.
+The React components (`ComponentNode`, `WireEdge`, `Canvas`, `Inspector`, `App`) and the drawn bodies in `canvas/bodies/` have no unit tests; the logic they rely on is in the pure modules above. They were checked by driving the running app in headless Chrome: stepping, backing, resetting, hovering, pinning, dragging, collapsing chips and cycling formats, with screenshots and console errors checked each time.
 
 ## Writing tests
 
 - Use real MIPS instruction words where you can (`0x8D090004` is `lw $t1, 4($t0)`, `0x01095020` is `add $t2, $t0, $t1`), and note the decoded bits in a comment.
 - Check widths through `describe()`, not the factory, so the test matches what the UI sees.
 - For anything that loops (stepping to the end of a program, generating test data), add a cap that throws, so a bug fails the test instead of hanging it.
-- Keep fixtures next to their tests (`test/ui/routing/stub-geometry.json`).
+- Keep fixtures next to their tests (`test/ui/canvas/routing/stub-geometry.json`).

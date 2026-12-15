@@ -7,10 +7,10 @@
 export type Side = 'left' | 'right' | 'top' | 'bottom'
 
 /** The card icons (Icon.tsx) a registry entry can use. */
-export type IconName = 'register' | 'memory' | 'alu' | 'cpu' | 'regfile'
+type IconName = 'register' | 'memory' | 'alu' | 'cpu' | 'regfile'
 
 /** Port names by side, each side in drawing order (top→bottom or left→right). */
-export type PortSides = Partial<Record<Side, string[]>>
+type PortSides = Partial<Record<Side, string[]>>
 
 /** How one component type is drawn on the canvas. */
 export type Visual = {
@@ -88,10 +88,3 @@ export function visualFor(type: string): Visual {
 /** A component's ports by side, from its visual and its params. */
 export const portsOf = (visual: Visual, params: Record<string, any> = {}): PortSides =>
     typeof visual.ports === 'function' ? visual.ports(params) : visual.ports
-
-/** The side a port is drawn on. */
-export function sideOf(visual: Visual, port: string, params?: Record<string, any>): Side {
-    for (const [side, names] of Object.entries(portsOf(visual, params)) as [Side, string[]][])
-        if (names.includes(port)) return side
-    throw new Error(`Port "${port}" isn't placed in the "${visual.title}" registry entry`)
-}
