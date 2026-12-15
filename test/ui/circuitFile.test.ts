@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { circuitName, fileName, withBends, withPositions } from '#src/ui/circuitFile.ts'
+import { circuitName, fileName, withLayout } from '#src/ui/circuitFile.ts'
 import type { CircuitFile } from '#src/sim/types.ts'
 
 const tiny: CircuitFile = {
@@ -9,31 +9,28 @@ const tiny: CircuitFile = {
     layout: { nodes: { four: { id: 'four', x: 0, y: 0 }, pc: { id: 'pc', x: 200, y: 0, rotation: 90 } } },
 }
 
-describe('withPositions', () => {
-    test('moves nodes to rounded positions, keeping rotation and bend points', () => {
-        const bent = { ...tiny, layout: { ...tiny.layout, wires: { 'pc.d': [{ x: 5, y: 5 }] } } }
-        expect(withPositions(bent, { pc: { x: 32.6, y: 15.2 } }).layout).toEqual({
+describe('withLayout', () => {
+    test("lays out nodes at rounded positions, keeping what an entry doesn't give (rotation)", () => {
+        const moved = withLayout(tiny, { nodes: { pc: { id: 'pc', x: 32.6, y: 15.2 } } })
+        expect(moved.layout).toEqual({
             nodes: { four: { id: 'four', x: 0, y: 0 }, pc: { id: 'pc', x: 33, y: 15, rotation: 90 } },
-            wires: { 'pc.d': [{ x: 5, y: 5 }] },
         })
     })
 
-    test('adds positions for unplaced components and ignores unknown ids', () => {
+    test('places unplaced components and drops entries for unknown ids', () => {
         const bare = { ...tiny, layout: { nodes: {} } }
-        expect(withPositions(bare, { pc: { x: 1, y: 2 }, ghost: { x: 0, y: 0 } }).layout.nodes)
+        expect(withLayout(bare, { nodes: { pc: { id: 'pc', x: 1, y: 2 }, ghost: { id: 'ghost', x: 0, y: 0 } } }).layout.nodes)
             .toEqual({ pc: { id: 'pc', x: 1, y: 2 } })
     })
-})
 
-describe('withBends', () => {
-    test("replaces the bend points, rounded, dropping empty lists and keys that aren't a wire", () => {
-        const bent = withBends(tiny, { 'pc.d': [{ x: 4.6, y: 8.2 }, { x: 16, y: 16 }], 'ghost.in': [{ x: 0, y: 0 }] })
+    test("replaces the bend points, rounded, dropping empty lists and wires that aren't in the circuit", () => {
+        const bent = withLayout(tiny, { nodes: {}, wires: { 'pc.d': [{ x: 4.6, y: 8.2 }, { x: 16, y: 16 }], 'pc.en': [], 'ghost.in': [{ x: 0, y: 0 }] } })
         expect(bent.layout).toEqual({ ...tiny.layout, wires: { 'pc.d': [{ x: 5, y: 8 }, { x: 16, y: 16 }] } })
     })
 
-    test('with no bend points left, the layout has no wires', () => {
+    test('a layout without bend points takes them all away, leaving no wires', () => {
         const bent = { ...tiny, layout: { ...tiny.layout, wires: { 'pc.d': [{ x: 5, y: 5 }] } } }
-        expect(withBends(bent, { 'pc.d': [] }).layout).toEqual(tiny.layout)
+        expect(withLayout(bent, { nodes: {} }).layout).toEqual(tiny.layout)
     })
 })
 
