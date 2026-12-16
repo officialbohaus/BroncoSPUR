@@ -107,7 +107,7 @@ When a wire carries several traces, their hues alternate in stripes (`stripes()`
 | A wire | `canvas/WireEdge.tsx`, `canvas/ControlBreak.tsx`, `canvas/routing/` |
 | Instruction ↔ datapath linking | `tracing/fieldTrace.ts` (the graph walk), `tracing/fieldLink.ts` (hover/pin → what to draw, hues), `tracing/InstrTokens.tsx` |
 | Side panel | `panels/Inspector.tsx`, `panels/StatePanel.tsx`, `panels/registers.ts` |
-| Program strip | `program/ProgramStrip.tsx` |
+| Program strip | `program/ProgramStrip.tsx`, `program/CardStack.tsx` (the instruction cards), `program/Listing.tsx` (the program listing) |
 | Layout tools | `files/layoutSource.ts` (Copy layout), `canvas/Canvas.tsx` (`LayoutPanel`) |
 
 The `.ts` files are pure logic with unit tests. The `.tsx` files render it.

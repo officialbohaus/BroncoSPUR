@@ -91,7 +91,10 @@ src/
       activeWires.ts    which inputs are used this cycle (active vs dimmed wires)
       InstrTokens.tsx   the current instruction's linked tokens and its hex word
     program/
-      ProgramStrip.tsx  the strip under the canvas: instruction cards, step controls, program listing
+      ProgramStrip.tsx  the strip under the canvas: step controls, and the clock strip with no program
+      CardStack.tsx     the current and previous instruction cards, and their motion
+      Listing.tsx       every loaded instruction, with the PC marker
+      cycleText.ts      a cycle number as the strip shows it
     panels/
       Inspector.tsx     the selected node's ports and state
       StatePanel.tsx    panel sections: Registers, Data memory
