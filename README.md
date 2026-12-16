@@ -8,7 +8,7 @@ Docs: https://officialbohaus.github.io/BroncoSPUR/docs/
 
 ## Getting started
 
-Requires Node.js 26, the current LTS release; `.nvmrc` pins it, and `npm install` warns on any other major version.
+Requires the Node.js version pinned in `.nvmrc` (the current LTS release); `npm install` warns on any other major version.
 
 ```sh
 npm install
