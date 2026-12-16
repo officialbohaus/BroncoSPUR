@@ -8,7 +8,7 @@ Docs: https://officialbohaus.github.io/BroncoSPUR/docs/
 
 ## Getting started
 
-Requires a current Node.js LTS release (Vite 8 doesn't support older ones).
+Requires Node.js 26, the current LTS release; `.nvmrc` pins it, and `npm install` warns on any other major version.
 
 ```sh
 npm install

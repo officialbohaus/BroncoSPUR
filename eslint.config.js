@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'docs-site']),
+  // Local-only folders: agent worktrees (whole project copies) and the coverage report would fail or be linted twice.
+  globalIgnores(['dist', 'docs-site', 'coverage', '.claude']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
