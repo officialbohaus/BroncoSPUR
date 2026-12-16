@@ -81,7 +81,7 @@ Hover and pin state is all in `SimView`, so a wire, a chip, a token and a panel 
 
 ## Colors
 
-Colors carry meaning, and each meaning is a CSS token in `index.css` with a light-theme override:
+Colors carry meaning, and each meaning is a CSS token in `src/index.css` with a light-theme override:
 
 | Color | Token | Means | Decided in |
 |---|---|---|---|
@@ -120,7 +120,7 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 3. If its outputs are control signals, add the type to `CONTROL_SOURCES` in `registry.ts`. Its wires are then drawn broken (`ControlBreak`) and left out of routing.
 4. If it holds state worth showing, check that `Inspector`'s `State` table shows it sensibly (a number, a Map or an array).
 
-**Give a type its own drawing.** Write a `BodyDef` (see `BodyProps` and `BodyDef` in `canvas/bodies/types.ts`) and add it to `TABLE` in `canvas/bodies/index.ts`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [[Decisions/UI|UI]], a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `canvas/bodies/bodies.css` as `pv-*` classes.
+**Give a type its own drawing.** Write a `BodyDef` (see `BodyProps` and `BodyDef` in `canvas/bodies/types.ts`) and add it to `TABLE` in `canvas/bodies/index.ts`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [[Decisions/UI|UI]], a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `canvas/bodies/bodies.css` as `body-*` classes.
 
 **Add a circuit.** Write a `CircuitFile` in `src/templates/`, and add it to `templates` in `src/templates/index.ts` with its programs, or `[]`. A circuit without an InstrMem gets the clock strip instead of the program strip. The layout can start empty, `layout: { nodes: {} }`: components without a position are placed in a grid in circuit order (`canvas/defaultLayout.ts`). To lay it out, drag nodes on the canvas, click **Copy layout**, and paste the result over the template's `layout` block. Leave about 40px between columns so the router can keep wires apart.
 
@@ -130,7 +130,7 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Things that are easy to break
 
-- **Sizes in TypeScript and CSS must match.** Node sizes are computed before render from character counts (`CHAR`, `CHIP_PAD`, `OUT` in `ComponentNode.tsx`, `FONT` in `measure.ts`, the sizes in the drawings). If you change a font size or padding in `index.css`, change the constant too. Comments on each side point at the other.
+- **Sizes in TypeScript and CSS must match.** Node sizes are computed before render from character counts (`CHAR`, `CHIP_PAD`, `OUT` in `ComponentNode.tsx`, `FONT` in `measure.ts`, the sizes in the drawings). If you change a font size or padding in `canvas/canvas.css` (or a drawing's in `bodies/bodies.css`), change the constant too. Comments on each side point at the other.
 - **React Flow re-measures handles only when a node resizes.** `ComponentNode` watches a signature of every handle position and calls `useUpdateNodeInternals` when it changes. Keep new handle positions in that signature, or wires will end where the handle used to be.
 - **Draw order is array order, not `zIndex`.** `Canvas` sorts edges: plain wires, then the selected node's wires, then traced wires. Giving an edge a `zIndex` would draw it above the nodes.
 - **Interactive elements inside a node need `nodrag nopan`** and `e.stopPropagation()`, or a click also drags the node or reaches the pane (which unpins everything).

@@ -40,7 +40,7 @@ const MUX_LABELS = { a: '0', b: '1' }
 export const muxBody: BodyDef = {
     size: { w: 56, h: 0 },
     labels: MUX_LABELS,
-    className: 'pv-shape pv-shape-mux',
+    className: 'body-shape body-shape-mux',
     Body({ id, input, portY, box }) {
         const sel = input('sel') ?? 0
         const ys = [portY('a'), portY('b')]
@@ -51,19 +51,19 @@ export const muxBody: BodyDef = {
         const pivot = box.width - box.padRight - 4
         return (
             <>
-                <span className="pv-shape-bg" aria-hidden="true" />
-                <svg className="pv-overlay" aria-hidden="true">
+                <span className="body-shape-bg" aria-hidden="true" />
+                <svg className="body-overlay" aria-hidden="true">
                     {/* A switch: a straight line in from the output port to a pivot, and a lever
                         from the pivot to whichever input `sel` picks. Each input ends in a contact. */}
                     {ys.map((y, i) => (
                         <g key={i}>
-                            <line x1={0} y1={y} x2={contact} y2={y} className={i === sel ? 'pv-path-on' : 'pv-path-off'} />
-                            <circle cx={contact} cy={y} r="2.5" className={i === sel ? 'pv-contact-on' : 'pv-contact'} />
+                            <line x1={0} y1={y} x2={contact} y2={y} className={i === sel ? 'body-path-on' : 'body-path-off'} />
+                            <circle cx={contact} cy={y} r="2.5" className={i === sel ? 'body-contact-on' : 'body-contact'} />
                         </g>
                     ))}
-                    <line x1={box.width} y1={out} x2={pivot - 14} y2={out} className="pv-path-on" />
-                    <line x1={pivot - 14} y1={out} x2={contact} y2={ys[sel]} className="pv-lever" />
-                    <circle cx={pivot - 14} cy={out} r="3" className="pv-contact-on" />
+                    <line x1={box.width} y1={out} x2={pivot - 14} y2={out} className="body-path-on" />
+                    <line x1={pivot - 14} y1={out} x2={contact} y2={ys[sel]} className="body-lever" />
+                    <circle cx={pivot - 14} cy={out} r="3" className="body-contact-on" />
                 </svg>
                 <NodeId id={id} />
             </>
@@ -74,19 +74,19 @@ export const muxBody: BodyDef = {
 /** The ALU as the notched P&H outline, showing `a <op> b` and the strip of operations with the current one lit. */
 export const aluBody: BodyDef = {
     size: { w: 96, h: 96 },
-    className: 'pv-shape pv-shape-alu',
+    className: 'body-shape body-shape-alu',
     Body({ id, input }) {
         const current = OPS.find(o => o.name === opName(input('op')))
         return (
             <>
-                <span className="pv-shape-bg" aria-hidden="true" />
-                <span className="pv-stack pv-center">
+                <span className="body-shape-bg" aria-hidden="true" />
+                <span className="body-stack body-center">
                     <span className="node-title">{id}</span>
-                    <span className="pv-expr">a <span className="pv-big">{current?.glyph ?? '?'}</span> b</span>
-                    <span className="pv-op-strip">
-                        {OPS.map(o => <span key={o.name} className={o === current ? 'pv-on-text' : undefined}>{o.glyph}</span>)}
+                    <span className="body-expr">a <span className="body-big">{current?.glyph ?? '?'}</span> b</span>
+                    <span className="body-op-strip">
+                        {OPS.map(o => <span key={o.name} className={o === current ? 'body-on-text' : undefined}>{o.glyph}</span>)}
                     </span>
-                    <span className="pv-muted">ALU · {current?.name ?? 'unknown op'}</span>
+                    <span className="body-muted">ALU · {current?.name ?? 'unknown op'}</span>
                 </span>
             </>
         )
@@ -168,14 +168,14 @@ export const sliceBody: BodyDef = {
     // on the slanted ends at y = 32: the left end runs from x = 9 (top) to 0 (bottom),
     // the right end from the full width (top) to 9 in (bottom)
     handleInset: { left: SLANT * (1 - SLICE_PORT_Y / SLICE_H), right: SLANT * (SLICE_PORT_Y / SLICE_H) },
-    className: 'pv-shape pv-shape-slice',
+    className: 'body-shape body-shape-slice',
     size: ({ params }) => ({ w: sliceLayout(params).W, h: BODY_H }),
     Body({ id, params, input, isActive, isChanged, version }) {
         const L = sliceLayout(params)
         // the value is active data when something uses this slice's output
         // white when used, gray when not; a changed value flashes lime first
         const changedNow = isChanged(`${id}.out`)
-        const state = cx(isActive(`${id}.out`) ? 'pv-s-on' : 'pv-s-off', changedNow && 'pv-flash')
+        const state = cx(isActive(`${id}.out`) ? 'body-s-on' : 'body-s-off', changedNow && 'body-flash')
         const bits = bitsOf(input('in') ?? 0, L.width)
         const inRange = (i: number) => i <= L.hi && i >= L.lo
         const picked = bits.filter(b => inRange(b.index))
@@ -183,28 +183,28 @@ export const sliceBody: BodyDef = {
         const box = { l: L.valueX - BOX_PAD, r: L.valueX + L.valueW + BOX_PAD }
         return (
             <>
-                <span className="pv-shape-bg" aria-hidden="true" />
-                <svg key={changedNow ? `flash${version}` : 'svg'} className={cx('pv-slice-svg', state)} width={L.W} height={BODY_H} viewBox={`0 0 ${L.W} ${BODY_H}`}
+                <span className="body-shape-bg" aria-hidden="true" />
+                <svg key={changedNow ? `flash${version}` : 'svg'} className={cx('body-slice-svg', state)} width={L.W} height={BODY_H} viewBox={`0 0 ${L.W} ${BODY_H}`}
                     role="img" aria-label={`${id} = bits ${L.hi} to ${L.lo} = ${picked.map(b => b.bit).join('')}`}>
                     <title>{`${id} = bits [${L.hi}:${L.lo}] of the instruction`}</title>
-                    <text x={0} y={NAME_BASELINE} className="pv-s-name">{id}</text>
+                    <text x={0} y={NAME_BASELINE} className="body-s-name">{id}</text>
                     {bits.map(({ index, bit }) => (
                         <rect key={index} x={L.tickX(index)} y={STRIP_Y} width={L.tickW} height={STRIP_H}
-                            className={cx('pv-s-tick', bit === 1 && 'pv-s-1', inRange(index) && 'pv-s-in')} />
+                            className={cx('body-s-tick', bit === 1 && 'body-s-1', inRange(index) && 'body-s-in')} />
                     ))}
                     {/* The lens on the strip, the leaders and the magnified box. The outline is one
                         closed path with mitred joins, so no line ends show where a leader meets a
                         corner; the lens's bottom and the box's top are drawn separately and end
                         inside those joins. The box is square-cornered. */}
-                    <rect x={box.l} y={BOX_Y} width={box.r - box.l} height={BOX_H} className="pv-s-box" />
-                    <path className="pv-s-funnel" d={`M ${lens.l} ${lens.t} H ${lens.r} V ${lens.b} L ${box.r} ${BOX_Y}
+                    <rect x={box.l} y={BOX_Y} width={box.r - box.l} height={BOX_H} className="body-s-box" />
+                    <path className="body-s-funnel" d={`M ${lens.l} ${lens.t} H ${lens.r} V ${lens.b} L ${box.r} ${BOX_Y}
                         V ${BOX_Y + BOX_H} H ${box.l} V ${BOX_Y} L ${lens.l} ${lens.b} Z`} />
-                    <path className="pv-s-funnel" d={`M ${lens.l} ${lens.b} H ${lens.r} M ${box.l} ${BOX_Y} H ${box.r}`} />
-                    <text x={L.valueX - BOX_PAD - INDEX_GAP} y={BASELINE} textAnchor="end" className="pv-s-index">{L.hi}</text>
+                    <path className="body-s-funnel" d={`M ${lens.l} ${lens.b} H ${lens.r} M ${box.l} ${BOX_Y} H ${box.r}`} />
+                    <text x={L.valueX - BOX_PAD - INDEX_GAP} y={BASELINE} textAnchor="end" className="body-s-index">{L.hi}</text>
                     {picked.map((b, k) => (
-                        <text key={b.index} x={L.valueX + L.digitX[k] + DIGIT / 2} y={BASELINE} textAnchor="middle" className="pv-s-digit">{b.bit}</text>
+                        <text key={b.index} x={L.valueX + L.digitX[k] + DIGIT / 2} y={BASELINE} textAnchor="middle" className="body-s-digit">{b.bit}</text>
                     ))}
-                    <text x={L.valueX + L.valueW + BOX_PAD + INDEX_GAP} y={BASELINE} className="pv-s-index">{L.lo}</text>
+                    <text x={L.valueX + L.valueW + BOX_PAD + INDEX_GAP} y={BASELINE} className="body-s-index">{L.lo}</text>
                 </svg>
             </>
         )

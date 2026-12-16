@@ -105,7 +105,7 @@ src/
       ValueText.tsx     draws a stacked value
       theme.ts          dark or light theme, remembered across reloads
   App.tsx               header (circuit and program pickers, A−/A+, theme), side panel, canvas, error box
-  index.css             theme tokens and all styles
+  index.css             theme tokens, page layout, header and errors; each ui/ folder has its own .css, loaded in main.tsx's order
 test/                   mirrors src/ (test/sim, test/ui, test/templates)
 docs/BroncoSPUR/        this vault
 scripts/                docs site generator (npm run docs:site); component index, reference

@@ -1,7 +1,7 @@
 // The drawn node bodies (Decisions/UI, "Schematic visuals"): per-type bodies that show
 // what a component's control input is doing, inside the component. Started as variant C
-// of the control-visuals prototype and kept; sizes are tuned by eye.
-import './bodies.css'
+// of the control-visuals prototype and kept; sizes are tuned by eye. Styles: bodies.css,
+// loaded last by main.tsx.
 import type { BodyDef } from './types.ts'
 import { aluBody, muxBody, sliceBody } from './shapeBodies.tsx'
 import { dataMemBody, instrMemBody, regFileBody } from './memoryBodies.tsx'

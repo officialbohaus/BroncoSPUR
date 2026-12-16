@@ -72,7 +72,7 @@ Cycle records work like the change snapshots: one **cycle record** per cycle, ke
 - **`registers`** (from `useFieldLink()`) maps each register named by a lit `rs`/`rt`/`rd` token, read from the current word's bits, to those fields' keys; `RegistersSection` gives that register's chip (or hidden name) the hues with `hueVars`.
 - **`InstrTokens`** renders the current instruction's tokens in the program strip's focus and the drum's middle row, each in its field's hue: hover to show, click to pin or unpin.
 - **`InstrHex`** (same file) shows the current instruction's word in hex under its text. `useFieldLink().bitKeys` gives each of the 32 bits the key of the shown trace it belongs to (from `FIELD_BITS`); a lit digit is painted with a per-bit gradient clipped to the glyph, over a four-segment bit bar. `TraceRow.word` holds the word.
-- Drawing: `WireEdge` strokes a traced wire with `stripes()` (adding the `selected` stripe when its node is selected), and labels it with its value when a pinned key is on it; `ControlBreak` shows a traced control wire's full dashed path in its hue; `ComponentNode` gives traced chips `pv-chip-trace` (and `trace-multi` for a combination), the Slice `node-traced` (whose CSS points the Slice drawing's `--s-accent` at the trace hue, so its callout takes it), and an end port's handle `trace-end` (a ring). `Canvas` draws traced wires last, so they stay on top.
+- Drawing: `WireEdge` strokes a traced wire with `stripes()` (adding the `selected` stripe when its node is selected), and labels it with its value when a pinned key is on it; `ControlBreak` shows a traced control wire's full dashed path in its hue; `ComponentNode` gives traced chips `body-chip-trace` (and `trace-multi` for a combination), the Slice `node-traced` (whose CSS points the Slice drawing's `--s-accent` at the trace hue, so its callout takes it), and an end port's handle `trace-end` (a ring). `Canvas` draws traced wires last, so they stay on top.
 
 ## End of program: `program.ts`
 
@@ -109,7 +109,9 @@ Shows the selected component's id and registry type name, then a table of every 
 - Clicking a value cycles its format, the same as clicking it on the canvas.
 - If `sim.inspect(id)` returns state, a State table follows: a number (the PC), a `Map` (memory, sorted by address) or an array (register file, as `$0`…`$31`), all in hex.
 
-## Styling: `index.css`
+## Styling: `index.css` and a sheet per folder
+
+`src/index.css` holds the theme tokens, the page layout, the header and the error box. Each UI folder has its own sheet: `panels/panels.css`, `canvas/canvas.css` (nodes, port chips, wire labels), `canvas/bodies/bodies.css` (the drawn bodies, `body-*` classes), `program/program.css`, `tracing/tracing.css` and `files/files.css`. `main.tsx` imports them in a fixed order, which the cascade relies on: tracing loads after canvas so a trace wins over the chip styles.
 
 All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup. The color roles from [[Decisions/UI|UI]] are `--lime` (changed / primary action), `--amber` (control wires) and the `--wire` grays. Interface text and spacing are in `rem`, so the planned A−/A+ control only has to change the root font size. Things drawn on the canvas use `px`, because the canvas scales with its own zoom. Fonts are Inter and DM Mono from Google Fonts, falling back to system fonts offline.
 

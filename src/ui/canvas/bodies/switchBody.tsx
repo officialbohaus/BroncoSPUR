@@ -16,29 +16,29 @@ const signalsOf = (params: Record<string, any>): Record<string, number> => param
 export const switchBankBody: BodyDef = {
     size: ({ params }) => ({ w: 136, h: HEAD + Object.keys(signalsOf(params)).length * ROW }),
     bareSides: ['right'],
-    className: 'pv-switches',
+    className: 'body-switches',
     Body({ id, params, state, portY, isActive }) {
         const { set } = useSim()
         const values = (state ?? {}) as Record<string, number>
         return (
             <>
-                <span className="pv-switches-head">
-                    <span className="node-title">{id}</span> <span className="pv-muted">Manual control</span>
+                <span className="body-switches-head">
+                    <span className="node-title">{id}</span> <span className="body-muted">Manual control</span>
                 </span>
                 {Object.entries(signalsOf(params)).map(([name, width]) => {
                     const value = values[name] ?? 0
                     const next = (value + 1) % 2 ** width
                     const lit = value !== 0 && isActive(`${id}.${name}`)
                     return (
-                        <button key={name} className={`pv-switch nodrag nopan${lit ? ' pv-lit' : ''}`}
+                        <button key={name} className={`body-switch nodrag nopan${lit ? ' body-lit' : ''}`}
                             style={{ top: portY(name) - ROW / 2, height: ROW }}
                             onClick={e => { e.stopPropagation(); set(id, name, next) }}
                             aria-pressed={width === 1 ? value === 1 : undefined}
                             title={`${name} = ${value}. Click to set it to ${next}.`}>
-                            <span className="pv-switch-name">{name}</span>
+                            <span className="body-switch-name">{name}</span>
                             {width === 1
-                                ? <span className={`pv-toggle${value ? ' on' : ''}`} aria-hidden><span className="pv-toggle-knob" /></span>
-                                : <span className="pv-switch-value">{value.toString(2).padStart(width, '0')}</span>}
+                                ? <span className={`body-toggle${value ? ' on' : ''}`} aria-hidden><span className="body-toggle-knob" /></span>
+                                : <span className="body-switch-value">{value.toString(2).padStart(width, '0')}</span>}
                         </button>
                     )
                 })}

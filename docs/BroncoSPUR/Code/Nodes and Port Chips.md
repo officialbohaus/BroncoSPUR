@@ -61,14 +61,14 @@ Node size is computed before rendering, from the chips:
 
 **Re-measuring handles.** React Flow only re-measures a node's handles when the node resizes. A handle can move without a resize (a chip collapsing, an inset handle), which would leave wires ending at the old spot, so `ComponentNode` builds a signature of every handle's position and calls `useUpdateNodeInternals` when it changes. It skips the first render: React Flow measures new nodes itself, and the initial `fitView` waits on that.
 
-These constants must match `index.css` (`.port-chip-*` padding and the 8px offsets). Comments in both point at each other.
+These constants must match `src/ui/canvas/canvas.css` (`.port-chip-*` padding and the 8px offsets). Comments in both point at each other.
 
 ## Value formats: `format.ts`, `measure.ts`, `ValueText.tsx`
 
 - **`formatValue(value, width, format)`**: hex is zero-padded with `_` every 4 digits (`0x0040_0008`); binary is zero-padded and grouped in 4s; decimal is signed for 16- and 32-bit values and unsigned otherwise. 1-bit values are a bare `0`/`1`.
 - **`defaultFormat(width)`**: binary at 5 bits or fewer (register numbers, `shamt`), hex above. **`nextFormat`** cycles hex → bin → dec.
 - **`formatStacked(value, width, format)`** splits long values onto right-aligned lines so a chip stays roughly the same size in every format: hex wider than 16 bits takes one line per 16 bits (`0x0040` / `0008`, at 8.5px); binary wider than 8 bits takes one line per byte (`0000 0000` ×4, at 7.5px). Everything else is one 10px line.
-- **`measure(stacked)`** gives its size in pixels from the same font sizes, for node sizing. Those sizes must match `.value-normal`, `.value-hex` and `.value-bin` in `index.css`.
+- **`measure(stacked)`** gives its size in pixels from the same font sizes, for node sizing. Those sizes must match `.value-normal`, `.value-hex` and `.value-bin` in `canvas.css`.
 - **`ValueText`** draws the lines. Chips and wire labels both use it; the Inspector keeps values on one line, since the panel has room.
 
 ## A wire: `WireEdge.tsx`
@@ -93,7 +93,7 @@ The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") i
 | `controlBody.tsx` | Control as a microcode word over its bottom ports |
 | `switchBody.tsx` | SwitchBank as a row of switches beside its output ports; clicking one calls `set()` from `SimContext` |
 | `parts.tsx` | Small components the bodies share (cell values, titles, rows, the id label) |
-| `bodies.css` | All `pv-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |
+| `bodies.css` | All `body-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |
 
 Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inputs are used this cycle, backwards from the clock edge, and `canvas/ControlBreak.tsx` draws a control wire as two stubs with break marks.
 
@@ -106,7 +106,7 @@ Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inpu
 | `bareChips`, `bareSides` | Bare handles with no chips, on every side or only some |
 | `handleInset`, `padX` | Where bare handles sit, to land on a drawn shape's edge, and the padding beside the body |
 | `fixedHeight`, `portY` | An exact node height and port line (the 48px slice, ports at y = 32) |
-| `className` | Swaps the node's outline for a drawn shape (`pv-shape-mux`, `pv-shape-alu`, `pv-shape-slice`) |
+| `className` | Swaps the node's outline for a drawn shape (`body-shape-mux`, `body-shape-alu`, `body-shape-slice`) |
 | `startCollapsed` | Whether a collapsible body starts collapsed |
 
 `Body` receives `BodyProps`: the input values, port positions (`portY`, `portX`) and the body's box so drawings line up with the handles, the component's state (`sim.inspect`), `isChanged` and `isActive` for coloring, and `version` for replaying animations.

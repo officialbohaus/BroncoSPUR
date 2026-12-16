@@ -60,20 +60,20 @@ export const regFileBody: BodyDef = {
     size: { w: 214, h: TITLE_H + REG_PORTS.length * ROW_H },
     Body({ id, state, input, isChanged, isActive, version }) {
         return (
-            <span className="pv-stack">
+            <span className="body-stack">
                 <Title title="Registers" id={id} />
-                <span className="pv-rows">
+                <span className="body-rows">
                     {regRows({ id, state, input, isActive }).map(row => (
-                        <span key={row.tag} className={`pv-row${row.mark === 'idle' || row.mark === 'unused' ? ' pv-row-idle' : ''}`}>
-                            <span className="pv-tag">{row.tag}</span>
-                            <span className={`pv-cell pv-cell-${row.mark}`}>
-                                <span className="pv-cell-key">{row.r ?? '–'}</span>
+                        <span key={row.tag} className={`body-row${row.mark === 'idle' || row.mark === 'unused' ? ' body-row-idle' : ''}`}>
+                            <span className="body-tag">{row.tag}</span>
+                            <span className={`body-cell body-cell-${row.mark}`}>
+                                <span className="body-cell-key">{row.r ?? '–'}</span>
                                 <Value changed={row.r !== undefined && isChanged(stateKey(id, row.r))} version={version}>
                                     {row.value === undefined ? '—' : hex(row.value)}
                                 </Value>
                             </span>
-                            {row.incoming !== undefined && <span className="pv-incoming">← {hex(row.incoming)}</span>}
-                            <span className="pv-note">{row.note}</span>
+                            {row.incoming !== undefined && <span className="body-incoming">← {hex(row.incoming)}</span>}
+                            <span className="body-note">{row.note}</span>
                         </span>
                     ))}
                 </span>
@@ -100,9 +100,9 @@ export const instrMemBody: BodyDef = {
         const pc = input('addr') ?? 0
         const slots = Array.from({ length: 2 * DRUM_REACH + 1 }, (_, i) => pc + 4 * (i - DRUM_REACH))
         return (
-            <span className="pv-stack">
+            <span className="body-stack">
                 <Title title="Instruction memory" id={id} />
-                <span className="pv-drum" style={{ height: (2 * DRUM_REACH + 1) * ROW_H }}>
+                <span className="body-drum" style={{ height: (2 * DRUM_REACH + 1) * ROW_H }}>
                     {slots.map((a, i) => {
                         const d = Math.abs(i - DRUM_REACH)
                         const word = mem.get(a)
@@ -111,16 +111,16 @@ export const instrMemBody: BodyDef = {
                             opacity: DRUM_OPACITY[d],
                             transform: `scaleY(${DRUM_SCALE[d]})`,
                         }
-                        if (a < 0) return <span key={`none${i}`} className="pv-row pv-drum-row" style={style} />
+                        if (a < 0) return <span key={`none${i}`} className="body-row body-drum-row" style={style} />
                         return (
-                            <span key={a} className="pv-row pv-drum-row" style={style} title={word === undefined ? undefined : hex(word)}>
-                                <span className={`pv-cell${d === 0 ? ' pv-cell-read' : ''}`}>
-                                    <span className="pv-cell-key">{shortAddr(a)}</span>
+                            <span key={a} className="body-row body-drum-row" style={style} title={word === undefined ? undefined : hex(word)}>
+                                <span className={`body-cell${d === 0 ? ' body-cell-read' : ''}`}>
+                                    <span className="body-cell-key">{shortAddr(a)}</span>
                                     <Value changed={isChanged(stateKey(id, a))} version={version}>
                                         {word === undefined ? '—' : hex(word)}
                                     </Value>
                                 </span>
-                                <span className="pv-note">{word === undefined ? (d === 0 ? 'end of program' : '')
+                                <span className="body-note">{word === undefined ? (d === 0 ? 'end of program' : '')
                                     : d === 0 ? <InstrTokens tokens={disassembleTokens(word)} /> : disassemble(word)}</span>
                             </span>
                         )
@@ -154,7 +154,7 @@ export const dataMemBody: BodyDef = {
     size: ctx => ({ w: 196, h: TITLE_H + Math.max(1, dataRows(ctx).length) * ROW_H }),
     Body({ id, state, input, isChanged, version }) {
         return (
-            <span className="pv-stack">
+            <span className="body-stack">
                 <Title title="Data memory" id={id} />
                 <Rows id={id} rows={dataRows({ state, input })} isChanged={isChanged} version={version} empty="empty" />
             </span>

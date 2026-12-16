@@ -24,7 +24,7 @@ const PORT_GAP = { card: 24, pill: 20 }   // minimum distance between neighbouri
 const PORT_SPACE = 6                      // minimum space between two neighbouring chips
 const MIN = { card: { w: 168, h: 64 }, pill: { w: 88, h: 32 } }
 const CHAR = 6.1          // advance of a 10px monospace character
-const CHIP_PAD = 16       // horizontal padding and border inside a chip (index.css .port-chip-*)
+const CHIP_PAD = 16       // horizontal padding and border inside a chip (canvas.css .port-chip-*)
 const DIVIDER = 11        // the divider between name and value, with its spacing
 const PEEK = 11           // a collapsed value's hatch (14px + divider) minus the handle-side padding it replaces
 const OUT = 8             // how far a chip sticks out past the node's edge; its handle sits at the tip
@@ -234,7 +234,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
 
     return (
         <div className={cx('node', `node-${form}`, selected && 'node-selected', shown?.slices.has(id) && 'node-traced',
-            bodyDef && 'pv-node', bodyDef?.className)}
+            bodyDef && 'body-node', bodyDef?.className)}
             style={{ minWidth, height, padding, ...hueVars(shown?.slices.get(id) ?? []) }}>
             {(Object.entries(ports) as [Side, string[]][]).flatMap(([side, names]) =>
                 names.map((name, i) => {
@@ -311,12 +311,12 @@ function PortChip({ chip, side, style, pulse, onToggle, onCycle, onHover }: Chip
         <span className={cx(
             'port-chip', `port-chip-${side}`,
             !chip.input && hasValue && 'port-chip-out',
-            chip.active ? 'pv-chip-on' : 'pv-chip-off',
-            chip.traced.length > 0 && 'pv-chip-trace',
+            chip.active ? 'body-chip-on' : 'body-chip-off',
+            chip.traced.length > 0 && 'body-chip-trace',
             chip.traced.length > 1 && 'trace-multi',
-            chip.changed && !chip.control && 'pv-flash',
-            chip.control && 'pv-chip-control',
-            pulse && 'pv-pulse',
+            chip.changed && !chip.control && 'body-flash',
+            chip.control && 'body-chip-control',
+            pulse && 'body-pulse',
         )}
             style={{ ...style, ...hueVars(chip.traced) }}
             onMouseEnter={() => onHover(chip.port)} onMouseLeave={() => onHover(null)}>

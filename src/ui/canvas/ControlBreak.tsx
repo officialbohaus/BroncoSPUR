@@ -70,7 +70,7 @@ export function ControlBreak({ id, source, sourcePosition, target, targetPositio
     })
     return (
         <>
-            {(lit || traced) && <path d={full} className={`pv-control-trace${traced && !lit ? ' pv-control-trace-field' : ''}`}
+            {(lit || traced) && <path d={full} className={`body-control-trace${traced && !lit ? ' body-control-trace-field' : ''}`}
                 style={traced && !lit ? { stroke: traceColor } : undefined} />}
             <BaseEdge id={id} path={`${from.d} ${to.d}`} interactionWidth={10}
                 style={{ stroke, strokeWidth: lit || traced ? 2 : 1.25, fill: 'none', transition: 'stroke 0.6s ease' }} />
