@@ -1,6 +1,6 @@
 # Glossary
 
-BroncoSPUR is a tool for learning how a processor's datapath works and how to build one: you build circuits from components, then step them cycle by cycle. These are the words the docs, the stories and the UI use. Where several words exist for one idea, the entry picks one and lists the others under *Avoid*.
+BroncoSPUR is a tool for learning how a processor's datapath works and how to build one: you build circuits from components, then step them cycle by cycle. These are the words the docs, the issues and the UI use. Where several words exist for one idea, the entry picks one and lists the others under *Avoid*.
 
 ## Circuits and components
 
@@ -222,9 +222,13 @@ _Avoid_: epic, phase, milestone
 Historical: how work was staged before the Roadmap, each stage with its own finish line and GitHub milestone (Horizon 2, "build or change a datapath, and it simulates correctly"; Horizon 3, "understand a program"). Initiatives replace them; see [[History/Overview|History]].
 _Avoid_: horizon (for current planning)
 
+**Feature**:
+A user-visible capability: an issue at Level Feature on the Roadmap, written as 2–5 Given/When/Then scenarios, each of which becomes a test of the same name. Its tasks are sub-issues. Smaller changes are tweaks, with a "done when" line instead of scenarios.
+_Avoid_: story, epic
+
 **Story**:
-A user-visible capability written as Given/When/Then scenarios, as a GitHub issue labelled `story`; its tasks are sub-issues.
-_Avoid_: epic, feature (for a story)
+Historical: what a feature was called before the Roadmap, as an issue labelled `story`. Those issues become features when they're triaged.
+_Avoid_: story (for current work)
 
 **Proposal tiers**:
 The original proposal's Minimum, Ideal and Stretch levels. Historical: horizons replace them.
