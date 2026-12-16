@@ -4,6 +4,7 @@ import type { Port } from '#src/sim/types.ts'
 import { formatValue } from '../shared/format.ts'
 import { useCycle, useFormats, useSession } from '../session/SessionContext.ts'
 import { visualFor } from '../canvas/registry.ts'
+import { cx } from '../shared/cx.ts'
 
 const hex32 = (v: number) => formatValue(v, 32, 'hex')
 
@@ -26,7 +27,7 @@ export function Inspector({ selected }: { selected: string | null }) {
                 <th>{p.name}<span className="port-width">{p.width}</span></th>
                 <td>
                     {source && format
-                        ? <button className={`value-button${changed.has(source) ? ' changed' : ''}`} disabled={p.width === 1}
+                        ? <button className={cx('value-button', changed.has(source) && 'changed')} disabled={p.width === 1}
                             title={p.width > 1 ? `${source} — change format` : source}
                             onClick={() => cycleFormat(source, p.width)}>
                             {formatValue(sim.get(source), p.width, format)}

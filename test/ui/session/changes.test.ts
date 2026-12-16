@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { changedPorts, popSnapshot, pushSnapshot, stateEntries, stateKey, type Snapshot } from '#src/ui/session/changes.ts'
+import { changedPorts, popCapped, pushCapped, stateEntries, stateKey, type Snapshot } from '#src/ui/session/changes.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import { Simulator } from '#src/sim/simulator.ts'
@@ -13,35 +13,35 @@ describe('change tracking', () => {
     })
 
     test('a step marks exactly the ports whose value differs', () => {
-        const h = pushSnapshot([snap({ 'pc.q': 0, 'four.out': 4 })], snap({ 'pc.q': 4, 'four.out': 4 }), 10)
+        const h = pushCapped([snap({ 'pc.q': 0, 'four.out': 4 })], snap({ 'pc.q': 4, 'four.out': 4 }), 10)
         expect([...changedPorts(h)]).toEqual(['pc.q'])
     })
 
     test('after back, a cycle looks the same as when it was first reached', () => {
         let h = [snap({ x: 0 })]
-        h = pushSnapshot(h, snap({ x: 1 }), 10)        // cycle 1: x changed
+        h = pushCapped(h, snap({ x: 1 }), 10)        // cycle 1: x changed
         const atCycle1 = changedPorts(h)
-        h = pushSnapshot(h, snap({ x: 1 }), 10)        // cycle 2: nothing changed
+        h = pushCapped(h, snap({ x: 1 }), 10)        // cycle 2: nothing changed
         expect(changedPorts(h).size).toBe(0)
-        h = popSnapshot(h)                              // back to cycle 1
+        h = popCapped(h)                              // back to cycle 1
         expect(changedPorts(h)).toEqual(atCycle1)
     })
 
     test('stepping back several cycles at once keeps cycle 0', () => {
         const h = [0, 1, 2, 3].map(x => snap({ x }))
-        expect(popSnapshot(h, 2).map(s => s.get('x'))).toEqual([0, 1])
-        expect(popSnapshot(h, 10).map(s => s.get('x'))).toEqual([0])
+        expect(popCapped(h, 2).map(s => s.get('x'))).toEqual([0, 1])
+        expect(popCapped(h, 10).map(s => s.get('x'))).toEqual([0])
     })
 
     test('history is capped at cap + 1 snapshots', () => {
         let h = [snap({ x: 0 })]
-        for (let i = 1; i <= 5; i++) h = pushSnapshot(h, snap({ x: i }), 3)
+        for (let i = 1; i <= 5; i++) h = pushCapped(h, snap({ x: i }), 3)
         expect(h.map(s => s.get('x'))).toEqual([2, 3, 4, 5])
     })
 
     test('popping the last snapshot keeps it', () => {
         const h = [snap({ x: 0 })]
-        expect(popSnapshot(h)).toBe(h)
+        expect(popCapped(h)).toBe(h)
     })
 
     test('on the stub, stepping changes the PC path but not the constants', () => {
@@ -50,7 +50,7 @@ describe('change tracking', () => {
         const take = () => new Map(ports.map(p => [p, sim.get(p)]))
         let h: Snapshot[] = [take()]
         sim.step()
-        h = pushSnapshot(h, take(), sim.HISTORY_SIZE)
+        h = pushCapped(h, take(), sim.HISTORY_SIZE)
         expect([...changedPorts(h)].sort()).toEqual(['alu.out', 'mux.out', 'pc.q', 'pcAdd.sum'])
     })
 })

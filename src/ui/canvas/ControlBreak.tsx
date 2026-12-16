@@ -7,6 +7,7 @@
 // lights both stubs and shows the full path, dashed, so a signal can still be followed.
 // Control wires are also left out of routing, so data wires get the room back.
 import { BaseEdge, getSmoothStepPath, Position } from '@xyflow/react'
+import { cx } from '../shared/cx.ts'
 
 const STUB = 22      // stub length, px
 const TICK = 4       // half-length of a break tick
@@ -70,7 +71,7 @@ export function ControlBreak({ id, source, sourcePosition, target, targetPositio
     })
     return (
         <>
-            {(lit || traced) && <path d={full} className={`body-control-trace${traced && !lit ? ' body-control-trace-field' : ''}`}
+            {(lit || traced) && <path d={full} className={cx('body-control-trace', traced && !lit && 'body-control-trace-field')}
                 style={traced && !lit ? { stroke: traceColor } : undefined} />}
             <BaseEdge id={id} path={`${from.d} ${to.d}`} interactionWidth={10}
                 style={{ stroke, strokeWidth: lit || traced ? 2 : 1.25, fill: 'none', transition: 'stroke 0.6s ease' }} />

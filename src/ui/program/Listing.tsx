@@ -3,6 +3,7 @@ import { disassemble } from '#src/sim/tools/disassembler.ts'
 import { formatAddress, formatValue } from '../shared/format.ts'
 import { pcPort } from '../session/program.ts'
 import { useCycle, useSession } from '../session/SessionContext.ts'
+import { cx } from '../shared/cx.ts'
 
 /** The listing's marker for the line at the PC: `PC ▶`. */
 const PcPointer = () => <><span className="listing-pointer-pc">PC</span>▶</>
@@ -60,7 +61,7 @@ export function Listing({ pc }: { pc: number }) {
             {program.map(([addr, word]) => {
                 const here = addr === pc
                 return (
-                    <div key={addr} className={`listing-line${here ? ' current' : ''}`} aria-current={here ? 'step' : undefined}>
+                    <div key={addr} className={cx('listing-line', here && 'current')} aria-current={here ? 'step' : undefined}>
                         <span aria-hidden />
                         <span className="listing-addr">{formatAddress(addr)}</span>
                         <span className="listing-word">{formatValue(word, 32, 'hex')}</span>
@@ -68,7 +69,7 @@ export function Listing({ pc }: { pc: number }) {
                     </div>
                 )
             })}
-            <div className={`listing-line listing-end${ended ? ' current' : ''}`}>
+            <div className={cx('listing-line listing-end', ended && 'current')}>
                 <span aria-hidden />
                 <span className="listing-text muted">— end of program —</span>
             </div>

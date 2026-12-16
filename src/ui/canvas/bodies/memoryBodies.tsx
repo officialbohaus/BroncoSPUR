@@ -15,6 +15,7 @@ import { disassemble, disassembleTokens, REG_NAMES } from '#src/sim/tools/disass
 import { InstrTokens } from '../../tracing/InstrTokens.tsx'
 import type { BodyDef, BodyProps, SizeContext } from './types.ts'
 import { Rows, Title, Value, type Row } from './parts.tsx'
+import { cx } from '../../shared/cx.ts'
 
 const ROW_H = 17         // a row's height including its gap
 const TITLE_H = 20
@@ -64,9 +65,9 @@ export const regFileBody: BodyDef = {
                 <Title title="Registers" id={id} />
                 <span className="body-rows">
                     {regRows({ id, state, input, isActive }).map(row => (
-                        <span key={row.tag} className={`body-row${row.mark === 'idle' || row.mark === 'unused' ? ' body-row-idle' : ''}`}>
+                        <span key={row.tag} className={cx('body-row', (row.mark === 'idle' || row.mark === 'unused') && 'body-row-idle')}>
                             <span className="body-tag">{row.tag}</span>
-                            <span className={`body-cell body-cell-${row.mark}`}>
+                            <span className={cx('body-cell', `body-cell-${row.mark}`)}>
                                 <span className="body-cell-key">{row.r ?? '–'}</span>
                                 <Value changed={row.r !== undefined && isChanged(stateKey(id, row.r))} version={version}>
                                     {row.value === undefined ? '—' : hex(row.value)}
@@ -114,7 +115,7 @@ export const instrMemBody: BodyDef = {
                         if (a < 0) return <span key={`none${i}`} className="body-row body-drum-row" style={style} />
                         return (
                             <span key={a} className="body-row body-drum-row" style={style} title={word === undefined ? undefined : hex(word)}>
-                                <span className={`body-cell${d === 0 ? ' body-cell-read' : ''}`}>
+                                <span className={cx('body-cell', d === 0 && 'body-cell-read')}>
                                     <span className="body-cell-key">{shortAddr(a)}</span>
                                     <Value changed={isChanged(stateKey(id, a))} version={version}>
                                         {word === undefined ? '—' : hex(word)}

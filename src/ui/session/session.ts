@@ -1,7 +1,7 @@
 import { describe } from '#src/sim/library.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import type { CircuitFile } from '#src/sim/types.ts'
-import { changedPorts, popSnapshot, pushSnapshot, stateEntries, type Snapshot } from './changes.ts'
+import { changedPorts, popCapped, pushCapped, stateEntries, type Snapshot } from './changes.ts'
 import { atProgramEnd } from './program.ts'
 import { cycleRecord, type CycleRecord } from './cycleRecord.ts'
 
@@ -34,7 +34,7 @@ export type CycleView = {
 /**
  * One circuit being simulated: the simulator and the per-cycle histories kept beside it,
  * a change snapshot and a cycle record per cycle, pushed on Step and popped on Back.
- * Plain TypeScript with no React: `useSession()` and `useCycle()` (SessionContext.tsx)
+ * Plain TypeScript with no React: `useSession()` and `useCycle()` (SessionContext.ts)
  * read it, and `subscribe` tells them when it changed. Change the sim only through the
  * actions here, so `version` (and every cache keyed by it) moves on.
  *
@@ -62,7 +62,8 @@ export class Session {
         if (program) this.sim.load(program)
         this.outputs = circuit.components.flatMap(c => describe(c.type, c.params).outputs.map(p => `${c.id}.${p.name}`))
         this.snapshots = [this.snapshot()]
-        this.records = this.record()
+        const r = this.record()
+        this.records = r ? [r] : []
         this.current = this.view()
     }
 
@@ -86,9 +87,9 @@ export class Session {
     step = (): void => {
         // step() is all or nothing, so after an error the sim is still on this cycle
         if (!this.attempt(() => this.sim.step())) return
-        this.snapshots = pushSnapshot(this.snapshots, this.snapshot(), this.sim.HISTORY_SIZE)
+        this.snapshots = pushCapped(this.snapshots, this.snapshot(), this.sim.HISTORY_SIZE)
         const r = this.record()
-        if (r.length) this.records = pushSnapshot(this.records, r[0], this.sim.HISTORY_SIZE)
+        if (r) this.records = pushCapped(this.records, r, this.sim.HISTORY_SIZE)
         this.version++
         this.notify()
     }
@@ -97,8 +98,8 @@ export class Session {
     back = (): void => {
         if (!this.sim.canBack) return
         this.sim.back()
-        this.snapshots = popSnapshot(this.snapshots)
-        this.records = popSnapshot(this.records)
+        this.snapshots = popCapped(this.snapshots)
+        this.records = popCapped(this.records)
         this.error = null
         this.version++
         this.notify()
@@ -124,7 +125,7 @@ export class Session {
         if (!this.attempt(() => this.sim.set(id, key, value))) return
         this.snapshots = [...this.snapshots.slice(0, -1), this.snapshot()]
         const r = this.record()
-        if (r.length) this.records = [...this.records.slice(0, -1), r[0]]
+        if (r) this.records = [...this.records.slice(0, -1), r]
         this.version++
         this.notify()
     }
@@ -149,7 +150,8 @@ export class Session {
     // Starts again from cycle 0, after reset() or load().
     private restart(): void {
         this.snapshots = [this.snapshot()]
-        this.records = this.record()
+        const r = this.record()
+        this.records = r ? [r] : []
         this.error = null
         this.epoch++
         this.version++
@@ -163,9 +165,8 @@ export class Session {
         ])
     }
 
-    private record(): CycleRecord[] {
-        const r = cycleRecord(this.circuit, this.sim)
-        return r ? [r] : []
+    private record(): CycleRecord | undefined {
+        return cycleRecord(this.circuit, this.sim)
     }
 
     private view(): CycleView {

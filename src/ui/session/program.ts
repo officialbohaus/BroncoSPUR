@@ -1,5 +1,5 @@
 import type { Simulator } from '#src/sim/simulator.ts'
-import type { Circuit } from '#src/sim/types.ts'
+import type { Circuit, ComponentInstance } from '#src/sim/types.ts'
 
 /**
  * The output port that addresses instruction memory (the PC's `q` in MIPS), or
@@ -36,6 +36,10 @@ export const regFileId = (circuit: Circuit): string | undefined =>
 /** The output driving an input port ("id.port"), if it's wired. */
 export const driverOf = (circuit: Circuit, input: string): string | undefined =>
     circuit.wires.find(w => w.to === input)?.from
+
+/** The component that owns a port ("id.port"), if there is one. */
+export const componentOf = (circuit: Circuit, port: string): ComponentInstance | undefined =>
+    circuit.components.find(c => c.id === port.split('.')[0])
 
 /**
  * Whether the current instruction reads or writes data memory (an `lw` or `sw`):

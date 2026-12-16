@@ -4,6 +4,7 @@ import { useCycle, useSession } from '../session/SessionContext.ts'
 import { CardStack } from './CardStack.tsx'
 import { cycleText } from './cycleText.ts'
 import { Listing } from './Listing.tsx'
+import { cx } from '../shared/cx.ts'
 
 /**
  * The strip under the canvas (Decisions/UI, "Program strip"), in two parts:
@@ -22,10 +23,10 @@ export function ProgramStrip() {
     const current = records.at(-1)
     if (!current) return <ClockStrip />
     return (
-        <section className={`program-strip${open ? '' : ' closed'}`} aria-label="Program">
+        <section className={cx('program-strip', !open && 'closed')} aria-label="Program">
             <div className="strip-head-row">
                 <button className="section-head strip-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-                    <span className={`section-chevron${open ? '' : ' closed'}`}><Icon name="chevron" size="0.75rem" /></span>
+                    <span className={cx('section-chevron', !open && 'closed')}><Icon name="chevron" size="0.75rem" /></span>
                     Program
                     {!open && <span className="strip-head-current">
                         {current.tokens ? current.tokens.map(t => t.text).join('') : <span className="muted">— end of program —</span>}
@@ -71,7 +72,7 @@ function StepControls({ inline = false }: { inline?: boolean }) {
     const { step, back, reset } = useSession()
     const { sim, canStep } = useCycle()
     return (
-        <div className={`strip-controls${inline ? ' inline' : ''}`} role="group" aria-label="Step controls">
+        <div className={cx('strip-controls', inline && 'inline')} role="group" aria-label="Step controls">
             <button className="tool tool-primary" onClick={step} disabled={!canStep} title="Step one cycle (→)">
                 <Icon name="step" /><span>Step</span>
             </button>

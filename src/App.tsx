@@ -16,6 +16,7 @@ import { parseCircuit } from '#src/sim/tools/circuitFile.ts'
 import { circuitName, withLayout } from '#src/ui/files/layout.ts'
 import type { Layout } from '#src/sim/types.ts'
 import { FileMenu } from '#src/ui/files/FileMenu.tsx'
+import { cx } from '#src/ui/shared/cx.ts'
 
 /** The value of the Circuit picker's option for the imported circuit. */
 const IMPORTED = -1
@@ -36,7 +37,7 @@ function App() {
     // Held here, not in Workbench, so the mode survives picking another circuit.
     const [mode, setMode] = useState<Mode>('simulate')
 
-    // triggers on changes to autosave entry
+    // An effect, so every change to the saved entry is written, whichever setter made it.
     useEffect(() => saveAutosave(autosave), [autosave])
 
     const setOpenAndSave = (next: OpenCircuit) => {
@@ -210,12 +211,12 @@ function StepError() {
 function ModeToggle({ mode, onMode }: { mode: Mode; onMode(m: Mode): void }) {
     const editing = mode === 'edit'
     return (
-        <button className={`mode-toggle${editing ? ' editing' : ''}`} role="switch" aria-checked={editing}
+        <button className={cx('mode-toggle', editing && 'editing')} role="switch" aria-checked={editing}
             aria-label="Edit mode" onClick={() => onMode(editing ? 'simulate' : 'edit')}
             title={editing ? 'Switch to Simulate: lock the circuit' : 'Switch to Edit: change the circuit'}>
             <span className="mode-highlight" aria-hidden="true" />
-            <span className={`mode-label${editing ? '' : ' active'}`}>Simulate</span>
-            <span className={`mode-label${editing ? ' active' : ''}`}>Edit</span>
+            <span className={cx('mode-label', !editing && 'active')}>Simulate</span>
+            <span className={cx('mode-label', editing && 'active')}>Edit</span>
         </button>
     )
 }

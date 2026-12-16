@@ -60,7 +60,7 @@ export function InstrHex({ word }: { word: number }) {
                     <Fragment key={i}>
                         {i === 4 && <span className="hex-sep">_</span>}
                         <span className="hex-digit-wrap">
-                            <span className={`hex-digit${lit ? ' lit' : ''}`} style={lit ? { backgroundImage: gradient } : undefined}>{d}</span>
+                            <span className={cx('hex-digit', lit && 'lit')} style={lit ? { backgroundImage: gradient } : undefined}>{d}</span>
                             <span className="hex-bits" aria-hidden>
                                 {bits.map((k, j) => <span key={j} style={k ? { background: hue(k) } : undefined} />)}
                             </span>

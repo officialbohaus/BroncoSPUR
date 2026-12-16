@@ -52,11 +52,11 @@ The Back button is disabled from `sim.canBack`; Step from `canStep`. Reset is ne
 Lime means "changed on the last clock edge". To know that, the UI keeps one **snapshot** of every output port's value per cycle:
 
 - On creation: one snapshot of cycle 0.
-- `step()`: push a snapshot of the new cycle (`pushSnapshot`, capped at `HISTORY_SIZE + 1` entries, since older ones can never be compared again).
-- `back()`: pop the last one (`popSnapshot`).
+- `step()`: push a snapshot of the new cycle (`pushCapped`, capped at `HISTORY_SIZE + 1` entries, since older ones can never be compared again).
+- `back()`: pop the last one (`popCapped`).
 - `reset()`: start over with a fresh cycle-0 snapshot.
 
-`changedPorts(history)` compares the last two snapshots. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it. The functions are pure and tested in `test/ui/changes.test.ts`. Registers and memory are in the same snapshots: `stateEntries(id, inspect(id))` turns an array state into `id[i]` entries and a Map state into `id[address]` entries, so a word written for the first time counts as changed.
+`changedPorts(history)` compares the last two snapshots. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it. The functions are pure and tested in `test/ui/session/changes.test.ts`. Registers and memory are in the same snapshots: `stateEntries(id, inspect(id))` turns an array state into `id[i]` entries and a Map state into `id[address]` entries, so a word written for the first time counts as changed.
 
 ## Cycle records: `cycleRecord.ts`
 
@@ -69,7 +69,7 @@ Cycle records work like the change snapshots: one **cycle record** per cycle, ke
 
 ## Linking the instruction to the datapath: `fieldTrace.ts`, `fieldLink.ts`
 
-- **`traceFields(circuit, sim, version, groups)`** computes several traces together, each a **key** (its token's first field) and the fields it starts from (the mnemonic is `opcode`, plus `funct` for R-type). It gives every traced port the set of keys reaching it. A trace starts at its fields' Slices (`sliceFor` finds them by bit range, fed by the InstrMem) and enters every input its outputs drive that is used this cycle. An output is traced when it depends on a traced input. It carries the keys of its traced *non-control* inputs, plus **`other`** if some non-control input it depends on isn't traced (or, with no non-control inputs, the keys of its traced control inputs). So a trace runs on through every component to where it's consumed on the clock edge: `rs` alone on an `add` goes through the ALU as `rs` + `other`, and `rs` and `rt` together go on as `rs` + `rt` with no `other`. Keys are recomputed from a component's inputs whenever they change (not only added to), so a combination that completes later replaces the `other` it was first given. "Depends on" is `dependencies()` in `tracing/activeWires.ts`, the same rules that decide what's active. An input is an **end** for each key that no traced output depending on it carries on (a clocked input, or a control input). Keys (`TraceKey`: a field or `other`) are listed in `KEY_ORDER`, so stripes are always in the same order. Results are cached per sim version; `fieldTrace()` is the single-trace form, as sets. `test/ui/fieldTrace.test.ts` checks the stopping points and the combinations.
+- **`traceFields(circuit, sim, version, groups)`** computes several traces together, each a **key** (its token's first field) and the fields it starts from (the mnemonic is `opcode`, plus `funct` for R-type). It gives every traced port the set of keys reaching it. A trace starts at its fields' Slices (`sliceFor` finds them by bit range, fed by the InstrMem) and enters every input its outputs drive that is used this cycle. An output is traced when it depends on a traced input. It carries the keys of its traced *non-control* inputs, plus **`other`** if some non-control input it depends on isn't traced (or, with no non-control inputs, the keys of its traced control inputs). So a trace runs on through every component to where it's consumed on the clock edge: `rs` alone on an `add` goes through the ALU as `rs` + `other`, and `rs` and `rt` together go on as `rs` + `rt` with no `other`. Keys are recomputed from a component's inputs whenever they change (not only added to), so a combination that completes later replaces the `other` it was first given. "Depends on" is `dependencies()` in `tracing/activeWires.ts`, the same rules that decide what's active. An input is an **end** for each key that no traced output depending on it carries on (a clocked input, or a control input). Keys (`TraceKey`: a field or `other`) are listed in `KEY_ORDER`, so stripes are always in the same order. Results are cached per sim version; `fieldTrace()` is the single-trace form, as sets. `test/ui/tracing/fieldTrace.test.ts` checks the stopping points and the combinations.
 - **`useFieldLink()`** traces the pinned fields plus the hovered one, together, and gives `labelled(keys)` (values are shown where a pinned key is) and `lit(key)`: whether a token is lit, either because its trace is shown or because the hovered wire, port or Slice is on it.
 - **Hues:** each key has a CSS variable, `--trace-<key>` (`hue(key)`). `hueVars(keys)` puts the first hue in `--tc` for CSS to use, and for several keys a striped gradient (`--tc-stripes`, for chip borders) and a split ring (`--tc-ring`, for end markers). `stripes(keys)` gives the dash settings that draw a combined wire as alternating segments: a solid `base` in the first hue plus one dashed overlay per other key. `other` has no hue (`transparent`); when it's present there's no base, so its slots show the wire as it would look untraced. `withSelected(keys)` adds a lime `selected` stripe (before `other`) for a traced wire of the selected node.
 - **`registers`** (from `useFieldLink()`) maps each register named by a lit `rs`/`rt`/`rd` token, read from the current word's bits, to those fields' keys; `RegistersSection` gives that register's chip (or hidden name) the hues with `hueVars`.
@@ -122,4 +122,13 @@ All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup
 
 ## Tests
 
-`test/ui/changes.test.ts`, `program.test.ts`, `trace.test.ts`, `fieldTrace.test.ts`, `registers.test.ts`, `layoutSource.test.ts`, `format.test.ts`, `toFlow.test.ts` and `registry.test.ts` cover the pure logic. The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].
+The tests under `test/ui/` cover the pure logic, in folders that match `src/ui/`:
+
+- `session/`: `changes.test.ts`, `cycleRecord.test.ts`, `mode.test.ts`, `program.test.ts`, `session.test.ts`
+- `canvas/`: `bends.test.ts`, `defaultLayout.test.ts`, `dotGrid.test.ts`, `nodeLayout.test.ts`, `portGrid.test.ts`, `registry.test.ts`, `toFlow.test.ts`, and `routing/geometry.test.ts`, `routing/route.test.ts`
+- `files/`: `autosave.test.ts`, `layout.test.ts`, `layoutSource.test.ts`
+- `panels/`: `registers.test.ts`
+- `shared/`: `format.test.ts`, `icon.test.ts`
+- `tracing/`: `fieldTrace.test.ts`
+
+The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].

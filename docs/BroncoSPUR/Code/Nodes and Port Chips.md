@@ -23,7 +23,7 @@ Slice: { title: 'Slice', form: 'pill', ports: { left: ['in'], right: ['out'] },
 
 Also here: `isControlSource(type)` (true for `Control`, `AluControl` and `SwitchBank`, whose output wires are drawn as control wires), `visualFor(type)` (throws on an unregistered type), `portsOf(visual, params)` and `sideOf(visual, port, params)`.
 
-`test/ui/registry.test.ts` checks that **every library type has an entry** and that **each entry places exactly the ports `describe()` reports**, once each. Adding a sim component makes this fail until its entry is added, by design.
+`test/ui/canvas/registry.test.ts` checks that **every library type has an entry** and that **each entry places exactly the ports `describe()` reports**, once each. Adding a sim component makes this fail until its entry is added, by design.
 
 ## Circuit to React Flow: `toFlow.ts`
 
@@ -117,4 +117,4 @@ Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inpu
 
 ## Tests
 
-`test/ui/registry.test.ts`, `toFlow.test.ts`, `format.test.ts` and `portGrid.test.ts` cover the pure parts. The rendering was checked in a browser. See [[Code/Testing|Testing]].
+`test/ui/canvas/registry.test.ts`, `test/ui/canvas/toFlow.test.ts`, `test/ui/shared/format.test.ts` and `test/ui/canvas/portGrid.test.ts` cover the pure parts. The rendering was checked in a browser. See [[Code/Testing|Testing]].

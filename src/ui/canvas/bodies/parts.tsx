@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { formatValue } from '../../shared/format.ts'
 import { stateKey } from '../../session/changes.ts'
 import type { BodyProps } from './types.ts'
+import { cx } from '../../shared/cx.ts'
 
 const hex = (v: number) => formatValue(v, 32, 'hex')
 
@@ -26,7 +27,7 @@ export function NodeId({ id }: { id: string }) {
 
 /** A cell's value. When it changed on the last step it flashes lime, keyed by version so the flash replays. */
 export function Value({ changed, version, children }: { changed: boolean; version: number; children: ReactNode }) {
-    return <span key={changed ? `flash${version}` : 'v'} className={`body-cell-value${changed ? ' body-flash' : ''}`}>{children}</span>
+    return <span key={changed ? `flash${version}` : 'v'} className={cx('body-cell-value', changed && 'body-flash')}>{children}</span>
 }
 
 /** A memory body's heading: the id, then the type name, muted. */
@@ -41,7 +42,7 @@ export function Rows({ id, rows, isChanged, version, empty }: { id: string; rows
         <span className="body-rows">
             {rows.map(r => (
                 <span key={r.key} className="body-row" title={r.title}>
-                    <span className={`body-cell${r.mark ? ` body-cell-${r.mark}` : ''}`}>
+                    <span className={cx('body-cell', r.mark && `body-cell-${r.mark}`)}>
                         <span className="body-cell-key">{r.label}</span>
                         <Value changed={isChanged(stateKey(id, r.key))} version={version}>{hex(r.value)}</Value>
                     </span>

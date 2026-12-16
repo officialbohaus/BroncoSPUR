@@ -5,6 +5,7 @@
 // used this cycle, dim otherwise.
 import { useSession } from '../../session/SessionContext.ts'
 import type { BodyDef } from './types.ts'
+import { cx } from '../../shared/cx.ts'
 
 const ROW = 24      // the right-side port pitch (portGrid: at least 24px apart on a card)
 const HEAD = 28     // room above the first row for the title
@@ -30,14 +31,14 @@ export const switchBankBody: BodyDef = {
                     const next = (value + 1) % 2 ** width
                     const lit = value !== 0 && isActive(`${id}.${name}`)
                     return (
-                        <button key={name} className={`body-switch nodrag nopan${lit ? ' body-lit' : ''}`}
+                        <button key={name} className={cx('body-switch nodrag nopan', lit && 'body-lit')}
                             style={{ top: portY(name) - ROW / 2, height: ROW }}
                             onClick={e => { e.stopPropagation(); set(id, name, next) }}
                             aria-pressed={width === 1 ? value === 1 : undefined}
                             title={`${name} = ${value}. Click to set it to ${next}.`}>
                             <span className="body-switch-name">{name}</span>
                             {width === 1
-                                ? <span className={`body-toggle${value ? ' on' : ''}`} aria-hidden><span className="body-toggle-knob" /></span>
+                                ? <span className={cx('body-toggle', Boolean(value) && 'on')} aria-hidden><span className="body-toggle-knob" /></span>
                                 : <span className="body-switch-value">{value.toString(2).padStart(width, '0')}</span>}
                         </button>
                     )

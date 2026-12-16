@@ -12,6 +12,7 @@ import { hue, stripes, useFieldLink, withSelected } from '../tracing/fieldLink.t
 import { moveBend, nearPort, removeBend, snap, useBends } from './bends.ts'
 import { useMode } from '../session/mode.ts'
 import type { Pt } from './routing/geometry.ts'
+import { cx } from '../shared/cx.ts'
 
 /**
  * A wire, drawn along its libavoid route (see routing/), jumping wires from other
@@ -91,8 +92,8 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
             {editing && isPinned && <BendHandles id={id} route={route} />}
             {label && (
                 <EdgeLabelRenderer>
-                    <div style={{ ...at, ...(!hot && { borderColor: hue(keys[0]) }) }} className={`wire-label${isPinned ? ' wire-label-pinned' : ''}`}>
-                        <span className={`wire-label-value${changed.has(from) ? ' changed' : ''}`}><ValueText value={text} /></span>
+                    <div style={{ ...at, ...(!hot && { borderColor: hue(keys[0]) }) }} className={cx('wire-label', isPinned && 'wire-label-pinned')}>
+                        <span className={cx('wire-label-value', changed.has(from) && 'changed')}><ValueText value={text} /></span>
                         {isPinned && width > 1 && (
                             <button className="format-toggle nodrag nopan" title="Change format (hex → bin → dec)"
                                 onClick={e => { e.stopPropagation(); cycleFormat(from, width) }}>

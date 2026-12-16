@@ -6,7 +6,7 @@ import { useCycle, useFormats, useHoverActions, useSession } from '../session/Se
 import type { ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { ValueText } from '../shared/ValueText.tsx'
 import { chipsFor, layoutNode, OUT, portsFor, type Chip } from './nodeLayout.ts'
-import { driverOf } from '../session/program.ts'
+import { componentOf, driverOf } from '../session/program.ts'
 import { bodyFor } from './bodies/index.ts'
 import { activity, isActivePort } from '../tracing/activeWires.ts'
 import { hueVars, useFieldTraces } from '../tracing/fieldLink.ts'
@@ -51,7 +51,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const chips = chipsFor(node, {
         driverOf: port => driverOf(circuit, port),
         isControl: port => {
-            const comp = circuit.components.find(c => c.id === port.split('.')[0])
+            const comp = componentOf(circuit, port)
             return comp !== undefined && isControlSource(comp.type)
         },
         valueOf: port => sim.get(port),

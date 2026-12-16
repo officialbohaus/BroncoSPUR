@@ -27,7 +27,7 @@ export function Section({ title, children, open, onToggle, action }: {
         <section className="section">
             <div className="section-row">
                 <button className="section-head" onClick={onToggle} aria-expanded={open}>
-                    <span className={`section-chevron${open ? '' : ' closed'}`}><Icon name="chevron" size="0.75rem" /></span>
+                    <span className={cx('section-chevron', !open && 'closed')}><Icon name="chevron" size="0.75rem" /></span>
                     {title}
                 </button>
                 {action}
@@ -62,7 +62,7 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
     return (
         <>
             <td className={changed ? 'changed' : undefined}>{main}</td>
-            {extra !== undefined && <td className={`word-extra${changed ? ' changed' : ''}`}>{extra}</td>}
+            {extra !== undefined && <td className={cx('word-extra', changed && 'changed')}>{extra}</td>}
         </>
     )
 }
@@ -105,7 +105,7 @@ export function RegistersSection() {
                     // short hex, like a memory address: these hold the PC, an address
                     const short = formatAddress(v)
                     return (
-                        <div key={reg} className={`reg-chip${changed.has(`${reg}.q`) ? ' changed' : ''}`}>
+                        <div key={reg} className={cx('reg-chip', changed.has(`${reg}.q`) && 'changed')}>
                             <span className="reg-chip-name reg-chip-fixed" title={`${reg}: a ${width}-bit Register component`}>
                                 <span className="reg-chip-reg">{reg}</span>
                                 <span className="reg-chip-num">{width}-bit</span>

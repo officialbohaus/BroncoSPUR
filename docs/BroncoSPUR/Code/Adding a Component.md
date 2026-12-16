@@ -70,7 +70,7 @@ export default ({ width = 32, hi = width - 1, lo = 0 } = {}): ComponentDef => { 
 
 The sim knows nothing visual ([[Decisions/Datamodel|Datamodel]]), so the UI keeps its own entry per type:
 
-1. **Required:** an entry in `src/ui/canvas/registry.ts`, with its title, `card` or `pill`, and every port by side. `test/ui/registry.test.ts` fails until it exists and places exactly the ports the component reports.
+1. **Required:** an entry in `src/ui/canvas/registry.ts`, with its title, `card` or `pill`, and every port by side. `test/ui/canvas/registry.test.ts` fails until it exists and places exactly the ports the component reports.
 2. **If it keeps state, or an output ignores some inputs depending on their values:** a rule in `RULES` in `src/ui/tracing/activeWires.ts`, so the canvas highlights the right wires and instruction traces stop in the right place.
 3. **If its outputs are control signals:** add its type to `CONTROL_SOURCES` in `src/ui/canvas/registry.ts`.
 4. **Optionally, its own drawing:** a `BodyDef` in `src/ui/canvas/bodies/`, added to `TABLE` in its `index.ts`.
@@ -129,7 +129,7 @@ export const myCircuit: CircuitDesign = {
 | `test/scripts/components/registry.test.ts` | The folder breaks a naming rule, a file doesn't default-export a working factory, or the index or the reference sheet is out of date |
 | `test/scripts/components/docTags.test.ts` | A component's doc comment has no summary, misses an `@param` or `@port`, names a param or port that doesn't exist, has an `@example` that doesn't build, lacks `@behavior` while keeping state, uses an unknown tag, or still has a `TODO`. Each failure lists every problem in that file. |
 | `test/scripts/components/docs.test.ts`, `scan.test.ts` | The doc-comment parser or the folder rules themselves change |
-| `test/ui/registry.test.ts` | A type has no UI registry entry, or the entry doesn't place exactly its ports |
+| `test/ui/canvas/registry.test.ts` | A type has no UI registry entry, or the entry doesn't place exactly its ports |
 | `test/sim/simulator.test.ts` ("params") | Unknown params stop being rejected |
 
 ## Troubleshooting
