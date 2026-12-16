@@ -88,7 +88,7 @@
 .node-selected .react-flow__handle { border-color: var(--lime); background: var(--lime); }
 
 /* Port chips: each port drawn as a tab sticking 8px out of its node's edge (OUT in
-   ComponentNode.tsx), with the handle at its tip. Output chips read `name | value`;
+   nodeLayout.ts), with the handle at its tip. Output chips read `name | value`;
    the name collapses the value, the value cycles format.
    The chip itself has no padding: each part pads itself, so the value window (or the
    collapsed hatch) can run all the way to the chip's edge. */
@@ -152,7 +152,7 @@ button.port-name:hover { color: var(--text-strong); }
 
 /* The handle dot sits on the chip's outer edge and covers part of it, so the part
    next to it gets 4px more padding to keep its text visually centred (CHIP_PAD in
-   ComponentNode). The hatch has no text, so it just runs under the dot. */
+   nodeLayout.ts). The hatch has no text, so it just runs under the dot. */
 .port-chip-left > :first-child:not(.port-value-peek) { padding-left: 9px; }
 .port-chip-right > :last-child:not(.port-value-peek) { padding-right: 9px; }
 .port-chip-top > * { padding-top: 2px; }

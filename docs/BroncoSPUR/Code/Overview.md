@@ -71,6 +71,7 @@ src/
     canvas/
       Canvas.tsx        React Flow setup, interactions, layout panel, junction dots
       ComponentNode.tsx one node: card or pill, port chips with values
+      nodeLayout.ts     a node's arithmetic: its chips (chipsFor), size and port places (layoutNode)
       WireEdge.tsx      one wire: routed path, jumps, labels, highlight
       ControlBreak.tsx  control wires drawn broken, as two amber stubs
       registry.ts       how each component type is drawn

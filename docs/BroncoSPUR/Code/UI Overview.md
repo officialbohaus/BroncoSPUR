@@ -101,7 +101,7 @@ When a wire carries several traces, their hues alternate in stripes (`stripes()`
 | History for lime and for the strip | `session/changes.ts`, `session/cycleRecord.ts` |
 | Finding parts without assuming ids | `session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
 | Circuit → React Flow | `canvas/toFlow.ts`, `canvas/registry.ts` |
-| A node | `canvas/ComponentNode.tsx`, `canvas/portGrid.ts`, `shared/measure.ts`, `shared/format.ts`, `shared/ValueText.tsx`, `shared/Icon.tsx` |
+| A node | `canvas/ComponentNode.tsx`, `canvas/nodeLayout.ts`, `canvas/portGrid.ts`, `shared/measure.ts`, `shared/format.ts`, `shared/ValueText.tsx`, `shared/Icon.tsx` |
 | Schematic drawings | `canvas/bodies/`: `index.ts` (`bodyFor` and its table), `types.ts` (`BodyDef`, `BodyProps`), `shapeBodies.tsx` (mux, ALU, Slice), `memoryBodies.tsx`, `controlBody.tsx`, `switchBody.tsx`, `parts.tsx`, `bodies.css` |
 | Which wires are in use | `tracing/activeWires.ts` |
 | A wire | `canvas/WireEdge.tsx`, `canvas/ControlBreak.tsx`, `canvas/routing/` |
@@ -130,8 +130,8 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Things that are easy to break
 
-- **Sizes in TypeScript and CSS must match.** Node sizes are computed before render from character counts (`CHAR`, `CHIP_PAD`, `OUT` in `ComponentNode.tsx`, `FONT` in `measure.ts`, the sizes in the drawings). If you change a font size or padding in `canvas/canvas.css` (or a drawing's in `bodies/bodies.css`), change the constant too. Comments on each side point at the other.
-- **React Flow re-measures handles only when a node resizes.** `ComponentNode` watches a signature of every handle position and calls `useUpdateNodeInternals` when it changes. Keep new handle positions in that signature, or wires will end where the handle used to be.
+- **Sizes in TypeScript and CSS must match.** Node sizes are computed before render from character counts (`CHAR`, `CHIP_PAD`, `OUT` in `nodeLayout.ts`, `FONT` in `measure.ts`, the sizes in the drawings). If you change a font size or padding in `canvas/canvas.css` (or a drawing's in `bodies/bodies.css`), change the constant too. Comments on each side point at the other.
+- **React Flow re-measures handles only when a node resizes.** `ComponentNode` watches `layoutNode`'s signature of every handle position and calls `useUpdateNodeInternals` when it changes. Keep new handle positions in that signature, or wires will end where the handle used to be.
 - **Draw order is array order, not `zIndex`.** `Canvas` sorts edges: plain wires, then the selected node's wires, then traced wires. Giving an edge a `zIndex` would draw it above the nodes.
 - **Interactive elements inside a node need `nodrag nopan`** and `e.stopPropagation()`, or a click also drags the node or reaches the pane (which unpins everything).
 - **Remembering the previous render** (card motion in `CardStack`, the control chip pulse in `ComponentNode`, auto-opening Data memory) uses React's "store information from previous renders" pattern: state is set during render, not in an effect, so the change shows in the same frame.
