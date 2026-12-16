@@ -1,6 +1,6 @@
 # Nodes and Port Chips
 
-`src/ui/canvas/` (`registry.ts`, `toFlow.ts`, `ComponentNode.tsx`, `nodeLayout.ts`, `WireEdge.tsx`, `portGrid.ts` and `bodies/`) and `src/ui/shared/` (`format.ts`, `measure.ts`, `ValueText.tsx`), built by Piper. How a circuit becomes boxes and wires on the canvas, and how values are shown on them. The rules are in [[Decisions/UI|UI]] ("Canvas", "Wire values" and "Schematic visuals").
+`src/ui/canvas/` (`registry.ts`, `toFlow.ts`, `ComponentNode.tsx`, `nodeLayout.ts`, `WireEdge.tsx`, `portGrid.ts` and `bodies/`) and `src/ui/shared/` (`format.ts`, `measure.ts`, `ValueText.tsx`). How a circuit becomes boxes and wires on the canvas, and how values are shown on them. The rules are in [[Decisions/UI|UI]] ("Canvas", "Wire values" and "Schematic visuals").
 
 ## The visual registry: `registry.ts`
 

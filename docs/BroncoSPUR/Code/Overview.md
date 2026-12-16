@@ -1,13 +1,13 @@
 # Code overview
 
-How the code is organized, how data flows through it, and where to start reading. Written 2026-11-28 against the `sim` branch (commit `7917172` plus these docs). The design reasons live in [[Decisions/Overview|Decisions]]; the interface between the two halves is the [[API Contract]].
+How the code is organized, how data flows through it, and where to start reading. The design reasons live in [[Decisions/Overview|Decisions]]; the interface between the two halves is the [[API Contract]].
 
 ## Two halves and a seam
 
 BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has two halves that only meet at a small, written contract:
 
-- **The simulator** (`src/sim/`, Brad) knows nothing about React or the screen. It turns circuit JSON into a running `Simulator` you can step, rewind and query.
-- **The UI** (`src/ui/` and `src/App.tsx`, Piper) knows nothing about how components compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [[API Contract]].
+- **The simulator** (`src/sim/`) knows nothing about React or the screen. It turns circuit JSON into a running `Simulator` you can step, rewind and query.
+- **The UI** (`src/ui/` and `src/App.tsx`) knows nothing about how components compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [[API Contract]].
 
 The seam is the circuit file: `{ version, components, wires, layout }`. The simulator reads `components` and `wires` and ignores `layout`; the UI reads all of it.
 
