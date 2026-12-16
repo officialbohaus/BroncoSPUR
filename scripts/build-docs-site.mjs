@@ -57,6 +57,8 @@ const pages = files
 const images = files.filter((f) => /\/mockups\/[^/]+\.(png|jpe?g|webp|gif|svg)$/i.test(f))
 mkdirSync(join(outDir, 'mockups'), { recursive: true })
 for (const img of images) copyFileSync(img, join(outDir, 'mockups', img.split('/').pop()))
+// Copied rather than linked as ../favicon.svg, so the docs keep their icon when opened on their own, outside the app.
+copyFileSync(join(root, 'public', 'favicon.svg'), join(outDir, 'favicon.svg'))
 if (images.length) {
     const figures = images.map((img) => {
         const name = img.split('/').pop()
