@@ -11,6 +11,8 @@ npx vitest run test/sim/wiring.test.ts  # one file
 
 Tests import from source with the `#src/*` alias, like the app does.
 
+Vitest skips `.claude/` (`vite.config.ts`), so the copies of `test/` inside local agent worktrees don't run with the real suite.
+
 ## Coverage and CI
 
 ```sh
