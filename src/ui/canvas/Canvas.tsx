@@ -16,6 +16,7 @@ import type { CircuitFile, Layout } from '#src/sim/types.ts'
 import type { Bends } from '../files/layout.ts'
 import { BendsContext, insertBend, nearPort, snap, tidy, type BendEditor } from './bends.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
+import { cx } from '../shared/cx.ts'
 
 const nodeTypes = { component: ComponentNode }
 const edgeTypes = { wire: WireEdge }
@@ -170,7 +171,7 @@ function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
         <ViewportPortal>
             {dots.map(d => (
                 <span key={`${d.x},${d.y}`}
-                    className={`junction${d.control ? ' junction-control' : ''}${hoveredPort === d.source ? ' junction-lit' : ''}`}
+                    className={cx('junction', d.control && 'junction-control', hoveredPort === d.source && 'junction-lit')}
                     style={{ transform: `translate(${d.x}px, ${d.y}px) translate(-50%, -50%)` }} />
             ))}
         </ViewportPortal>

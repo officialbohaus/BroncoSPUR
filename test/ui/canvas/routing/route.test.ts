@@ -95,7 +95,8 @@ describe('routeWires', () => {
     // Its tight gaps made libavoid slide wire ends along node edges (the
     // nudgeOrthogonalSegmentsConnectedToShapes option), so wires left ports sideways.
     test('on the stub, every wire runs orthogonally from handle to handle without crossing a node', () => {
-        const { nodes, wires } = stubGeometry as unknown as { nodes: NodeGeom[]; wires: { id: string; source: string; sourceHandle: string; target: string; targetHandle: string }[] }
+        type Wire = { id: string; source: string; sourceHandle: string; target: string; targetHandle: string }
+        const { nodes, wires } = stubGeometry as unknown as { nodes: NodeGeom[]; wires: Wire[] }
         const routes = routeWires(A, nodes, wires)
         const handle = (id: string, port: string) => nodes.find(n => n.id === id)!.ports.find(p => p.name === port)!
         expect(routes.size).toBe(wires.length)

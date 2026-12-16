@@ -4,6 +4,7 @@
 import { ALU_OP } from '#src/sim/shared/aluOps.ts'
 import type { BodyDef } from './types.ts'
 import { NodeId } from './parts.tsx'
+import { cx } from '../../shared/cx.ts'
 
 // ---------- shared ----------
 
@@ -174,7 +175,7 @@ export const sliceBody: BodyDef = {
         // the value is active data when something uses this slice's output
         // white when used, gray when not; a changed value flashes lime first
         const changedNow = isChanged(`${id}.out`)
-        const state = `${isActive(`${id}.out`) ? 'pv-s-on' : 'pv-s-off'}${changedNow ? ' pv-flash' : ''}`
+        const state = cx(isActive(`${id}.out`) ? 'pv-s-on' : 'pv-s-off', changedNow && 'pv-flash')
         const bits = bitsOf(input('in') ?? 0, L.width)
         const inRange = (i: number) => i <= L.hi && i >= L.lo
         const picked = bits.filter(b => inRange(b.index))
@@ -183,13 +184,13 @@ export const sliceBody: BodyDef = {
         return (
             <>
                 <span className="pv-shape-bg" aria-hidden="true" />
-                <svg key={changedNow ? `flash${version}` : 'svg'} className={`pv-slice-svg ${state}`} width={L.W} height={BODY_H} viewBox={`0 0 ${L.W} ${BODY_H}`}
+                <svg key={changedNow ? `flash${version}` : 'svg'} className={cx('pv-slice-svg', state)} width={L.W} height={BODY_H} viewBox={`0 0 ${L.W} ${BODY_H}`}
                     role="img" aria-label={`${id} = bits ${L.hi} to ${L.lo} = ${picked.map(b => b.bit).join('')}`}>
                     <title>{`${id} = bits [${L.hi}:${L.lo}] of the instruction`}</title>
                     <text x={0} y={NAME_BASELINE} className="pv-s-name">{id}</text>
                     {bits.map(({ index, bit }) => (
                         <rect key={index} x={L.tickX(index)} y={STRIP_Y} width={L.tickW} height={STRIP_H}
-                            className={`pv-s-tick${bit ? ' pv-s-1' : ''}${inRange(index) ? ' pv-s-in' : ''}`} />
+                            className={cx('pv-s-tick', bit === 1 && 'pv-s-1', inRange(index) && 'pv-s-in')} />
                     ))}
                     {/* The lens on the strip, the leaders and the magnified box. The outline is one
                         closed path with mitred joins, so no line ends show where a leader meets a

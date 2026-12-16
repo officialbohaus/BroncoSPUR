@@ -237,9 +237,10 @@ export class Simulator {
     }
 
     /**
-     * 
-     * @param id the component `id` of which to query inputs for.
-     * @returns A `Record` of key:values collected for the components inputs. Each key matches a parameter in the component's `evalute` method, mapping to the input value from some port that cycle. 
+     * The values on a component's inputs this cycle.
+     * @param id the component `id` whose inputs to read.
+     * @returns each input port's name, as the component's `evaluate` reads it, mapped to the
+     *   value on the wire that drives it, or 0 when nothing drives it.
      */
     private readInputs(id: string): Values {
         const vals: Values = {}

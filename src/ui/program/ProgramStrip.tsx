@@ -6,6 +6,7 @@ import { InstrHex, InstrTokens } from '../tracing/InstrTokens.tsx'
 import { pcPort } from '../session/program.ts'
 import { useSim, type SimView } from '../session/SimContext.ts'
 import { formatEffect, type CycleRecord } from '../session/cycleRecord.ts'
+import { cx } from '../shared/cx.ts'
 
 /**
  * The strip under the canvas (Decisions/UI, "Program strip"), in two parts:
@@ -157,7 +158,7 @@ function programSpan(sim: SimView['sim'], circuit: SimView['circuit']): { first?
  */
 function tornEdges(row: CycleRecord, first?: number, last?: number): string {
     if (row.word === null || first === undefined || last === undefined) return ''
-    return `${row.pc > first ? ' torn-top' : ''}${row.pc < last ? ' torn-bottom' : ''}`
+    return cx(row.pc > first && 'torn-top', row.pc < last && 'torn-bottom')
 }
 
 /** A row's instruction as plain text, or the end-of-program line. */
@@ -170,7 +171,7 @@ const plainText = (row: CycleRecord) => row.tokens ? row.tokens.map(t => t.text)
  */
 function InstrCard({ row, place, cls, torn, onBack, onEnd }: {
     row: CycleRecord; place: Place; cls: string
-    /** Torn-edge classes (tornEdges), e.g. ' torn-top torn-bottom'. */
+    /** Torn-edge classes (tornEdges), e.g. 'torn-top torn-bottom'. */
     torn: string
     onBack(): void; onEnd?: () => void
 }) {
@@ -180,7 +181,7 @@ function InstrCard({ row, place, cls, torn, onBack, onEnd }: {
     const clickable = !front && !away
     const effect = row.effect ? formatEffect(row.effect) : null
     return (
-        <div className={`instr-card ${place}${cls ? ` ${cls}` : ''}${torn}`} data-card={away ? undefined : row.cycle} data-place={place}
+        <div className={cx('instr-card', place, cls, torn)} data-card={away ? undefined : row.cycle} data-place={place}
             aria-hidden={away || undefined}
             onAnimationEnd={e => { if (away && e.target === e.currentTarget) onEnd?.() }}
             {...clickable && {

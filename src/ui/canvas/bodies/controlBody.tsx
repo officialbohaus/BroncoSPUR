@@ -6,6 +6,7 @@
 // amber when it's nonzero and used this cycle, dim otherwise; a don't-care shows X.
 import { CONTROL_SIGNALS, MIPS_CONTROL, type ControlRow } from '#src/sim/shared/decodeTables.ts'
 import type { BodyDef } from './types.ts'
+import { cx } from '../../shared/cx.ts'
 
 /** The instruction class each opcode stands for, shown in the header. */
 const MNEMONIC: Record<number, string> = { 0x00: 'R-type', 0x23: 'lw', 0x2B: 'sw', 0x04: 'beq', 0x08: 'addi' }
@@ -39,7 +40,8 @@ export const controlBody: BodyDef = {
                     const lit = value !== 0 && isActive(`${id}.${signal}`)
                     const digits = raw === null ? 'X'.repeat(width(signal)) : value.toString(2).padStart(width(signal), '0')
                     return (
-                        <span key={signal} className={`pv-control-col${lit ? ' pv-lit' : ''}${raw === null ? ' pv-dc' : ''}${i === 0 ? ' pv-first' : ''}${i === CONTROL_SIGNALS.length - 1 ? ' pv-last' : ''}`}
+                        <span key={signal} className={cx('pv-control-col', lit && 'pv-lit', raw === null && 'pv-dc',
+                            i === 0 && 'pv-first', i === CONTROL_SIGNALS.length - 1 && 'pv-last')}
                             style={{ left: portX(signal) - CELL / 2, width: CELL }}
                             title={`${signal} = ${raw === null ? 'X (don’t care, simulated as 0)' : digits}`}>
                             <span className="pv-control-name">{signal}</span>

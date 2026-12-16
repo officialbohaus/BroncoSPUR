@@ -8,6 +8,7 @@ import { dataMemId, regFileId, touchesMemory } from '../session/program.ts'
 import { circuitRegisters, hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
 import { useSim } from '../session/SimContext.ts'
 import { hueVars, useFieldLink } from '../tracing/fieldLink.ts'
+import { cx } from '../shared/cx.ts'
 
 // The state panel sections below the Inspector (Decisions/UI, "Left panel"):
 // Registers and Data memory. The PC and current instruction moved to the program strip
@@ -42,6 +43,10 @@ export function SimpleSection({ title, children, startOpen = true }: { title: st
     return <Section title={title} open={open} onToggle={() => setOpen(o => !o)}>{children}</Section>
 }
 
+
+/** A register file register as the panel reads it out: its name, signed decimal value and 32-bit hex. */
+const readout = (r: number, value: number) =>
+    ({ name: REG_NAMES[r], dec: toSigned(value >>> 0, 32), hex: formatValue(value, 32, 'hex') })
 /** The section header's format toggle: hex · dec → hex → bin → dec. */
 function FormatToggle({ format, onChange }: { format: PanelFormat; onChange(f: PanelFormat): void }) {
     return (
@@ -89,7 +94,7 @@ export function RegistersSection() {
     // Registers named by lit instruction fields (rs, rt, rd) take those fields' hues.
     const traced = (r: number) => {
         const keys = link.registers.get(r) ?? []
-        return { keys, cls: keys.length ? ` traced${keys.length > 1 ? ' trace-multi' : ''}` : '', style: hueVars(keys) }
+        return { keys, cls: cx(keys.length > 0 && 'traced', keys.length > 1 && 'trace-multi'), style: hueVars(keys) }
     }
     return (
         <Section title="Registers" open={open} onToggle={() => setOpen(o => !o)}>
@@ -118,15 +123,16 @@ export function RegistersSection() {
                     {listed.map(r => {
                         const isChanged = changed.has(stateKey(id, r))
                         const t = traced(r)
+                        const { name, dec, hex } = readout(r, regs[r])
                         return (
-                            <div key={r} className={`reg-chip${isChanged ? ' changed' : ''}${t.cls}`} style={t.style}>
-                                <button className="reg-chip-name" onClick={() => toggle(r, 'hidden')} title={`Hide ${REG_NAMES[r]}`}>
-                                    <span className="reg-chip-reg">{REG_NAMES[r]}</span>
+                            <div key={r} className={cx('reg-chip', isChanged && 'changed', t.cls)} style={t.style}>
+                                <button className="reg-chip-name" onClick={() => toggle(r, 'hidden')} title={`Hide ${name}`}>
+                                    <span className="reg-chip-reg">{name}</span>
                                     <span className="reg-chip-num">{r} · {formatRegNumber(r)}</span>
                                 </button>
-                                <span className="reg-chip-value" tabIndex={0} aria-label={`${REG_NAMES[r]} = ${toSigned(regs[r] >>> 0, 32)}, ${formatValue(regs[r], 32, 'hex')}`}>
-                                    {toSigned(regs[r] >>> 0, 32)}
-                                    <span className="reg-chip-hex" aria-hidden>{formatValue(regs[r], 32, 'hex')}</span>
+                                <span className="reg-chip-value" tabIndex={0} aria-label={`${name} = ${dec}, ${hex}`}>
+                                    {dec}
+                                    <span className="reg-chip-hex" aria-hidden>{hex}</span>
                                 </span>
                             </div>
                         )
@@ -136,15 +142,17 @@ export function RegistersSection() {
                     <div className="reg-hidden">
                         <div className="reg-hidden-label">Hidden</div>
                         <div className="reg-hidden-list">
-                            {hidden.map(r => (
-                                <button key={r}
-                                    className={`reg-hidden-name ${hiddenLook(regs[r], startValue(init, r), changed.has(stateKey(id, r)))}${traced(r).cls}`}
-                                    style={traced(r).style}
-                                    onClick={() => toggle(r, 'shown')}
-                                    title={`${REG_NAMES[r]} / ${r} = ${toSigned(regs[r] >>> 0, 32)} (${formatValue(regs[r], 32, 'hex')}). Click to show.`}>
-                                    {REG_NAMES[r]}
-                                </button>
-                            ))}
+                            {hidden.map(r => {
+                                const t = traced(r)
+                                const { name, dec, hex } = readout(r, regs[r])
+                                const look = hiddenLook(regs[r], startValue(init, r), changed.has(stateKey(id, r)))
+                                return (
+                                    <button key={r} className={cx('reg-hidden-name', look, t.cls)} style={t.style}
+                                        onClick={() => toggle(r, 'shown')} title={`${name} / ${r} = ${dec} (${hex}). Click to show.`}>
+                                        {name}
+                                    </button>
+                                )
+                            })}
                         </div>
                     </div>
                 )}

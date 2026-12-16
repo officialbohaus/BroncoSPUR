@@ -13,6 +13,7 @@ import { bodyFor } from './bodies/index.ts'
 import { activity, isActivePort } from '../tracing/activeWires.ts'
 import { hueVars, useFieldLink } from '../tracing/fieldLink.ts'
 import type { TraceKey } from '../tracing/fieldTrace.ts'
+import { cx } from '../shared/cx.ts'
 
 const POSITION: Record<Side, Position> = {
     left: Position.Left, right: Position.Right, top: Position.Top, bottom: Position.Bottom,
@@ -30,6 +31,8 @@ const OUT = 8             // how far a chip sticks out past the node's edge; its
 const CHIP_H = 16         // a one-line chip; stacked values grow it
 const CHIP_VPAD = 4       // vertical padding and border around a stacked value
 const TEXT_GAP = 10       // between the chips and the title
+const ROW_GAP = 8         // between chips in a top or bottom row, and before the first one
+const ROW_INSET = 6       // between a top or bottom row of chips and the body
 const BARE = { card: { across: 18, along: 12 }, pill: { across: 16, along: 0 } }  // padding where a side has no chips
 
 // Key in `collapsed` for a drawn body's own collapse (never a port name, which can't contain '#').
@@ -51,7 +54,22 @@ type Chip = {
     collapsed: boolean
     /** The output port whose value, format and change state the chip shows. */
     source: string
-    name: string; label: string; value?: StackedValue; width: number; height: number; port: string; bits: number; changed: boolean }
+    /** The port's name on this component, e.g. `sel`. */
+    name: string
+    /** The text on the chip: the name, a drawing's label for it, or a control signal's name. */
+    label: string
+    /** The value as drawn, or undefined when collapsed or there's nothing to show. */
+    value?: StackedValue
+    /** The chip's size in canvas px, worked out from its text. */
+    width: number
+    height: number
+    /** The full port id, `componentId.name`. */
+    port: string
+    /** The width of the value in bits. */
+    bits: number
+    /** Whether the source's value changed on the last clock edge (drawn lime). */
+    changed: boolean
+}
 
 /**
  * One component on the canvas: a full card for major units, a compact pill for the rest.
@@ -144,13 +162,13 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const across = (s: Side) => chips[s].length
         ? Math.max(...chips[s].map(c => c.width)) - OUT + TEXT_GAP : bodyDef?.padX ?? BARE[form].across
     const tallest = (s: Side) => Math.max(0, ...chips[s].map(c => c.height))
-    const along = (s: Side) => chips[s].length ? tallest(s) - OUT + 6 : BARE[form].along
-    const rowWidth = (s: Side) => chips[s].reduce((w, c) => w + c.width + 8, 8)
+    const along = (s: Side) => chips[s].length ? tallest(s) - OUT + ROW_INSET : BARE[form].along
+    const rowWidth = (s: Side) => chips[s].reduce((w, c) => w + c.width + ROW_GAP, ROW_GAP)
     // Ports sit on the canvas grid (portGrid.ts): a pitch of whole grid units, centred on
     // the side. Stacked values make chips taller, so the pitch grows with them.
     const pitch = (s: Side) => s === 'left' || s === 'right'
         ? portPitch(portsOn(s).length, Math.max(PORT_GAP[form], tallest(s) + PORT_SPACE))
-        : portPitch(portsOn(s).length, Math.max(PORT_GAP[form], ...chips[s].map(c => c.width + 8)))
+        : portPitch(portsOn(s).length, Math.max(PORT_GAP[form], ...chips[s].map(c => c.width + ROW_GAP)))
     const sideHeight = (s: Side) => portsOn(s).length * pitch(s)
     const sideWidth = (s: Side) => portsOn(s).length * pitch(s)
 
@@ -215,7 +233,8 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const summary = visual.summary?.(params ?? {})
 
     return (
-        <div className={`node node-${form}${selected ? ' node-selected' : ''}${shown?.slices.has(id) ? ' node-traced' : ''}${bodyDef ? ` pv-node ${bodyDef.className ?? ''}` : ''}`}
+        <div className={cx('node', `node-${form}`, selected && 'node-selected', shown?.slices.has(id) && 'node-traced',
+            bodyDef && 'pv-node', bodyDef?.className)}
             style={{ minWidth, height, padding, ...hueVars(shown?.slices.get(id) ?? []) }}>
             {(Object.entries(ports) as [Side, string[]][]).flatMap(([side, names]) =>
                 names.map((name, i) => {
@@ -229,7 +248,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
                         <div key={name}>
                             {/* Where a field trace stops, the handle becomes its end marker. */}
                             <Handle id={name} type={widths.has(name) ? 'source' : 'target'}
-                                className={endKeys(name) ? `trace-end${endKeys(name)!.length > 1 ? ' trace-multi' : ''}` : undefined}
+                                className={endKeys(name) ? cx('trace-end', endKeys(name)!.length > 1 && 'trace-multi') : undefined}
                                 position={POSITION[side]} isConnectable={false} style={{ ...handlePos, ...hueVars(endKeys(name) ?? []) }} />
                             {/* keyed by version when changed, so the "updated" flash replays every step */}
                             {chip && <PortChip key={chip.control ? (pulses(chip) ? `pulse${version}` : 'chip') : chip.changed ? `flash${version}` : 'chip'}
@@ -278,18 +297,27 @@ function PortChip({ chip, side, style, pulse, onToggle, onCycle, onHover }: Chip
             title={collapsed ? `Show ${chip.source}` : `Hide ${chip.source}`}>{chip.label}</button>
         : <span key="name" className="port-name" title={chip.control ? `${chip.source} → ${chip.port}: a control signal, hover to trace` : chip.port}>{chip.label}</span>
     const peek = hasValue && collapsed && (
-        <button key="peek" className={`port-value-peek nodrag nopan${chip.input ? ' port-value-in' : ''}${chip.changed ? ' changed' : ''}`}
+        <button key="peek" className={cx('port-value-peek nodrag nopan', chip.input && 'port-value-in', chip.changed && 'changed')}
             onClick={stop(onToggle)} title={`Show ${chip.source}`} aria-label={`Show ${chip.source}`} />
     )
     const value = chip.value !== undefined && (
-        <button key="value" className={`port-value nodrag nopan${chip.input ? ' port-value-in' : ''}${chip.changed && !chip.control ? ' changed' : ''}`}
+        <button key="value" className={cx('port-value nodrag nopan', chip.input && 'port-value-in', chip.changed && !chip.control && 'changed')}
             onClick={stop(onCycle)} disabled={chip.bits === 1 || chip.control}
             title={chip.bits > 1 ? 'Change format (hex → bin → dec)' : undefined}>
             <ValueText value={chip.value} />
         </button>
     )
     return (
-        <span className={`port-chip port-chip-${side}${!chip.input && hasValue ? ' port-chip-out' : ''}${chip.active ? ' pv-chip-on' : ' pv-chip-off'}${chip.traced.length ? ' pv-chip-trace' : ''}${chip.traced.length > 1 ? ' trace-multi' : ''}${chip.changed && !chip.control ? ' pv-flash' : ''}${chip.control ? ' pv-chip-control' : ''}${pulse ? ' pv-pulse' : ''}`}
+        <span className={cx(
+            'port-chip', `port-chip-${side}`,
+            !chip.input && hasValue && 'port-chip-out',
+            chip.active ? 'pv-chip-on' : 'pv-chip-off',
+            chip.traced.length > 0 && 'pv-chip-trace',
+            chip.traced.length > 1 && 'trace-multi',
+            chip.changed && !chip.control && 'pv-flash',
+            chip.control && 'pv-chip-control',
+            pulse && 'pv-pulse',
+        )}
             style={{ ...style, ...hueVars(chip.traced) }}
             onMouseEnter={() => onHover(chip.port)} onMouseLeave={() => onHover(null)}>
             {chip.input ? [peek, value, name] : [name, peek, value]}

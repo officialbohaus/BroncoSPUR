@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import type { Token } from '#src/sim/tools/disassembler.ts'
 import { hue, hueVars, tokenKey, useFieldLink } from './fieldLink.ts'
 import { useSim } from '../session/SimContext.ts'
+import { cx } from '../shared/cx.ts'
 
 /**
  * The current instruction's text, each field-backed token linked to the datapath:
@@ -19,7 +20,7 @@ export function InstrTokens({ tokens }: { tokens: Token[] }) {
         const pinned = fieldPins.includes(key)
         return (
             <span key={i} role="button" tabIndex={0} style={hueVars([key])} aria-pressed={pinned}
-                className={`tok nodrag nopan${link.lit(key) ? ' tok-lit' : ''}${pinned ? ' tok-pinned' : ''}`}
+                className={cx('tok nodrag nopan', link.lit(key) && 'tok-lit', pinned && 'tok-pinned')}
                 title={pinned ? `Unpin ${t.fields!.join(' + ')}` : `${t.fields!.join(' + ')}: click to pin its path`}
                 onMouseEnter={() => setFieldHover(key)}
                 onMouseLeave={() => setFieldHover(null)}

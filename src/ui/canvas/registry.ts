@@ -3,11 +3,10 @@
 // A test checks that every library type has an entry, and that each entry
 // places exactly the ports `describe()` reports.
 
+import type { IconName } from '../shared/Icon.tsx'
+
 /** A side of a node that ports can sit on. */
 export type Side = 'left' | 'right' | 'top' | 'bottom'
-
-/** The card icons (Icon.tsx) a registry entry can use. */
-type IconName = 'register' | 'memory' | 'alu' | 'cpu' | 'regfile'
 
 /** Port names by side, each side in drawing order (top→bottom or left→right). */
 type PortSides = Partial<Record<Side, string[]>>
@@ -18,7 +17,7 @@ export type Visual = {
     title: string
     /** Major units are full cards with an icon; everything else is a compact pill. */
     form: 'card' | 'pill'
-    /** A card's icon. Pills have none. */
+    /** A card's icon, any icon Icon.tsx can draw. Pills have none. */
     icon?: IconName
     /**
      * Every port, by side, in drawing order. A function when the ports depend on the
