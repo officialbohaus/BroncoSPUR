@@ -33,7 +33,7 @@ The reference is **generated from doc comments written in the code**, not inferr
 
 ## Registration: a generated index
 
-- **`src/sim/components/index.ts` is generated and checked in.** It imports every component file and exports a map from type name to factory, `as const`, so each entry keeps its exact type. `library.ts` re-exports it. `library`, `describe()` and `libraryTypes()` don't change, so the UI and the [[API Contract]] are unaffected.
+- **`src/sim/components/index.ts` is generated and checked in.** It imports every component file and exports a map from type name to factory, `as const`, so each entry keeps its exact type. `library.ts` re-exports it. `library` and `describe()` don't change (`libraryTypes()` was removed in #84; use `Object.keys(library)`), so the UI and the [[API Contract]] are unaffected.
 - **`scripts/gen-components.ts`** writes the index and the reference sheet (`Code/Component Reference.md`). It runs with `npm run gen:components`, and before `npm run docs:site`. It runs in plain Node, which strips the types itself, so the sim's imports carry their `.ts` extension.
 - **A Vite plugin** regenerates only the index, while the dev server or watch-mode tests run. It writes only when the text changed, so it can't loop on its own output. It's optional: without it, this is the same design with "run the command" as the only way to regenerate.
   - *(Built 2026-12-09)* It reacts to edits as well as to files being added, removed or renamed: the index carries each type's params and doc text for typed entries, so an edit can change it. Since it writes only when the index's text changes, most edits write nothing. The sheet is still regenerated only by the command.

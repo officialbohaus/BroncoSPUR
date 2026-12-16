@@ -21,7 +21,7 @@ Slice: { title: 'Slice', form: 'pill', ports: { left: ['in'], right: ['out'] },
 | `summary` | Optional text after the title, from the component's params: a Constant's value, a Slice's bit range |
 | `showValues` | `false` hides values on the outputs, for Constants (the value is in the title) |
 
-Also here: `isControlSource(type)` (true for `Control`, `AluControl` and `SwitchBank`, whose output wires are drawn as control wires), `visualFor(type)` (throws on an unregistered type), `portsOf(visual, params)` and `sideOf(visual, port, params)`.
+Also here: `isControlSource(type)` (true for `Control`, `AluControl` and `SwitchBank`, whose output wires are drawn as control wires), `visualFor(type)` (throws on an unregistered type) and `portsOf(visual, params)`.
 
 `test/ui/canvas/registry.test.ts` checks that **every library type has an entry** and that **each entry places exactly the ports `describe()` reports**, once each. Adding a sim component makes this fail until its entry is added, by design.
 
@@ -86,14 +86,14 @@ The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") i
 
 | File | Role |
 |---|---|
-| `index.ts` | `bodyFor(type)` and the table of drawn types; imports `bodies.css` |
+| `index.ts` | `bodyFor(type)` and the table of drawn types (`TABLE`) |
 | `types.ts` | The `BodyDef` and `BodyProps` types |
 | `shapeBodies.tsx` | The Mux, ALU and Slice drawings |
 | `memoryBodies.tsx` | RegFile, InstrMem and DataMem contents |
 | `controlBody.tsx` | Control as a microcode word over its bottom ports |
 | `switchBody.tsx` | SwitchBank as a row of switches beside its output ports; clicking one calls the Session's `set()` (`useSession()`) |
 | `parts.tsx` | Small components the bodies share (cell values, titles, rows, the id label) |
-| `bodies.css` | All `body-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |
+| `bodies.css` | All `body-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks; `main.tsx` loads it last, after the other sheets |
 
 Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inputs are used this cycle, backwards from the clock edge, and `canvas/ControlBreak.tsx` draws a control wire as two stubs with break marks.
 

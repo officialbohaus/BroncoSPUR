@@ -134,6 +134,10 @@ _Avoid_: undefined, null
 The two forms a component is drawn in: a card is a large box with port chips (the ALU), a pill is a small label (a Slice).
 _Avoid_: tier
 
+**Drawn body**:
+A component's schematic drawing inside its node, such as a mux's trapezoid or the ALU's op box, from `bodyFor(type)`.
+_Avoid_: proto, visual
+
 **Port chip**:
 The tab on a component's edge that shows one port's name and current value.
 _Avoid_: port label, badge

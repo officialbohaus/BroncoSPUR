@@ -38,7 +38,7 @@ main.tsx
          ├─ aside.panel      Inspector · RegistersSection · DataMemorySection   (StatePanel.tsx)
          ├─ main.canvas      <ReactFlowProvider><Canvas/></ReactFlowProvider> + error box
          │  └─ Canvas        React Flow + RoutesContext (libavoid routes)
-         │     ├─ ComponentNode   one per component: port chips + body or drawing (proto)
+         │     ├─ ComponentNode   one per component: port chips + body or drawing (bodyFor)
          │     └─ WireEdge        one per wire: routed path, labels, trace stripes
          │                        (control wires → ControlBreak stubs)
          └─ ProgramStrip     instruction cards + step controls + listing
@@ -140,4 +140,4 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Tests
 
-The pure modules have unit tests in `test/ui/`: `changes`, `trace`, `program`, `registers`, `fieldTrace`, `format`, `portGrid`, `registry`, `toFlow`, `layoutSource`, and `routing/` (geometry, and routing against the real libavoid build). React components are checked by running the app in a browser. See [[Code/Testing|Testing]].
+The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `session/` (`session`, `changes`, `cycleRecord`, `program`, `mode`), `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/fieldTrace`, and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [[Code/Testing|Testing]].

@@ -71,6 +71,13 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `canvas/bends.test.ts` | Bend point editing: snapping to the grid, distance along a route, where a new point goes, moving and removing one, merging a point onto its neighbour, and keeping points away from ports. See [[Code/Wire Routing\|Wire Routing]]. |
 | `canvas/routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [[Code/Wire Routing\|Wire Routing]]. |
 | `canvas/routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
+| `canvas/nodeLayout.test.ts` | Node size (`layoutNode`): a node with no ports is its form's minimum, rounded up to two grid units; ports down a side, taller (stacked) chips and a row along the top grow it; a drawn body grows it to fit; a fixed height wins |
+| `canvas/dotGrid.test.ts` | Edit mode's dots sit on snap points |
+| `session/session.test.ts` | The `Session`: cycle 0 with one record; Step pushes a record and lights what changed, Back pops both; a new `CycleView` after each change and the same one until then; subscribers hear every change until they unsubscribe; a failed `set` keeps the cycle, shows the error and blocks Step until dismissed; Reset and load go back to cycle 0 and move the `epoch` on; Step turns off at the end of the program |
+| `session/cycleRecord.test.ts` | Cycle records for the Demo program, one per cycle with its effect; a branch not taken, then taken; none without an InstrMem; `formatEffect` in signed decimal, and a write to `$zero` shown as discarded |
+| `session/mode.test.ts` | The clock keys: ← and → are Back and Step in both modes; ⌘Z and ⇧⌘Z (or Ctrl) are Undo and Redo in Edit mode and swallowed in Simulate mode, so ⌘Z never moves the clock; → does nothing while Step is disabled; text fields and selects keep their keys |
+| `panels/registers.test.ts` | Which registers are listed (`splitRegisters`): the special ones, those away from their starting value (from `init`), those written; clicks overriding either way; `hiddenLook`'s colours; `writtenRegisters`; `circuitRegisters` |
+| `tracing/fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |
 
 ## Guard tests
 
