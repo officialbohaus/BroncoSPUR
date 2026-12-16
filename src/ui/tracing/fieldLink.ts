@@ -10,7 +10,7 @@ import type { CSSProperties } from 'react'
 import { bits } from '#src/sim/bits.ts'
 import type { Field, Token } from '#src/sim/tools/disassembler.ts'
 import { FIELD_BITS, traceFields, type TraceKey, type Traces } from './fieldTrace.ts'
-import { useSim } from '../session/SimContext.ts'
+import { useCanvasHover, useCycle, useSession, useTracedFields } from '../session/SessionContext.ts'
 
 /** The key a token's trace goes by: its first field (`rs`; `opcode` for the mnemonic), or undefined for punctuation. */
 export const tokenKey = (t: Token): Field | undefined => t.fields?.[0]
@@ -88,14 +88,12 @@ type FieldLink = {
     registers: ReadonlyMap<number, readonly Field[]>
 }
 
-/**
- * The field traces for the current hover and pins, for the canvas, the program strip
- * and the Registers panel. The pinned keys and the hovered one are traced together
- * (traceFields), so they combine where they meet. Cheap to call from every wire and
- * node: the traces are cached per sim version.
- */
-export function useFieldLink(): FieldLink {
-    const { sim, circuit, version, records, fieldHover, fieldPins, hovered, hoveredPort, hoveredNode } = useSim()
+// The groups to trace: the pinned keys and the hovered one, each with its token's fields.
+// Shared by useFieldTraces and useFieldLink so both trace exactly the same thing.
+function useTraced() {
+    const { circuit } = useSession()
+    const { sim, version, records } = useCycle()
+    const { fieldHover, fieldPins } = useTracedFields()
     const tokens = records.at(-1)?.tokens ?? []
     const fieldsOf = (key: Field) => tokens.find(t => tokenKey(t) === key)?.fields
     const groupsFor = (keys: readonly Field[]) => keys.flatMap(key => {
@@ -105,6 +103,29 @@ export function useFieldLink(): FieldLink {
     const keys = fieldHover && !fieldPins.includes(fieldHover) ? [...fieldPins, fieldHover] : fieldPins
     const groups = groupsFor(keys)
     const shown = groups.length ? traceFields(circuit, sim, version, groups) : null
+    return { circuit, sim, version, records, fieldPins, fieldsOf, groupsFor, groups, shown }
+}
+
+/**
+ * Only the traces to draw (pinned and hovered together), or null if none: for the
+ * nodes and the canvas, which don't light tokens. Unlike useFieldLink it doesn't
+ * re-render its caller when the mouse moves over a wire, port or node.
+ */
+export function useFieldTraces(): Traces | null {
+    return useTraced().shown
+}
+
+/**
+ * The field traces for the current hover and pins, for the wires, the program strip
+ * and the Registers panel. The pinned keys and the hovered one are traced together
+ * (traceFields), so they combine where they meet. Cheap to call from every wire: the
+ * traces are cached per sim version. Re-renders its caller on every hover, since
+ * `lit` follows the wire, port and node under the mouse; use useFieldTraces where
+ * only the traces are needed.
+ */
+export function useFieldLink(): FieldLink {
+    const { circuit, sim, version, records, fieldPins, fieldsOf, groupsFor, groups, shown } = useTraced()
+    const { hovered, hoveredPort, hoveredNode } = useCanvasHover()
     const on = (t: Traces, key: Field) =>
         (hovered !== null && !!t.wires.get(hovered)?.includes(key))
         || (hoveredPort !== null && !!t.ports.get(hoveredPort)?.includes(key))

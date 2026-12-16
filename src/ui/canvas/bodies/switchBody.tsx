@@ -3,7 +3,7 @@
 // signal flips, a wider one counts up and wraps), between clock edges, through
 // Simulator.set(). Following the control rule, a switch is amber when it's nonzero and
 // used this cycle, dim otherwise.
-import { useSim } from '../../session/SimContext.ts'
+import { useSession } from '../../session/SessionContext.ts'
 import type { BodyDef } from './types.ts'
 
 const ROW = 24      // the right-side port pitch (portGrid: at least 24px apart on a card)
@@ -18,7 +18,7 @@ export const switchBankBody: BodyDef = {
     bareSides: ['right'],
     className: 'body-switches',
     Body({ id, params, state, portY, isActive }) {
-        const { set } = useSim()
+        const { set } = useSession()
         const values = (state ?? {}) as Record<string, number>
         return (
             <>

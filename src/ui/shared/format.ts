@@ -2,7 +2,7 @@ import { toSigned } from '#src/sim/bits.ts'
 
 // Value display rules from docs/BroncoSPUR/Decisions/UI.md ("Wire values").
 
-/** How a value is shown on the canvas and in the Inspector. Chosen per driving port (SimContext's `formatOf`). */
+/** How a value is shown on the canvas and in the Inspector. Chosen per driving port (`useFormats().formatOf`). */
 export type Format = 'hex' | 'bin' | 'dec'
 
 const CYCLE: Format[] = ['hex', 'bin', 'dec']

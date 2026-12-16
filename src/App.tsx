@@ -4,7 +4,9 @@ import { DEFAULT_TEMPLATE, templates } from '#src/templates/index.ts'
 import { Canvas } from '#src/ui/canvas/Canvas.tsx'
 import { Icon } from '#src/ui/shared/Icon.tsx'
 import { Inspector } from '#src/ui/panels/Inspector.tsx'
-import { SimContext, useSimulator } from '#src/ui/session/SimContext.ts'
+import { Session } from '#src/ui/session/session.ts'
+import { SessionProvider } from '#src/ui/session/SessionProvider.tsx'
+import { useCycle, useSession } from '#src/ui/session/SessionContext.ts'
 import { setTheme, useTheme } from '#src/ui/shared/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/panels/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/program/ProgramStrip.tsx'
@@ -34,6 +36,7 @@ function App() {
     // Held here, not in Workbench, so the mode survives picking another circuit.
     const [mode, setMode] = useState<Mode>('simulate')
 
+    // triggers on changes to autosave entry
     useEffect(() => saveAutosave(autosave), [autosave])
 
     const setOpenAndSave = (next: OpenCircuit) => {
@@ -85,15 +88,16 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
     // Read once, when this circuit is opened: a layout edit changes `open.circuit`'s layout, not the sim.
     const [{ circuit, programs, home }] = useState(() => ({ circuit: open.circuit, programs: open.programs, home: open.home }))
     const [programIndex, setProgramIndex] = useState(0)
-    const view = useSimulator(circuit, programs[0]?.words)
+    // One Session per Workbench: App keys Workbench by circuit, so another circuit gets a new one.
+    const [session] = useState(() => new Session(circuit, programs[0]?.words))
     const [selected, setSelected] = useState<string | null>(null)
     const [importError, setImportError] = useState<string | null>(null)
 
-    useClockKeys(view, mode)
+    useClockKeys(session, mode)
 
     const choose = (i: number) => {
         setProgramIndex(i)
-        view.load(programs[i].words)
+        session.load(programs[i].words)
     }
 
     const importFile = async (file: File) => {
@@ -105,7 +109,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
     }
 
     return (
-        <SimContext value={view}>
+        <SessionProvider session={session}>
             <div className="app">
                 <header className="header">
                     <div className="brand">
@@ -150,14 +154,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
                     <ReactFlowProvider>
                         <Canvas onSelect={setSelected} home={home} onLayout={onLayout} onReset={onReset} />
                     </ReactFlowProvider>
-                    {view.error && (
-                        <div className="sim-error" role="alert">
-                            <strong>Step failed</strong>
-                            <span>{view.error}</span>
-                            <span className="muted">Back or Reset to continue.</span>
-                            <button className="sim-error-close" onClick={view.dismissError} title="Dismiss">×</button>
-                        </div>
-                    )}
+                    <StepError />
                     {importError && (
                         <div className="sim-error" role="alert">
                             <strong>Couldn’t import that file</strong>
@@ -170,7 +167,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
 
                 <ProgramStrip />
             </div>
-        </SimContext>
+        </SessionProvider>
     )
 }
 
@@ -188,6 +185,22 @@ function useClockKeys(clock: Clock, mode: Mode) {
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
     }, [clock, mode])
+}
+
+/** The error from the last Step that failed, until Back, Reset or dismissing it. */
+// Its own component, so a Step re-renders this box rather than the whole Workbench.
+function StepError() {
+    const { error } = useCycle()
+    const { dismissError } = useSession()
+    if (!error) return null
+    return (
+        <div className="sim-error" role="alert">
+            <strong>Step failed</strong>
+            <span>{error}</span>
+            <span className="muted">Back or Reset to continue.</span>
+            <button className="sim-error-close" onClick={dismissError} title="Dismiss">×</button>
+        </div>
+    )
 }
 
 /**

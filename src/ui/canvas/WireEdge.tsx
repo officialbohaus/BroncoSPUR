@@ -1,7 +1,7 @@
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useReactFlow, useStore, type EdgeProps } from '@xyflow/react'
 import { useRef } from 'react'
 import { formatStacked } from '../shared/format.ts'
-import { useSim } from '../session/SimContext.ts'
+import { useCanvasHover, useCycle, useFormats, useSession } from '../session/SessionContext.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
 import { ValueText } from '../shared/ValueText.tsx'
 import { midpoint, pathD } from './routing/geometry.ts'
@@ -31,7 +31,10 @@ import type { Pt } from './routing/geometry.ts'
  */
 export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const { id, source, target, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
-    const { sim, circuit, version, pinned, hovered, hoveredPort, changed, formatOf, cycleFormat } = useSim()
+    const { circuit } = useSession()
+    const { sim, version, changed } = useCycle()
+    const { pinned, hovered, hoveredPort } = useCanvasHover()
+    const { formatOf, cycleFormat } = useFormats()
     const { routes, hops } = useRoutes()
     const editing = useMode() === 'edit'
     const link = useFieldLink()

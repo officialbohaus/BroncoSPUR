@@ -91,7 +91,7 @@ The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") i
 | `shapeBodies.tsx` | The Mux, ALU and Slice drawings |
 | `memoryBodies.tsx` | RegFile, InstrMem and DataMem contents |
 | `controlBody.tsx` | Control as a microcode word over its bottom ports |
-| `switchBody.tsx` | SwitchBank as a row of switches beside its output ports; clicking one calls `set()` from `SimContext` |
+| `switchBody.tsx` | SwitchBank as a row of switches beside its output ports; clicking one calls the Session's `set()` (`useSession()`) |
 | `parts.tsx` | Small components the bodies share (cell values, titles, rows, the id label) |
 | `bodies.css` | All `body-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks |
 

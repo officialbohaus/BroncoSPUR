@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { formatStacked, type StackedValue } from '../shared/format.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { isControlSource, portsOf, type Side } from './registry.ts'
-import { useSim } from '../session/SimContext.ts'
+import { useCycle, useFormats, useHoverActions, useSession } from '../session/SessionContext.ts'
 import type { ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { measure } from '../shared/measure.ts'
 import { ValueText } from '../shared/ValueText.tsx'
@@ -11,7 +11,7 @@ import { gridCentre, portOffset, portPitch, snapSpan } from './portGrid.ts'
 import { driverOf } from '../session/program.ts'
 import { bodyFor } from './bodies/index.ts'
 import { activity, isActivePort } from '../tracing/activeWires.ts'
-import { hueVars, useFieldLink } from '../tracing/fieldLink.ts'
+import { hueVars, useFieldTraces } from '../tracing/fieldLink.ts'
 import type { TraceKey } from '../tracing/fieldTrace.ts'
 import { cx } from '../shared/cx.ts'
 
@@ -82,8 +82,11 @@ type Chip = {
  */
 export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) {
     const { visual, id, params, type } = data
-    const { sim, circuit, version, formatOf, cycleFormat, setHoveredPort, changed } = useSim()
-    const shown = useFieldLink().shown
+    const { circuit } = useSession()
+    const { sim, version, changed } = useCycle()
+    const { setHoveredPort } = useHoverActions()
+    const { formatOf, cycleFormat } = useFormats()
+    const shown = useFieldTraces()
     // A type with a schematic drawing (bodies/) draws its own body.
     const bodyDef = bodyFor(type)
     // Input chips get a value too, mirrored (value | name) and collapsed by default.

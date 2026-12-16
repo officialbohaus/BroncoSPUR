@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import type { Token } from '#src/sim/tools/disassembler.ts'
 import { hue, hueVars, tokenKey, useFieldLink } from './fieldLink.ts'
-import { useSim } from '../session/SimContext.ts'
+import { useHoverActions, useTracedFields } from '../session/SessionContext.ts'
 import { cx } from '../shared/cx.ts'
 
 /**
@@ -12,7 +12,8 @@ import { cx } from '../shared/cx.ts'
  * `nodrag nopan` so it works inside a canvas node (the instruction memory's drum).
  */
 export function InstrTokens({ tokens }: { tokens: Token[] }) {
-    const { fieldPins, togglePin, setFieldHover } = useSim()
+    const { fieldPins } = useTracedFields()
+    const { togglePin, setFieldHover } = useHoverActions()
     const link = useFieldLink()
     return <>{tokens.map((t, i) => {
         const key = tokenKey(t)

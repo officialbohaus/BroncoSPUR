@@ -26,8 +26,8 @@ The seam is the circuit file: `{ version, components, wires, layout }`. The simu
           │  step / back / reset         <Canvas>  ComponentNode, WireEdge
           │  get("alu.out")                      │
           │  inspect("pc")                       ├─ useWireRoutes ── libavoid routes
-          └──────────────► SimContext ◄──────────┘   junction dots, wire jumps
-                           (version bump re-renders everything that reads the sim)
+          └──────────────► Session ◄─────────────┘   junction dots, wire jumps
+                           (each change re-renders what reads the cycle)
 ```
 
 ## Files
@@ -61,7 +61,9 @@ src/
     index.ts            the templates the header's circuit picker offers, with their programs
   ui/
     session/
-      SimContext.ts     owns the Simulator; step/back/reset/load/set, pin and hover, formats, change tracking
+      session.ts        the Session: owns the Simulator and its histories; step/back/reset/load/set
+      SessionContext.ts the hooks: useSession, useCycle, useCanvasHover, useTracedFields, useHoverActions, useFormats
+      SessionProvider.tsx provides the Session and the shared hover, pin and format state
       changes.ts        per-cycle snapshots: what changed on the last clock edge
       cycleRecord.ts    one cycle record per cycle: PC, instruction tokens, what Step will do
       program.ts        finds the PC, RegFile and DataMem; end of program; memory access
@@ -121,7 +123,7 @@ scripts/                docs site generator (npm run docs:site); component index
 | [[Code/Component Reference\|Component Reference]] | Generated: every component type's params, defaults, ports and examples |
 | [[Code/Component Library\|Component Library]] | What a component is, the library, `describe()`, param checking, the bit helpers and the types |
 | [[Code/UI Overview\|UI Overview]] | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
-| [[Code/UI Architecture\|UI Architecture]] | App layout, `SimContext`, how the UI re-renders around a mutable sim, the canvas, the Inspector, change tracking, layout tools |
+| [[Code/UI Architecture\|UI Architecture]] | App layout, the `Session` and its hooks, how the UI re-renders around a mutable sim, the canvas, the Inspector, change tracking, layout tools |
 | [[Code/Nodes and Port Chips\|Nodes and Port Chips]] | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
 | [[Code/Wire Routing\|Wire Routing]] | libavoid setup and why each setting is what it is, fan-out, junctions, wire jumps, performance |
 | [[Code/Testing\|Testing]] | What each test file covers, the guard tests, and how to run them |

@@ -16,31 +16,34 @@
 
 `Section` (in `StatePanel.tsx`) keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies. Registers first lists every `Register` component in the circuit (the PC), always, as a chip with its id, its width and its value in short hex (`circuitRegisters`). Then, under its own heading, the register file: it lists in full only the special registers, those away from their starting value and those written so far; `splitRegisters` and `writtenRegisters` in `registers.ts` decide (written registers come from past cycle records' effects), with the user's clicks as `Overrides` (kept in `RegistersSection`'s state), and the rest go in a compact "Hidden" block of names coloured by `hiddenLook`. Listed registers are chips in a two-column grid (`.reg-chip`): name with `n · formatRegNumber(n)` beneath, and the value in signed decimal with the hex word in a CSS-only pop-up (`.reg-chip-hex`, shown on hover or focus). Data memory has a format toggle in the header: hex · dec (the default) → hex → bin → dec (`PanelFormat` in `format.ts`); Registers has none, since its values are decimal with hex on hover. Data memory starts collapsed and opens the first time `touchesMemory()` is true, i.e. an `lw` or `sw` is the current instruction. For a `RegFile`, the Inspector shows only the registers the current instruction reads and writes.
 
-## Keeping React in step with the sim: `SimContext`
+## Keeping React in step with the sim: the `Session`
 
-The `Simulator` is an ordinary mutable object; React doesn't know when it changes. `src/ui/session/SimContext.ts` bridges the two:
+The `Simulator` is an ordinary mutable object; React doesn't know when it changes. A **`Session`** (`src/ui/session/session.ts`) owns it, with no React in it:
 
-- **`useSimulator(circuit)`** creates the `Simulator` once (`useState(() => new Simulator(circuit))`) and a `version` counter. Every action that changes the sim (`step`, `back`, `reset`) mutates it and then bumps `version`.
-- The hook returns a **`SimView`** object that includes `version`. `App` provides it through `SimContext`, and every component that reads the sim calls `useSim()`. Because `version` changes, the context value changes, and everything reading it re-renders and calls `sim.get(...)` again.
+- `Workbench` creates one `Session` per opened circuit (`useState(() => new Session(circuit, program))`). Every action that changes the sim (`step`, `back`, `reset`, `load`, `set`) mutates it, updates the snapshots and cycle records, bumps `version`, and calls its subscribers.
+- **`session.cycle`** is a `CycleView`: a new object after each change, the same object until then. `useCycle()` reads it with `useSyncExternalStore`, so a change re-renders exactly the components that call `useCycle()`.
 - Components never hold on to sim values in their own state; they read them fresh on each render.
 
-What `SimView` carries:
+`SessionProvider` (`SessionProvider.tsx`) wraps the screen and shares the `Session` and the UI state around it, in contexts split by what changes them. The hooks are in `SessionContext.ts`:
 
-| Member | Purpose |
-|---|---|
-| `sim`, `circuit`, `version` | The simulator, the circuit file, the change counter |
-| `step()`, `back()`, `reset()`, `load(words)` | Drive the sim, update change tracking and the cycle records, bump `version`. `back()` checks `canBack` first. `reset()` and `load()` also clear the pinned wire, the field pins and the error. |
-| `set(id, key, value)` | Sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The cycle stays put; the current cycle's snapshot and cycle record are replaced, not pushed. |
-| `records` | The cycle records so far, the current cycle last (empty without an InstrMem) |
-| `error`, `dismissError()` | The message from a Step that threw. `sim.step()` is all or nothing, so the sim is still on the same cycle; Back, Reset and load clear it. |
-| `canStep` | False once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set |
-| `pinned` / `setPinned` | The wire whose value tooltip is pinned (an edge id) |
-| `hovered` / `setHovered` | The wire under the mouse |
-| `hoveredPort` / `setHoveredPort` | The port chip under the mouse, whose wires light up |
-| `hoveredNode` / `setHoveredNode` | The node under the mouse (a traced Slice lights its token) |
-| `fieldHover` / `setFieldHover`, `fieldPins`, `togglePin`, `clearPins` | The hovered instruction token and the pinned ones, named by their first field (`rs`; `opcode` for the mnemonic). Pins name fields, so they stay across Step; Reset, load and clicking empty canvas clear them. |
-| `formatOf(port, width)`, `cycleFormat(port, width)` | The display format per **driving** port, shared by its chip, all its wires and the Inspector. Defaults to binary at 5 bits or fewer, hex otherwise. |
-| `changed` | What changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`) |
+| Hook | Gives | Re-renders its caller on |
+|---|---|---|
+| `useSession()` | The `Session`: `circuit`, `step()`, `back()` (checks `canBack` first), `reset()`, `load(words)`, `set(id, key, value)`, `dismissError()`, `epoch` | Never |
+| `useCycle()` | `sim`, `version`, `changed`, `records`, `canStep`, `error` | Every Session change |
+| `useCanvasHover()` | `hovered` (the wire under the mouse), `hoveredPort` (its wires light up), `hoveredNode` (a traced Slice lights its token), `pinned` (the wire whose value label is pinned) | A hover or pin |
+| `useTracedFields()` | `fieldHover` and `fieldPins`: the hovered instruction token and the pinned ones, named by their first field (`rs`; `opcode` for the mnemonic). Pins name fields, so they stay across Step. | A token hover or pin |
+| `useHoverActions()` | The setters for those two, plus `togglePin` and `clearPins` | Never |
+| `useFormats()` | `formatOf(port, width)`, `cycleFormat(port, width)`: the display format per **driving** port, shared by its chip, all its wires and the Inspector. Defaults to binary at 5 bits or fewer, hex otherwise. | A format change |
+
+More on what they carry:
+
+- **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The cycle stays put; the current cycle's snapshot and cycle record are replaced, not pushed.
+- **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
+- **`error`** is the message from a Step that threw. `sim.step()` is all or nothing, so the sim is still on the same cycle; Back, Reset and load clear it.
+- **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
+- **`changed`** is what changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`).
+- **`epoch`** goes up on `reset()` and `load()`. `SessionProvider` clears the pinned wire and the field pins when it does; clicking empty canvas clears them too.
+- `useFieldTraces()` (`tracing/fieldLink.ts`) gives only the traces to draw, for the nodes and the canvas; `useFieldLink()` adds which tokens and registers are lit, which follows the canvas hover.
 
 The Back button is disabled from `sim.canBack`; Step from `canStep`. Reset is never disabled, since `reset()` is a no-op at cycle 0.
 
@@ -57,7 +60,7 @@ Lime means "changed on the last clock edge". To know that, the UI keeps one **sn
 
 ## Cycle records: `cycleRecord.ts`
 
-Cycle records work like the change snapshots: one **cycle record** per cycle, kept next to them in `SimContext` (pushed on `step()`, popped on `back()`, restarted on `reset()` and `load()`, with the same cap). The current record feeds the program strip's focus; past records' effects tell the Registers panel which registers were written.
+Cycle records work like the change snapshots: one **cycle record** per cycle, kept next to them in the `Session` (pushed on `step()`, popped on `back()`, restarted on `reset()` and `load()`, with the same cap). The current record feeds the program strip's focus; past records' effects tell the Registers panel which registers were written.
 
 - **`cycleRecord(circuit, sim)`** takes the record for the current cycle *before* its clock edge: the PC, the instruction word and its tokens (`disassembleTokens`), and its **effect**, what the next Step does. Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, and the strip renders nothing.
 - The effect is read from the inputs of the components that change on the edge, found without assuming ids: a register write when the RegFile's `regWrite` is 1 (with the load address if the DataMem's `memRead` is also 1), a store when `memWrite` is 1, and for `beq`, taken when the value into the PC's `d` isn't PC + 4.

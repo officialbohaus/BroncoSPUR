@@ -4,7 +4,9 @@ import { formatAddress, formatValue } from '../shared/format.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { InstrHex, InstrTokens } from '../tracing/InstrTokens.tsx'
 import { pcPort } from '../session/program.ts'
-import { useSim, type SimView } from '../session/SimContext.ts'
+import { useCycle, useSession } from '../session/SessionContext.ts'
+import type { Simulator } from '#src/sim/simulator.ts'
+import type { Circuit } from '#src/sim/types.ts'
 import { formatEffect, type CycleRecord } from '../session/cycleRecord.ts'
 import { cx } from '../shared/cx.ts'
 
@@ -20,7 +22,7 @@ import { cx } from '../shared/cx.ts'
  * ClockStrip instead: the cycle and the step controls.
  */
 export function ProgramStrip() {
-    const { records } = useSim()
+    const { records } = useCycle()
     const [open, setOpen] = useState(true)
     const current = records.at(-1)
     if (!current) return <ClockStrip />
@@ -54,7 +56,7 @@ export function ProgramStrip() {
  * count and the step controls. Step never stops, since there's no program to run off.
  */
 function ClockStrip() {
-    const { sim } = useSim()
+    const { sim } = useCycle()
     return (
         <section className="program-strip clock-strip" aria-label="Clock">
             <div className="strip-head-row">
@@ -71,7 +73,8 @@ function ClockStrip() {
 
 /** Back, Step and Reset: a column beside the cards, or a row in the collapsed header. */
 function StepControls({ inline = false }: { inline?: boolean }) {
-    const { sim, canStep, step, back, reset } = useSim()
+    const { step, back, reset } = useSession()
+    const { sim, canStep } = useCycle()
     return (
         <div className={`strip-controls${inline ? ' inline' : ''}`} role="group" aria-label="Step controls">
             <button className="tool tool-primary" onClick={step} disabled={!canStep} title="Step one cycle (→)">
@@ -112,7 +115,8 @@ type Leaving = { row: CycleRecord; how: 'drop' | 'fade' }
  * program loads jump without animating.
  */
 function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord }) {
-    const { sim, circuit, back } = useSim()
+    const { circuit, back } = useSession()
+    const { sim } = useCycle()
     const behind = prev && sim.canBack ? prev : undefined
     // The rows last shown, to tell which way the cycle moved (React's "store information
     // from previous renders" pattern: set state while rendering, not in an effect).
@@ -144,7 +148,7 @@ function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord }) {
 }
 
 /** The first and last loaded instruction addresses, or undefined with no program. */
-function programSpan(sim: SimView['sim'], circuit: SimView['circuit']): { first?: number; last?: number } {
+function programSpan(sim: Simulator, circuit: Circuit): { first?: number; last?: number } {
     const imem = pcPort(circuit)?.imem
     const addrs = [...(imem ? sim.inspect<Map<number, number>>(imem)?.keys() ?? [] : [])]
     return addrs.length ? { first: Math.min(...addrs), last: Math.max(...addrs) } : {}
@@ -221,7 +225,8 @@ const PcPointer = () => <><span className="listing-pointer-pc">PC</span>▶</>
  * moves, rather than each line lighting up on its own.
  */
 function Listing({ pc }: { pc: number }) {
-    const { sim, circuit } = useSim()
+    const { circuit } = useSession()
+    const { sim } = useCycle()
     const scroller = useRef<HTMLDivElement>(null)
     const marker = useRef<HTMLDivElement>(null)
     const imem = pcPort(circuit)?.imem

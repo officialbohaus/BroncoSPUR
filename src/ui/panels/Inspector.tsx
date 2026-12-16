@@ -2,14 +2,16 @@ import { describe } from '#src/sim/library.ts'
 import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import type { Port } from '#src/sim/types.ts'
 import { formatValue } from '../shared/format.ts'
-import { useSim } from '../session/SimContext.ts'
+import { useCycle, useFormats, useSession } from '../session/SessionContext.ts'
 import { visualFor } from '../canvas/registry.ts'
 
 const hex32 = (v: number) => formatValue(v, 32, 'hex')
 
 /** The selected node's registry name and id, every port's value, and its state if it has any. */
 export function Inspector({ selected }: { selected: string | null }) {
-    const { sim, circuit, formatOf, cycleFormat, changed } = useSim()
+    const { circuit } = useSession()
+    const { sim, changed } = useCycle()
+    const { formatOf, cycleFormat } = useFormats()
     const component = selected ? circuit.components.find(c => c.id === selected) : undefined
     if (!component) return <p className="panel-empty">Select a component on the canvas.</p>
 

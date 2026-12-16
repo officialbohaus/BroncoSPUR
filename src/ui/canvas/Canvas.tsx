@@ -3,10 +3,10 @@ import '@xyflow/react/dist/style.css'
 import { useMemo, useState, type MouseEvent } from 'react'
 import { ComponentNode } from './ComponentNode.tsx'
 import { layoutSource } from '../files/layoutSource.ts'
-import { useSim } from '../session/SimContext.ts'
+import { useCanvasHover, useHoverActions, useSession } from '../session/SessionContext.ts'
 import { toFlow, type ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { WireEdge } from './WireEdge.tsx'
-import { useFieldLink } from '../tracing/fieldLink.ts'
+import { useFieldTraces } from '../tracing/fieldLink.ts'
 import { useTheme } from '../shared/theme.ts'
 import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWireRoutes.ts'
 import { Icon } from '../shared/Icon.tsx'
@@ -41,8 +41,9 @@ export function Canvas({ onSelect, home, onLayout, onReset }: {
     onLayout(layout: Layout): void
     onReset(): void
 }) {
-    const { circuit, setPinned, setHovered, setHoveredNode, clearPins } = useSim()
-    const shown = useFieldLink().shown
+    const { circuit } = useSession()
+    const { setPinned, setHovered, setHoveredNode, clearPins } = useHoverActions()
+    const shown = useFieldTraces()
     const flow = useMemo(() => toFlow(circuit), [circuit])
     const [nodes, setNodes, onNodesChange] = useNodesState(flow.nodes)
     // Edges draw in array order, so the selected node's wires go last: where wires share
@@ -166,7 +167,7 @@ function EditGrid() {
 
 /** Dots where fan-out wires from one output split apart, as on a schematic. */
 function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
-    const { hoveredPort } = useSim()
+    const { hoveredPort } = useCanvasHover()
     return (
         <ViewportPortal>
             {dots.map(d => (
@@ -190,7 +191,7 @@ function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
  *   points are autosaved with the circuit (autosave.ts) and go into Export's file.
  */
 function EditToolbar({ bends, onReset }: { bends: Bends; onReset(): void }) {
-    const { circuit } = useSim()
+    const { circuit } = useSession()
     const { getNodes } = useReactFlow<ComponentNodeType>()
     const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
 

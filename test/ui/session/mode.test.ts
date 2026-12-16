@@ -10,7 +10,7 @@ const key = (k: string, mods: Partial<KeyPress> = {}): KeyPress =>
 const cmdZ = key('z', { metaKey: true })
 const shiftCmdZ = key('Z', { metaKey: true, shiftKey: true })
 
-/** A Clock over a real simulator, as the workbench's SimView is. */
+/** A Clock over a real simulator, as the workbench's Session is. */
 const clockOf = (sim: Simulator): Clock => ({
     step: () => sim.step(),
     back: () => sim.back(),

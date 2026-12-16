@@ -2,7 +2,7 @@
 // "Program strip"). A row is taken while its cycle is current, before the clock edge,
 // so its effect is what Step is about to do: the program strip's focus shows the
 // current record, and past records tell which registers have been written. The UI keeps one
-// record per cycle next to its change snapshots (SimContext): step() pushes, back()
+// record per cycle next to its change snapshots (the Session, session.ts): step() pushes, back()
 // pops, reset() starts over.
 import { toSigned } from '#src/sim/bits.ts'
 import type { Simulator } from '#src/sim/simulator.ts'
