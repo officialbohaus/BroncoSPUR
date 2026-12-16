@@ -13,6 +13,7 @@ Settled 2026-11-27.
 
 - Feature branches → PRs into `main`.
 - A GitHub Actions CI job runs `lint`, `test` and `build` on each PR.
+- Node is pinned to one LTS major in `.nvmrc` (26 since 2026-12-16); CI and contributors use the same one. Patches float. Tracking `lts/*` instead would move CI to the next major without anyone noticing.
 - `main` auto-deploys to GitHub Pages.
 
 ## Ownership
