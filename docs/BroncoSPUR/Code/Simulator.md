@@ -77,7 +77,7 @@ So the program survives `reset()`, and loading again replaces it.
 
 ## Errors
 
-Every error is a plain `Error` with a message naming the culprit, e.g. `wire[pc.q -> add.c]: port add.c doesn't exist` or `Combinational loop: … a, b`. Structured errors (a code plus the culprit's id, for highlighting in an editor) are Horizon 2.
+Every error is a plain `Error` with a message naming the culprit, e.g. `wire[pc.q -> add.c]: port add.c doesn't exist` or `Combinational loop: … a, b`. Structured errors (a code plus the culprit's id, for highlighting in an editor) are planned in #8.
 
 ## Tests
 

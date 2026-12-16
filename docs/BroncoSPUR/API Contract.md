@@ -2,7 +2,6 @@
 
 The interface between the sim and the UI. Changes to it are made by pull request like any other, and each one is recorded in the [change log](#change-log) with a date. The rules behind it are in [[Decisions/Datamodel]], [[Decisions/Simulation Semantics]] and [[Decisions/UI]].
 
-
 ## Rules that apply everywhere
 
 - **Port references** are strings of the form `"componentId.portName"`, e.g. `"alu.out"`. Component ids can't contain `.`.
@@ -125,13 +124,13 @@ disassemble(word: number): string        // e.g. 0x8D090004 → "lw $t1, 4($t0)"
 
 ```ts
 import { stub } from "#src/templates/stub"     // CircuitFile: PC, +4 adder, +8 ALU, mux
-import { mips } from "#src/templates/mips"     // CircuitFile: single-cycle MIPS, replaces stub Mon 11/30
+import { mips } from "#src/templates/mips"     // CircuitFile: single-cycle MIPS, the default template
 ```
 
 | Item | Notes |
 |---|---|
 | `stub` | 8 components and 9 wires. With `sel = 0` it counts by 4 through `pcAdd`; with `sel = 1` it counts by 8 through `alu`. It covers fan-out (`pc.q`), a stateful node (`pc`), narrow wires (`aluOp` 4-bit, `sel` 1-bit) and a feedback loop. **It has no control wires**, because there's no `Control` yet. |
-| `mips` | 23 components and 44 wires: P&H Figure 4.17 without jump. `dmem` starts with `mem[0x0] = 8`. The layout is a first arrangement by column, to be refined by dragging and Copy layout. Demo programs are in `#src/presets/programs` (`demo`, `programs`), each with its expected final registers and memory. |
+| `mips` | 23 components and 43 wires: P&H Figure 4.17 without jump. `dmem` starts with `mem[0x0] = 8`. The layout is a first arrangement by column, to be refined by dragging and Copy layout. Demo programs are in `#src/templates/programs` (`demo`, `programs`), each with its expected final registers and memory. |
 
 ## Circuit files (`#sim/tools/circuitFile`)
 

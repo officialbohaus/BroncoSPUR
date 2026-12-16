@@ -35,7 +35,7 @@ The **simulator** and the **UI** are separate, and they meet at a small, written
 
 ```
 src/
-  sim/            simulator, types and bit helpers
+  sim/            simulator, component library, types and bit helpers
     components/   one file per component type, by category
     shared/       decode tables, ALU ops, gate helpers
     tools/        reading and writing circuit files, the disassembler
