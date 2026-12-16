@@ -9,4 +9,4 @@ BroncoSPUR began as a computer architecture course project, presented on 2026-12
 
 ## Credits
 
-Piper built the original UI in fall 2026: the React Flow canvas, the visual registry, the panels and the visualization of values and control signals. Brad Borgholthaus built the simulator core, the components, the MIPS preset, the assembler and the disassembler, and has maintained the whole project since 2026-12-09.
+Piper built the original UI in fall 2026: the React Flow canvas, the visual registry, the panels and the visualization of values and control signals. Brad Borgholthaus built the simulator core, the components, the MIPS preset and the disassembler, and has maintained the whole project since 2026-12-09.

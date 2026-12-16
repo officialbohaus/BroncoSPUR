@@ -214,9 +214,13 @@ _Avoid_: store, save (for the autosave), session
 
 ## Planning
 
+**Initiative**:
+A large piece of work on the [Roadmap](https://github.com/users/officialbohaus/projects/3), with a why; the parent of its features and tweaks. Initiatives are ordered by Priority (Now, Next, Later), never by date.
+_Avoid_: epic, phase, milestone
+
 **Horizon**:
-A stage of the project with its own finish line and GitHub milestone. Horizon 2 is "build or change a datapath, and it simulates correctly"; Horizon 3 is "understand a program".
-_Avoid_: phase, release, tier
+Historical: how work was staged before the Roadmap, each stage with its own finish line and GitHub milestone (Horizon 2, "build or change a datapath, and it simulates correctly"; Horizon 3, "understand a program"). Initiatives replace them; see [[History/Overview|History]].
+_Avoid_: horizon (for current planning)
 
 **Story**:
 A user-visible capability written as Given/When/Then scenarios, as a GitHub issue labelled `story`; its tasks are sub-issues.

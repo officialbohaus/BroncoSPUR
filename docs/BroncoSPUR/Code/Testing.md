@@ -53,7 +53,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 |---|---|
 | `stub.test.ts` | The stub builds, counts by 4 (`sel = 0`) and by 8 (`sel = 1`), and its layout is complete: one entry per component, ids matching keys, no two at the same spot |
 
-`mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. It was the Monday gate in [[Checkpoints]]. Both template tests also check that every node position is on the 16px grid, so ports line up ([[Decisions/UI|UI]], "Ports on the grid").
+`mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. Both template tests also check that every node position is on the 16px grid, so ports line up ([[Decisions/UI|UI]], "Ports on the grid").
 
 ### UI (`test/ui/`)
 
