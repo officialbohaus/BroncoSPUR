@@ -20,8 +20,8 @@ const template = readFileSync(join(root, 'scripts', 'docs-site', 'template.html'
 const slugify = (s) => s.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
 // Pages pinned to the top of their group, in this order; the rest follow alphabetically.
-const PINNED = ['Scope.md', 'Checkpoints.md', 'API Contract.md', 'Decisions/Overview.md', 'Code/Overview.md', 'UML/Coverage.md']
-const FOLDER_GROUPS = ['Decisions', 'Concepts', 'Code', 'UML']   // one sidebar group per folder; everything else is Project
+const PINNED = ['Vision.md', 'API Contract.md', 'Decisions/Overview.md', 'Code/Overview.md', 'UML/Coverage.md', 'History/Overview.md']
+const FOLDER_GROUPS = ['Decisions', 'Concepts', 'Code', 'UML', 'History']   // one sidebar group per folder; everything else is Project
 // The sidebar's groups in order, sent to the page so a new folder is added here only.
 const GROUPS = ['Project', ...FOLDER_GROUPS, 'Mockups']
 const groupOf = (path) => FOLDER_GROUPS.find((g) => path.startsWith(`${g}/`)) ?? 'Project'
@@ -66,7 +66,7 @@ if (images.length) {
     }).join('')
     pages.push({
         path: 'mockups', slug: 'mockups', title: 'Mockups', group: 'Mockups', generated: true, md: '',
-        html: `<h1>Mockups</h1><p>The Figma mockup the UI decisions were checked against. It's the Horizon 2 vision; the Dec 2 screen is derived from it in <a href="#decisions-ui">UI</a>.</p>${figures}`,
+        html: `<h1>Mockups</h1><p>The Figma mockup the first UI decisions were checked against, kept in <a href="#history-overview">History</a>. The screen as built was derived from it in <a href="#decisions-ui">UI</a>.</p>${figures}`,
     })
 }
 
@@ -88,7 +88,7 @@ try {
 } catch { /* no origin: source links stay relative */ }
 
 const docsRoot = relative(root, docsDir).split('\\').join('/')
-const data = { pages, start: 'scope', commit: commitLabel, repo, ref, docsRoot, groups: GROUPS, built: new Date().toISOString().slice(0, 10) }
+const data = { pages, start: 'vision', commit: commitLabel, repo, ref, docsRoot, groups: GROUPS, built: new Date().toISOString().slice(0, 10) }
 const json = JSON.stringify(data).replace(/</g, '\\u003c')
 if (!template.includes('/*__DOCS__*/')) throw new Error('template.html is missing the /*__DOCS__*/ placeholder')
 writeFileSync(join(outDir, 'index.html'), template.replace('/*__DOCS__*/', () => json))
