@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { componentsIndex } from './scripts/components/vitePlugin.ts'
 
 // Where GitHub Pages publishes the app; the build's base path and the dev docs link both come from it.
@@ -20,6 +20,8 @@ export default defineConfig(({ command }) => ({
   // pre-bundling breaks: serve the package as-is so the URL resolves.
   optimizeDeps: { exclude: ['libavoid-js'] },
   test: {
+    // .claude holds agent worktrees, whole project copies whose tests would otherwise run too.
+    exclude: [...configDefaults.exclude, '.claude/**'],
     coverage: {
       // `npm run coverage`. LCOV (coverage/lcov.info) is what CI uploads to Repowise.
       provider: 'v8',
