@@ -83,8 +83,8 @@ async function main() {
 
 Next:
   1. Write the factory, and replace every TODO in its doc comment (the tests fail while any is left).
-  2. Add how it's drawn to src/ui/registry.ts (form, ports by side). If it keeps state, or an
-     output ignores some inputs depending on their values, add a rule in src/ui/prototype/activeWires.ts.
+  2. Add how it's drawn to src/ui/canvas/registry.ts (form, ports by side). If it keeps state, or an
+     output ignores some inputs depending on their values, add a rule in src/ui/tracing/activeWires.ts.
   3. Run \`${GEN_COMMAND}\` to update the reference sheet, then \`npx vitest run\`.
 See docs/BroncoSPUR/Code/Adding a Component.md.`)
 }

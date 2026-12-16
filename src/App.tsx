@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { DEFAULT_TEMPLATE, templates } from '#src/templates/index.ts'
-import { Canvas } from '#src/ui/Canvas.tsx'
-import { Icon } from '#src/ui/Icon.tsx'
-import { Inspector } from '#src/ui/Inspector.tsx'
-import { SimContext, useSimulator } from '#src/ui/SimContext.ts'
-import { setTheme, useTheme } from '#src/ui/theme.ts'
-import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/StatePanel.tsx'
-import { ProgramStrip } from '#src/ui/ProgramStrip.tsx'
-import { ModeContext, ownsKeys, pressKey, type Clock, type Mode } from '#src/ui/mode.ts'
-import { forget, loadAutosave, markOpen, openFrom, openImported, openTemplate, remember, saveAutosave, type AutosaveEntry, type OpenCircuit } from '#src/ui/autosave.ts'
+import { Canvas } from '#src/ui/canvas/Canvas.tsx'
+import { Icon } from '#src/ui/shared/Icon.tsx'
+import { Inspector } from '#src/ui/panels/Inspector.tsx'
+import { Session } from '#src/ui/session/session.ts'
+import { SessionProvider } from '#src/ui/session/SessionProvider.tsx'
+import { useCycle, useSession } from '#src/ui/session/SessionContext.ts'
+import { setTheme, useTheme } from '#src/ui/shared/theme.ts'
+import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/panels/StatePanel.tsx'
+import { ProgramStrip } from '#src/ui/program/ProgramStrip.tsx'
+import { ModeContext, ownsKeys, pressKey, type Clock, type Mode } from '#src/ui/session/mode.ts'
+import { forget, loadAutosave, markOpen, openFrom, openImported, openTemplate, remember, saveAutosave, type AutosaveEntry, type OpenCircuit } from '#src/ui/files/autosave.ts'
 import { parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { circuitName, withLayout } from '#src/ui/circuitFile.ts'
+import { circuitName, withLayout } from '#src/ui/files/layout.ts'
 import type { Layout } from '#src/sim/types.ts'
-import { FileMenu } from '#src/ui/FileMenu.tsx'
+import { FileMenu } from '#src/ui/files/FileMenu.tsx'
+import { cx } from '#src/ui/shared/cx.ts'
 
 /** The value of the Circuit picker's option for the imported circuit. */
 const IMPORTED = -1
@@ -34,6 +37,7 @@ function App() {
     // Held here, not in Workbench, so the mode survives picking another circuit.
     const [mode, setMode] = useState<Mode>('simulate')
 
+    // An effect, so every change to the saved entry is written, whichever setter made it.
     useEffect(() => saveAutosave(autosave), [autosave])
 
     const setOpenAndSave = (next: OpenCircuit) => {
@@ -85,15 +89,16 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
     // Read once, when this circuit is opened: a layout edit changes `open.circuit`'s layout, not the sim.
     const [{ circuit, programs, home }] = useState(() => ({ circuit: open.circuit, programs: open.programs, home: open.home }))
     const [programIndex, setProgramIndex] = useState(0)
-    const view = useSimulator(circuit, programs[0]?.words)
+    // One Session per Workbench: App keys Workbench by circuit, so another circuit gets a new one.
+    const [session] = useState(() => new Session(circuit, programs[0]?.words))
     const [selected, setSelected] = useState<string | null>(null)
     const [importError, setImportError] = useState<string | null>(null)
 
-    useClockKeys(view, mode)
+    useClockKeys(session, mode)
 
     const choose = (i: number) => {
         setProgramIndex(i)
-        view.load(programs[i].words)
+        session.load(programs[i].words)
     }
 
     const importFile = async (file: File) => {
@@ -105,7 +110,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
     }
 
     return (
-        <SimContext value={view}>
+        <SessionProvider session={session}>
             <div className="app">
                 <header className="header">
                     <div className="brand">
@@ -150,14 +155,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
                     <ReactFlowProvider>
                         <Canvas onSelect={setSelected} home={home} onLayout={onLayout} onReset={onReset} />
                     </ReactFlowProvider>
-                    {view.error && (
-                        <div className="sim-error" role="alert">
-                            <strong>Step failed</strong>
-                            <span>{view.error}</span>
-                            <span className="muted">Back or Reset to continue.</span>
-                            <button className="sim-error-close" onClick={view.dismissError} title="Dismiss">×</button>
-                        </div>
-                    )}
+                    <StepError />
                     {importError && (
                         <div className="sim-error" role="alert">
                             <strong>Couldn’t import that file</strong>
@@ -170,7 +168,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
 
                 <ProgramStrip />
             </div>
-        </SimContext>
+        </SessionProvider>
     )
 }
 
@@ -190,6 +188,22 @@ function useClockKeys(clock: Clock, mode: Mode) {
     }, [clock, mode])
 }
 
+/** The error from the last Step that failed, until Back, Reset or dismissing it. */
+// Its own component, so a Step re-renders this box rather than the whole Workbench.
+function StepError() {
+    const { error } = useCycle()
+    const { dismissError } = useSession()
+    if (!error) return null
+    return (
+        <div className="sim-error" role="alert">
+            <strong>Step failed</strong>
+            <span>{error}</span>
+            <span className="muted">Back or Reset to continue.</span>
+            <button className="sim-error-close" onClick={dismissError} title="Dismiss">×</button>
+        </div>
+    )
+}
+
 /**
  * Simulate | Edit, in the header: one switch with a highlight over the current mode.
  * Clicking anywhere on it flips the mode and slides the highlight across.
@@ -197,12 +211,12 @@ function useClockKeys(clock: Clock, mode: Mode) {
 function ModeToggle({ mode, onMode }: { mode: Mode; onMode(m: Mode): void }) {
     const editing = mode === 'edit'
     return (
-        <button className={`mode-toggle${editing ? ' editing' : ''}`} role="switch" aria-checked={editing}
+        <button className={cx('mode-toggle', editing && 'editing')} role="switch" aria-checked={editing}
             aria-label="Edit mode" onClick={() => onMode(editing ? 'simulate' : 'edit')}
             title={editing ? 'Switch to Simulate: lock the circuit' : 'Switch to Edit: change the circuit'}>
             <span className="mode-highlight" aria-hidden="true" />
-            <span className={`mode-label${editing ? '' : ' active'}`}>Simulate</span>
-            <span className={`mode-label${editing ? ' active' : ''}`}>Edit</span>
+            <span className={cx('mode-label', !editing && 'active')}>Simulate</span>
+            <span className={cx('mode-label', editing && 'active')}>Edit</span>
         </button>
     )
 }

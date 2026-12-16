@@ -53,7 +53,7 @@ describe('stub template', () => {
                 expect(pos.id).toBe(key)
         })
 
-        test('positions are on the 16px canvas grid, so ports line up (see ui/portGrid.ts)', () => {
+        test('positions are on the 16px canvas grid, so ports line up (see ui/canvas/portGrid.ts)', () => {
             for (const { x, y } of Object.values(stub.layout.nodes))
                 expect(Math.abs(x % 16) + Math.abs(y % 16)).toBe(0)
         })

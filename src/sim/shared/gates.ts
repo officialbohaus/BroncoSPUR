@@ -6,7 +6,7 @@ import type { ComponentDef } from "#src/sim/types.ts"
 // small glue logic like `Branch AND Zero`, not a way to build datapaths from gates.
 
 /** A two-input gate's params: `width` for both inputs, or `widthA` / `widthB` to size them separately (0 means "use `width`"). */
-export type GateParams = { width?: number, widthA?: number, widthB?: number }
+type GateParams = { width?: number, widthA?: number, widthB?: number }
 
 /**
  * A two-input gate factory for `op`. A narrower input is zero-extended, so the output

@@ -70,10 +70,10 @@ export default ({ width = 32, hi = width - 1, lo = 0 } = {}): ComponentDef => { 
 
 The sim knows nothing visual ([[Decisions/Datamodel|Datamodel]]), so the UI keeps its own entry per type:
 
-1. **Required:** an entry in `src/ui/registry.ts`, with its title, `card` or `pill`, and every port by side. `test/ui/registry.test.ts` fails until it exists and places exactly the ports the component reports.
-2. **If it keeps state, or an output ignores some inputs depending on their values:** a rule in `RULES` in `src/ui/prototype/activeWires.ts`, so the canvas highlights the right wires and instruction traces stop in the right place.
-3. **If its outputs are control signals:** add its type to `CONTROL_SOURCES` in `registry.ts`.
-4. **Optionally, its own drawing:** a `Proto` in `src/ui/prototype/`.
+1. **Required:** an entry in `src/ui/canvas/registry.ts`, with its title, `card` or `pill`, and every port by side. `test/ui/canvas/registry.test.ts` fails until it exists and places exactly the ports the component reports.
+2. **If it keeps state, or an output ignores some inputs depending on their values:** a rule in `RULES` in `src/ui/tracing/activeWires.ts`, so the canvas highlights the right wires and instruction traces stop in the right place.
+3. **If its outputs are control signals:** add its type to `CONTROL_SOURCES` in `src/ui/canvas/registry.ts`.
+4. **Optionally, its own drawing:** a `BodyDef` in `src/ui/canvas/bodies/`, added to `TABLE` in its `index.ts`.
 
 [[Code/UI Overview|UI Overview]] ("Common changes") has the details.
 
@@ -91,7 +91,7 @@ The [[API Contract]] lists each type's ports for the UI; add a row there too whi
 |---|---|---|
 | Component files | `src/sim/components/<Category>/<Type>.ts` | The only thing you write. |
 | The index | `src/sim/components/index.ts` | **Generated.** Imports every component file and exports `components` (type name → factory), `categories`, and `ComponentEntry`, the typed form of a circuit's component entry, with each type's docs attached for hover. |
-| The library | `src/sim/library.ts` | Re-exports the index as `library`, and provides `describe()` and `libraryTypes()` as before. Nothing else in the code changes when a type is added. |
+| The library | `src/sim/library.ts` | Re-exports the index as `library`, and provides `describe()` as before. Nothing else in the code changes when a type is added. |
 | The reference sheet | `docs/BroncoSPUR/Code/Component Reference.md` | **Generated.** Every component by category, from its doc comment and its ports with default params. |
 | The generator | `scripts/gen-components.ts`, `scripts/components/` | Writes both generated files. Runs as `npm run gen:components`, and before `npm run docs:site`. It runs in plain Node, which strips the types itself. |
 | The dev-server plugin | `scripts/components/vitePlugin.ts`, in `vite.config.ts` | While `npm run dev` (or watch-mode tests) runs, any change to a component file regenerates the index within a couple of seconds, so a new type works straight away. It writes only when the index's text changes. It doesn't touch the reference sheet. |
@@ -129,7 +129,7 @@ export const myCircuit: CircuitDesign = {
 | `test/scripts/components/registry.test.ts` | The folder breaks a naming rule, a file doesn't default-export a working factory, or the index or the reference sheet is out of date |
 | `test/scripts/components/docTags.test.ts` | A component's doc comment has no summary, misses an `@param` or `@port`, names a param or port that doesn't exist, has an `@example` that doesn't build, lacks `@behavior` while keeping state, uses an unknown tag, or still has a `TODO`. Each failure lists every problem in that file. |
 | `test/scripts/components/docs.test.ts`, `scan.test.ts` | The doc-comment parser or the folder rules themselves change |
-| `test/ui/registry.test.ts` | A type has no UI registry entry, or the entry doesn't place exactly its ports |
+| `test/ui/canvas/registry.test.ts` | A type has no UI registry entry, or the entry doesn't place exactly its ports |
 | `test/sim/simulator.test.ts` ("params") | Unknown params stop being rejected |
 
 ## Troubleshooting

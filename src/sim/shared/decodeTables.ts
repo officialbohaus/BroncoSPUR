@@ -5,7 +5,7 @@
 export const CONTROL_SIGNALS = [
     'RegDst', 'ALUSrc', 'MemtoReg', 'RegWrite', 'MemRead', 'MemWrite', 'Branch', 'ALUOp',
 ] as const
-export type ControlSignal = typeof CONTROL_SIGNALS[number]
+type ControlSignal = typeof CONTROL_SIGNALS[number]
 export type ControlRow = Record<ControlSignal, number | null>
 
 /** Main control, keyed by opcode: P&H Figure 4.18 plus `addi`. */

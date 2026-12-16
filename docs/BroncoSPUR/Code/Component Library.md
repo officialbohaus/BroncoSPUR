@@ -35,7 +35,7 @@ export const library: Record<string, (params?: any) => ComponentDef> = component
 The `Simulator` instantiates every component the same way: `library[type](params)`, after checking that `params` has only keys the type declares (`checkParams` in `params.ts`). Two functions expose the library to the UI without exposing `ComponentDef`'s internals:
 
 - **`describe(type, params?)`** calls the factory and returns copies of its `inputs` and `outputs`. Params apply, so `describe('Slice', { hi: 25, lo: 21 })` reports a 5-bit `out`. Ports are therefore defined in exactly one place, the component, and the UI reads widths from here to draw handles and choose formats. Throws on an unknown type.
-- **`libraryTypes()`** lists every type name. The UI's registry test uses it to check every type can be drawn.
+- **Every type name** is `Object.keys(library)`. The UI's registry test walks it to check every type can be drawn.
 
 Because `describe(type)` and two tests call factories with **no** params, every factory must work with defaults. That's why `Slice` defaults to the whole input instead of requiring `hi` and `lo`.
 

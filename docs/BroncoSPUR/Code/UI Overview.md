@@ -2,7 +2,7 @@
 
 `src/App.tsx` and `src/ui/`, built by Piper. Start here before working on the UI. This page gives the big picture: the few ideas the code is built on, what happens when you press Step or hover a wire, which file does what, and how to make the common changes. The detail is in three pages:
 
-- [[Code/UI Architecture|UI Architecture]]: the screen, `SimContext`, change tracking, cycle records, field tracing, the canvas, the panels.
+- [[Code/UI Architecture|UI Architecture]]: the screen, the `Session` and its hooks, change tracking, cycle records, field tracing, the canvas, the panels.
 - [[Code/Nodes and Port Chips|Nodes and Port Chips]]: the visual registry, `toFlow`, node sizing, port chips, value formats, wires, the schematic drawings.
 - [[Code/Wire Routing|Wire Routing]]: libavoid, junction dots, wire jumps.
 
@@ -10,7 +10,7 @@ What the screen should do is decided in [[Decisions/UI|UI]]. These pages explain
 
 ## Four ideas
 
-**1. The simulator lives outside React, and `version` makes React re-render.** The `Simulator` (`src/sim/`) is an ordinary mutable object. `useSimulator()` in `SimContext.ts` creates it once. Each action (Step, Back, Reset, load, set) changes it and then increments a `version` counter. `version` is part of the context value, so every component that calls `useSim()` re-renders. The UI only changes the sim through those actions. It reads through `sim.get("id.port")` and `sim.inspect(id)`, and `inspect` returns copies.
+**1. The simulator lives outside React, in a Session that tells React when it changed.** The `Simulator` (`src/sim/`) is an ordinary mutable object, owned by a `Session` (`session/session.ts`) that `Workbench` creates once. Each action (Step, Back, Reset, load, set) changes it, increments a `version` counter and tells its subscribers, so every component that calls `useCycle()` re-renders. Hover, pins and formats are in contexts of their own, so a hover re-renders only what reads hover. The UI only changes the sim through those actions. It reads through `sim.get("id.port")` and `sim.inspect(id)`, and `inspect` returns copies.
 
 **2. Values are read during render, not stored.** Components keep no sim values in their own state. Each render reads them fresh from the sim. React state holds only choices the user makes in the UI: which wire is pinned, which chips are collapsed, display formats, which sections are open, which registers are shown. So there is no copy of the sim's values that can go stale.
 
@@ -18,14 +18,14 @@ What the screen should do is decided in [[Decisions/UI|UI]]. These pages explain
 
 | Analysis | File | Answers | Used by |
 |---|---|---|---|
-| Activity | `prototype/activeWires.ts` | Which inputs are used this cycle and which outputs feed them, worked back from the clock edge | Wire and chip colors (white when used, gray when not), drawings, traces |
+| Activity | `tracing/activeWires.ts` | Which inputs are used this cycle and which outputs feed them, worked back from the clock edge | Wire and chip colors (white when used, gray when not), drawings, traces |
 | Field traces | `fieldTrace.ts` | Where each instruction field's value goes this cycle, and where it stops | Trace hues on wires, chips, Slices, registers and hex digits |
-| Changes | `changes.ts` (via `SimContext`) | Which ports, registers and memory words changed on the last clock edge | Lime highlighting |
-| Cycle records | `cycleRecord.ts` (via `SimContext`) | Each cycle's PC, instruction and effect | Program strip, the Registers panel's "written" list |
+| Changes | `changes.ts` (via the `Session`) | Which ports, registers and memory words changed on the last clock edge | Lime highlighting |
+| Cycle records | `cycleRecord.ts` (via the `Session`) | Each cycle's PC, instruction and effect | Program strip, the Registers panel's "written" list |
 
-Changes and cycle records aren't caches. They are histories in `SimContext` state: one entry is pushed on each Step and popped on each Back.
+Changes and cycle records aren't caches. They are histories the `Session` keeps: one entry is pushed on each Step and popped on each Back.
 
-**4. How things look is decided in `src/ui/`, never in `src/sim/`.** The sim doesn't know about sides, icons or colors. Each component type gets its visual entry from `registry.ts`, keyed by type name. Types with a schematic drawing (mux, ALU, Slice, memories, Control, SwitchBank) also get a **proto** from `prototype/`. A test fails if any library type has no registry entry, so adding a sim component forces you to say how it's drawn ([[Decisions/Datamodel|Datamodel]]).
+**4. How things look is decided in `src/ui/`, never in `src/sim/`.** The sim doesn't know about sides, icons or colors. Each component type gets its visual entry from `registry.ts`, keyed by type name. Types with a schematic drawing (mux, ALU, Slice, memories, Control, SwitchBank) also get a **drawn body** from `canvas/bodies/`. A test fails if any library type has no registry entry, so adding a sim component forces you to say how it's drawn ([[Decisions/Datamodel|Datamodel]]).
 
 ## How the screen is built
 
@@ -33,27 +33,27 @@ Changes and cycle records aren't caches. They are histories in `SimContext` stat
 main.tsx
 └─ App                       holds the open circuit (a template or an imported file) and autosaves it
    └─ Workbench              keyed by each opening, so switching circuits starts from scratch
-      └─ <SimContext value={useSimulator(circuit, program)}>
+      └─ <SessionProvider session={session}>   the Session, made once (Workbench keeps it in useState)
          ├─ header           Docs link (subtitle, DOCS_URL) · Circuit picker · Program picker · File menu (Import/Export) · A−/A+ · theme
          ├─ aside.panel      Inspector · RegistersSection · DataMemorySection   (StatePanel.tsx)
          ├─ main.canvas      <ReactFlowProvider><Canvas/></ReactFlowProvider> + error box
          │  └─ Canvas        React Flow + RoutesContext (libavoid routes)
-         │     ├─ ComponentNode   one per component: port chips + body or drawing (proto)
+         │     ├─ ComponentNode   one per component: port chips + body or drawing (bodyFor)
          │     └─ WireEdge        one per wire: routed path, labels, trace stripes
          │                        (control wires → ControlBreak stubs)
          └─ ProgramStrip     instruction cards + step controls + listing
                              (ClockStrip instead for a circuit with no InstrMem)
 ```
 
-Everything below `Workbench` reads the sim through `useSim()`. The one exception is the Inspector's selected node: `Canvas` reports it to `Workbench` through `onSelect`, and `Workbench` passes it to `Inspector` as a prop. React Flow keeps its own copy of the selection, which `WireEdge` reads from the React Flow store.
+Everything below `Workbench` reads the sim through the hooks in `SessionContext.ts`: `useCycle()` for the current cycle, `useSession()` for the actions. The one exception is the Inspector's selected node: `Canvas` reports it to `Workbench` through `onSelect`, and `Workbench` passes it to `Inspector` as a prop. React Flow keeps its own copy of the selection, which `WireEdge` reads from the React Flow store.
 
 ## What happens when you press Step
 
-1. `StepControls` calls `view.step()` from `SimContext`.
+1. `StepControls` calls `step()` on the `Session` (`useSession()`).
 2. `sim.step()` clocks every stateful component and settles the circuit. If it throws (a misaligned `lw`, say), the sim is left on the same cycle, `error` is set, and the error box appears. Nothing else happens.
-3. `SimContext` takes a **snapshot** of every output and every register and memory word, and pushes it onto the history. `changed` becomes the difference between the last two snapshots.
+3. The `Session` takes a **snapshot** of every output and every register and memory word, and pushes it onto the history. `changed` becomes the difference between the last two snapshots.
 4. It takes a **cycle record** for the new cycle (PC, instruction tokens, what the next Step will do) and pushes it onto `records`.
-5. `version` goes up, and every `useSim()` reader re-renders:
+5. `version` goes up, the `Session` tells its subscribers, and every `useCycle()` reader re-renders:
    - `ComponentNode` re-reads its port values. Changed chips flash lime: they are re-created with a key that includes `version`, which replays the CSS animation. Drawings redraw, for example the mux lever, the ALU's op and the instruction memory's drum rolling.
    - `WireEdge` asks `activeInputs()`, which recomputes activity once for this `version`, and recolors itself: white when used, faint gray when not, lime glow when its node is selected, trace hues when a trace is shown.
    - `useFieldLink()` recomputes any pinned traces for the new instruction. Pins name fields (`rs`), not tokens, so they stay pinned across steps.
@@ -65,7 +65,7 @@ Everything below `Workbench` reads the sim through `useSim()`. The one exception
 
 ## What happens when you point at something
 
-Hover and pin state is all in `SimView`, so a wire, a chip, a token and a panel row can react to each other without knowing about each other.
+Hover and pin state is shared through `SessionProvider`, so a wire, a chip, a token and a panel row can react to each other without knowing about each other. It is split by what changes it: `useCanvasHover()` (wire, port, node, pinned value) and `useTracedFields()` (the hovered and pinned tokens), with the setters in `useHoverActions()`. Nodes read traces through `useFieldTraces()`, so hovering a wire or a chip doesn't re-render them.
 
 | You do | Sets | Who reacts |
 |---|---|---|
@@ -81,7 +81,7 @@ Hover and pin state is all in `SimView`, so a wire, a chip, a token and a panel 
 
 ## Colors
 
-Colors carry meaning, and each meaning is a CSS token in `index.css` with a light-theme override:
+Colors carry meaning, and each meaning is a CSS token in `src/index.css` with a light-theme override:
 
 | Color | Token | Means | Decided in |
 |---|---|---|---|
@@ -96,48 +96,48 @@ When a wire carries several traces, their hues alternate in stripes (`stripes()`
 
 | Concern | Files |
 |---|---|
-| App shell, pickers, text size, theme | `App.tsx`, `theme.ts`, `src/templates/index.ts` |
-| Sim ↔ React bridge | `SimContext.ts` |
-| History for lime and for the strip | `changes.ts`, `cycleRecord.ts` |
-| Finding parts without assuming ids | `program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
-| Circuit → React Flow | `toFlow.ts`, `registry.ts` |
-| A node | `ComponentNode.tsx`, `portGrid.ts`, `measure.ts`, `format.ts`, `ValueText.tsx`, `Icon.tsx` |
-| Schematic drawings | `prototype/controlVisuals.tsx` (mux, ALU, Slice, the `Proto` type), `memoryBodies.tsx`, `controlBody.tsx`, `switchBody.tsx`, `controlVisuals.css` |
-| Which wires are in use | `prototype/activeWires.ts` |
-| A wire | `WireEdge.tsx`, `prototype/ControlBreak.tsx`, `routing/` |
-| Instruction ↔ datapath linking | `fieldTrace.ts` (the graph walk), `fieldLink.ts` (hover/pin → what to draw, hues), `InstrTokens.tsx` |
-| Side panel | `Inspector.tsx`, `StatePanel.tsx`, `registers.ts` |
-| Program strip | `ProgramStrip.tsx` |
-| Layout tools | `layoutSource.ts` (Copy layout), `Canvas.tsx` (`LayoutPanel`) |
+| App shell, pickers, text size, theme | `App.tsx`, `shared/theme.ts`, `src/templates/index.ts` |
+| Sim ↔ React bridge | `session/session.ts` (the `Session`), `session/SessionContext.ts` (the hooks), `session/SessionProvider.tsx` |
+| History for lime and for the strip | `session/changes.ts`, `session/cycleRecord.ts` |
+| Finding parts without assuming ids | `session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
+| Circuit → React Flow | `canvas/toFlow.ts`, `canvas/registry.ts` |
+| A node | `canvas/ComponentNode.tsx`, `canvas/nodeLayout.ts`, `canvas/portGrid.ts`, `shared/measure.ts`, `shared/format.ts`, `shared/ValueText.tsx`, `shared/Icon.tsx` |
+| Schematic drawings | `canvas/bodies/`: `index.ts` (`bodyFor` and its table), `types.ts` (`BodyDef`, `BodyProps`), `shapeBodies.tsx` (mux, ALU, Slice), `memoryBodies.tsx`, `controlBody.tsx`, `switchBody.tsx`, `parts.tsx`, `bodies.css` |
+| Which wires are in use | `tracing/activeWires.ts` |
+| A wire | `canvas/WireEdge.tsx`, `canvas/ControlBreak.tsx`, `canvas/routing/` |
+| Instruction ↔ datapath linking | `tracing/fieldTrace.ts` (the graph walk), `tracing/fieldLink.ts` (hover/pin → what to draw, hues), `tracing/InstrTokens.tsx` |
+| Side panel | `panels/Inspector.tsx`, `panels/StatePanel.tsx`, `panels/registers.ts` |
+| Program strip | `program/ProgramStrip.tsx`, `program/CardStack.tsx` (the instruction cards), `program/Listing.tsx` (the program listing) |
+| Layout tools | `files/layoutSource.ts` (Copy layout), `canvas/Canvas.tsx` (`LayoutPanel`) |
 
 The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Common changes
 
 **Show a new sim component type on the canvas.** Adding the type itself is in [[Code/Adding a Component|Adding a Component]]; on the UI side:
-1. Add a `registry.ts` entry: `title`, `form` (`card` for a major unit, `pill` otherwise), `icon` for a card, and every port by side, in drawing order. `test/ui/registry.test.ts` fails until each port the type's `describe()` reports is placed exactly once.
-2. If it is stateful, or its outputs ignore some inputs depending on values, add a `RULES` entry in `prototype/activeWires.ts`. Without one, the UI assumes every output depends on every input and nothing is consumed on the clock edge, so its wires won't be highlighted correctly and traces won't stop in the right place.
+1. Add a `canvas/registry.ts` entry: `title`, `form` (`card` for a major unit, `pill` otherwise), `icon` for a card, and every port by side, in drawing order. `test/ui/canvas/registry.test.ts` fails until each port the type's `describe()` reports is placed exactly once.
+2. If it is stateful, or its outputs ignore some inputs depending on values, add a `RULES` entry in `tracing/activeWires.ts`. Without one, the UI assumes every output depends on every input and nothing is consumed on the clock edge, so its wires won't be highlighted correctly and traces won't stop in the right place.
 3. If its outputs are control signals, add the type to `CONTROL_SOURCES` in `registry.ts`. Its wires are then drawn broken (`ControlBreak`) and left out of routing.
 4. If it holds state worth showing, check that `Inspector`'s `State` table shows it sensibly (a number, a Map or an array).
 
-**Give a type its own drawing.** Write a `Proto` (see `BodyProps` and `Proto` in `prototype/controlVisuals.tsx`) and add it to `TABLE`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [[Decisions/UI|UI]], a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `controlVisuals.css` as `pv-*` classes.
+**Give a type its own drawing.** Write a `BodyDef` (see `BodyProps` and `BodyDef` in `canvas/bodies/types.ts`) and add it to `TABLE` in `canvas/bodies/index.ts`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [[Decisions/UI|UI]], a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `canvas/bodies/bodies.css` as `body-*` classes.
 
-**Add a circuit.** Write a `CircuitFile` in `src/templates/`, and add it to `templates` in `src/templates/index.ts` with its programs, or `[]`. A circuit without an InstrMem gets the clock strip instead of the program strip. The layout can start empty, `layout: { nodes: {} }`: components without a position are placed in a grid in circuit order (`defaultLayout.ts`). To lay it out, drag nodes on the canvas, click **Copy layout**, and paste the result over the template's `layout` block. Leave about 40px between columns so the router can keep wires apart.
+**Add a circuit.** Write a `CircuitFile` in `src/templates/`, and add it to `templates` in `src/templates/index.ts` with its programs, or `[]`. A circuit without an InstrMem gets the clock strip instead of the program strip. The layout can start empty, `layout: { nodes: {} }`: components without a position are placed in a grid in circuit order (`canvas/defaultLayout.ts`). To lay it out, drag nodes on the canvas, click **Copy layout**, and paste the result over the template's `layout` block. Leave about 40px between columns so the router can keep wires apart.
 
-**Add UI state that several components share.** Add the field and its setter to `SimView` and `useSimulator()` in `SimContext.ts`, and to the `useMemo` dependency list. Clear it in `restart()` if it shouldn't survive Reset or a program load.
+**Add UI state that several components share.** Hold it in `SessionProvider` and share it through a context in `SessionContext.ts`: an existing one if it changes on the same events, or a new one if it changes on its own, so readers of the others don't re-render with it. Setters go in `HoverActions` or a stable context of their own. If it shouldn't survive Reset or a program load, clear it where `SessionProvider` sees the `Session`'s `epoch` change, as the pins are.
 
 **Add a panel section.** Use `Section` (state managed by the caller) or `SimpleSection` (manages its own) from `StatePanel.tsx`. Return `null` when the circuit has nothing to show, as `RegistersSection` and `DataMemorySection` do.
 
 ## Things that are easy to break
 
-- **Sizes in TypeScript and CSS must match.** Node sizes are computed before render from character counts (`CHAR`, `CHIP_PAD`, `OUT` in `ComponentNode.tsx`, `FONT` in `measure.ts`, the sizes in the drawings). If you change a font size or padding in `index.css`, change the constant too. Comments on each side point at the other.
-- **React Flow re-measures handles only when a node resizes.** `ComponentNode` watches a signature of every handle position and calls `useUpdateNodeInternals` when it changes. Keep new handle positions in that signature, or wires will end where the handle used to be.
+- **Sizes in TypeScript and CSS must match.** Node sizes are computed before render from character counts (`CHAR`, `CHIP_PAD`, `OUT` in `nodeLayout.ts`, `FONT` in `measure.ts`, the sizes in the drawings). If you change a font size or padding in `canvas/canvas.css` (or a drawing's in `bodies/bodies.css`), change the constant too. Comments on each side point at the other.
+- **React Flow re-measures handles only when a node resizes.** `ComponentNode` watches `layoutNode`'s signature of every handle position and calls `useUpdateNodeInternals` when it changes. Keep new handle positions in that signature, or wires will end where the handle used to be.
 - **Draw order is array order, not `zIndex`.** `Canvas` sorts edges: plain wires, then the selected node's wires, then traced wires. Giving an edge a `zIndex` would draw it above the nodes.
 - **Interactive elements inside a node need `nodrag nopan`** and `e.stopPropagation()`, or a click also drags the node or reaches the pane (which unpins everything).
 - **Remembering the previous render** (card motion in `CardStack`, the control chip pulse in `ComponentNode`, auto-opening Data memory) uses React's "store information from previous renders" pattern: state is set during render, not in an effect, so the change shows in the same frame.
-- **Module-level caches** (`activity`, `traceFields`, the libavoid module) are keyed by `(sim, version)`. Anything that changes the sim must go through a `SimView` action, or the caches will serve old results.
+- **Module-level caches** (`activity`, `traceFields`, the libavoid module) are keyed by `(sim, version)`. Anything that changes the sim must go through a `Session` action, or the caches will serve old results.
 - **Find parts by type, not by id.** `program.ts` finds the PC, RegFile and DataMem by type and wiring, so any circuit works. Don't hard-code `pc` or `regs`.
 
 ## Tests
 
-The pure modules have unit tests in `test/ui/`: `changes`, `trace`, `program`, `registers`, `fieldTrace`, `format`, `portGrid`, `registry`, `toFlow`, `layoutSource`, and `routing/` (geometry, and routing against the real libavoid build). React components are checked by running the app in a browser. See [[Code/Testing|Testing]].
+The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `session/` (`session`, `changes`, `cycleRecord`, `program`, `mode`), `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/fieldTrace`, and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [[Code/Testing|Testing]].

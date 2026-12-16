@@ -24,6 +24,8 @@ Each component type's shape, size, port sides and port order live in an **editor
 
 The MIPS template is built in TypeScript with `src/sim/tools/circuitBuilder.ts`, a small fluent API (`b.add('pc','Register').wire('pc.q','imem.addr')`) that emits `Circuit` JSON. End-to-end tests run the preset without the editor. Its `layout` is arranged once and then committed.
 
+> **Superseded (#84):** the MIPS template is written by hand. `circuitBuilder.ts` was never used and was deleted.
+
 ## Programs
 
 - The **disassembler** comes first. It produces the "current instruction" display.

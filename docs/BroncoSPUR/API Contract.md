@@ -81,13 +81,12 @@ The UI needs every component's ports and widths to draw handles and choose value
 
 ```ts
 describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs: Port[] }
-libraryTypes(): string[]     // every valid `type`, used by the registry-coverage test
 ```
 
 | Function | Status | Notes |
 |---|---|---|
 | `describe` | ✅ | Calls the type's own library factory and returns copies of its ports, so ports are defined only once, in the component. Params apply (`describe("Constant", { width: 3 })` gives a 3-bit output). Hides `ComponentDef`'s internals (`evaluate`, `clock`, `combInputs`, `load`). Throws on an unknown type. |
-| `libraryTypes` | ✅ | The same as `Object.keys(library)`. |
+| `libraryTypes` | Removed (#84) | Only tests used it; they read `Object.keys(library)` instead. |
 
 ### Port names the UI can rely on
 
@@ -105,7 +104,7 @@ libraryTypes(): string[]     // every valid `type`, used by the registry-coverag
 | `ShiftLeft2` | `in` (32) | `out` (32) | ✅ `in << 2`, top bits dropped. |
 | `RegFile` | `readReg1`, `readReg2`, `writeReg` (5 each), `writeData` (32), `regWrite` (1) | `readData1`, `readData2` (32) | ✅ Writes on the clock edge. `$0` reads 0. A same-cycle read returns the old value. Param `init: { [reg]: value }`. |
 | `DataMem` | `addr`, `writeData` (32), `memRead`, `memWrite` (1) | `readData` (32) | ✅ `readData` is 0 unless `memRead` is 1. Writes on the clock edge. Throws on a misaligned address only while reading or writing. Param `init: { [byte address]: word }`. Not filled by `load()`. |
-| `Control` | `opcode` (6) | `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1 each), `ALUOp` (2) | ✅ P&H names exactly. The table is in `components/decodeTables.ts`. An unknown opcode gives all zeros and **never throws**. |
+| `Control` | `opcode` (6) | `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1 each), `ALUOp` (2) | ✅ P&H names exactly. The table is in `src/sim/shared/decodeTables.ts`. An unknown opcode gives all zeros and **never throws**. |
 | `AluControl` | `ALUOp` (2), `funct` (6) | `op` (4) | ✅ An unknown funct or `ALUOp` gives add and **never throws**. |
 
 **Control outputs** are every output of `Control` and `AluControl`. The UI styles any wire from them as a control wire. See "Arbitrary control sources" in [[Decisions/UI]] for what changes once other sources exist.

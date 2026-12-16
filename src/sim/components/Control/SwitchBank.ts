@@ -17,7 +17,7 @@ import type { ComponentDef } from "#src/sim/types.ts"
  *    values. Back restores the values a cycle had; Reset keeps the current ones.
  * @example { id: 'control', type: 'SwitchBank', params: { signals: { sel: 1, ALUOp: 2 } } }
  * @note It counts as a control source, like Control: its wires are drawn as amber control
- *    wires (`CONTROL_SOURCES` in `src/ui/registry.ts`).
+ *    wires (`CONTROL_SOURCES` in `src/ui/canvas/registry.ts`).
  */
 export default ({ signals = { out: 1 }, initial = {} }: {
     signals?: Record<string, number>

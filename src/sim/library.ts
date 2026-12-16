@@ -24,6 +24,3 @@ export function describe(type: string, params?: Record<string, any>): { inputs: 
         outputs: def.outputs.map(p => ({ ...p })),
     }
 }
-
-/** Every valid component `type`. */
-export const libraryTypes = (): string[] => Object.keys(library)

@@ -2,7 +2,7 @@
 // versioned `CircuitFile` JSON of Decisions/Datamodel.md, `{ version, components, wires,
 // layout }`. The format is the contract between the sim and the editor (API Contract), so
 // the code that writes and checks it lives here. The editor's Import and Export use it,
-// and so does its autosave (src/ui/autosave.ts), so a file and a saved circuit are read by
+// and so does its autosave (src/ui/files/autosave.ts), so a file and a saved circuit are read by
 // the same checks.
 import { Simulator } from '#src/sim/simulator.ts'
 import type { CircuitFile, ComponentInstance, ComponentPos, Layout, Wire, WirePoint } from '#src/sim/types.ts'

@@ -1,0 +1,59 @@
+/* Field traces (tracing/): instruction tokens lit in their field's hue, and the trace
+   styles on chips, handles and Slices. Loaded after canvas.css, so a trace wins over the
+   active, control and selected chip styles (main.tsx sets the order). */
+
+/* ---------- Field traces (fieldLink.ts) ----------
+   Each element gets its hue as `--tc` (inline, from hueVars()); where traces combine,
+   also `--tc-stripes` (alternating hues) and `--tc-ring` (a ring split between them). */
+
+/* Instruction tokens that link to the datapath: in their field's hue while their trace
+   shows (or a wire, port or Slice on it is hovered), underlined while pinned. */
+.tok { border-radius: 3px; cursor: pointer; }
+.tok:hover, .tok:focus-visible, .tok-lit { color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); outline: none; }
+.tok-pinned { color: var(--tc); box-shadow: inset 0 -2px 0 var(--tc); }
+
+/* Above the active, control and selected chip styles: the trace wins over them. */
+.port-chip.body-chip-trace, .node-selected .port-chip.body-chip-trace,
+.port-chip.body-chip-control.body-chip-trace, .port-chip.body-chip-control.body-chip-on.body-chip-trace {
+  border-color: var(--tc);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.port-chip.body-chip-trace .port-name, .port-chip.body-chip-trace .port-value,
+.port-chip.body-chip-control.body-chip-trace .port-name, .port-chip.body-chip-control.body-chip-trace .port-value,
+.port-chip.body-chip-control.body-chip-on.body-chip-trace .port-name, .port-chip.body-chip-control.body-chip-on.body-chip-trace .port-value { color: var(--tc); }
+/* A combination: striped border, text in the plain foreground (no single hue is right). */
+.port-chip.body-chip-trace.trace-multi { border-image: var(--tc-stripes) 1; }
+.port-chip.body-chip-trace.trace-multi .port-name, .port-chip.body-chip-trace.trace-multi .port-value { color: var(--ink); }
+
+/* Where a trace stops: the handle becomes a ring, split between hues where several stop. */
+.react-flow__handle.trace-end, .node-selected .react-flow__handle.trace-end {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--tc);
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.react-flow__handle.trace-end.trace-multi, .node-selected .react-flow__handle.trace-end.trace-multi {
+  border-color: transparent;
+  background: linear-gradient(var(--bg-canvas), var(--bg-canvas)) padding-box, var(--tc-ring) border-box;
+}
+
+/* The current instruction's word under its text, lit bit by bit (InstrHex). A lit digit
+   is painted with a per-bit gradient clipped to the glyph. */
+.trace-hex { margin-top: 0.1875rem; }
+/* The same size as the instruction text, with each digit spaced out so the word takes
+   about as much room as the decoded instruction (~16 characters), which also widens the
+   bit bars. */
+.hex-word { display: inline-flex; align-items: flex-start; font-size: 0.8125rem; color: var(--text-muted); }
+.hex-prefix { margin-right: 0.15em; }
+.hex-sep { margin: 0 0.1em; }
+.hex-prefix, .hex-sep { color: var(--text-faint); }
+.hex-digit-wrap { display: inline-flex; flex-direction: column; align-items: stretch; padding: 0 0.2em; }
+.hex-digit { text-align: center; }
+.hex-digit.lit { -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 500; }
+.hex-bits { display: flex; gap: 1px; height: 3px; margin-top: 2px; }
+.hex-bits > span { flex: 1; background: rgba(var(--ink-rgb), 0.08); }
+
+/* The Slice a trace starts from. */
+.node-traced { filter: drop-shadow(0 0 3px var(--tc)) drop-shadow(0 0 6px color-mix(in srgb, var(--tc) 50%, transparent)); }

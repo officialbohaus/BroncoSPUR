@@ -98,6 +98,10 @@ _Avoid_: result, outcome
 What the app keeps about one cycle: its PC, its instruction and that instruction's effect. The program strip is drawn from them.
 _Avoid_: trace row, trace, log entry
 
+**Session**:
+One circuit being simulated: its simulator, with the snapshots and cycle records kept beside it. Opening another circuit starts a new one; Reset and loading a program start it over.
+_Avoid_: run (a Run steps to the end of the program), sim context
+
 **Construction error**:
 A problem that stops the circuit from simulating, such as a width mismatch or a loop with no register; it points at the culprit, and Step is disabled until it's fixed.
 _Avoid_: build error, compile error
@@ -129,6 +133,10 @@ _Avoid_: undefined, null
 **Card / Pill**:
 The two forms a component is drawn in: a card is a large box with port chips (the ALU), a pill is a small label (a Slice).
 _Avoid_: tier
+
+**Drawn body**:
+A component's schematic drawing inside its node, such as a mux's trapezoid or the ALU's op box, from `bodyFor(type)`.
+_Avoid_: proto, visual
 
 **Port chip**:
 The tab on a component's edge that shows one port's name and current value.

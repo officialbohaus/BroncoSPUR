@@ -1,6 +1,6 @@
 # Wire Routing
 
-`src/ui/routing/`, built by Piper. Wires are routed around nodes by **libavoid**, so they never cross a component, parallel wires stay apart, fan-out branches from a shared trunk with junction dots, and crossings get schematic-style wire jumps. The rules are in [[Decisions/UI|UI]] ("Wire routing"); this page explains the code.
+`src/ui/canvas/routing/`, built by Piper. Wires are routed around nodes by **libavoid**, so they never cross a component, parallel wires stay apart, fan-out branches from a shared trunk with junction dots, and crossings get schematic-style wire jumps. The rules are in [[Decisions/UI|UI]] ("Wire routing"); this page explains the code.
 
 ## Why libavoid
 
@@ -75,9 +75,9 @@ libavoid keeps 8px between wires and node boxes. In a gap narrower than about 40
 
 ## Tests
 
-- `test/ui/routing/geometry.test.ts` (16): paths, distances, shared lengths, junction dots, wire jumps, arc direction.
-- `test/ui/bends.test.ts` (6): snapping, distance along a route, where a new point goes, merging a point onto its neighbour, keeping points away from ports.
-- `test/ui/routing/route.test.ts` (8), against the real libavoid build:
+- `test/ui/canvas/routing/geometry.test.ts` (16): paths, distances, shared lengths, junction dots, wire jumps, arc direction.
+- `test/ui/canvas/bends.test.ts` (6): snapping, distance along a route, where a new point goes, merging a point onto its neighbour, keeping points away from ports.
+- `test/ui/canvas/routing/route.test.ts` (8), against the real libavoid build:
   - a wire passing through its bend points, in order
   - routing around a node in the way, handle to handle, orthogonally
   - parallel wires from different outputs nudged apart

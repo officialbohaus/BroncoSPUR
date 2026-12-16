@@ -2,7 +2,7 @@
 // shared by Alu, AluControl, the templates and the UI's ALU drawing.
 
 /** The operations the ALU performs. */
-export type AluOpName = 'and' | 'or' | 'add' | 'sub' | 'slt'
+type AluOpName = 'and' | 'or' | 'add' | 'sub' | 'slt'
 
 /** Each operation's 4-bit code on the ALU's `op` input. */
 export const ALU_OP: Record<AluOpName, number> = {
