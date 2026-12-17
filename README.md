@@ -23,7 +23,7 @@ npm run dev        # start the app at http://localhost:5173
 | `npm run lint` | Runs ESLint |
 | `npm run preview` | Serves the production build |
 | `npm run docs:dev` | Previews the docs site with live reload (after `npm install --prefix site`) |
-| `npm run docs:build` | Builds the docs site into `dist/docs/`, failing on a broken link |
+| `npm run docs:build` | Builds the docs site into `dist/docs/`, failing on a broken link (after `npm install --prefix site`) |
 
 ## How it fits together
 

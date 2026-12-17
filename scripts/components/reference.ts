@@ -1,6 +1,7 @@
 // Writing site/src/content/docs/Code/Component Reference.md (Decisions/Component
 // Registration): every component, grouped by category, with what its doc comment
 // says and the ports its definition reports with default params.
+import { slug } from 'github-slugger'
 import type { ComponentDoc } from './docs.ts'
 import type { ComponentRuntime } from './load.ts'
 import { sortCategories, type ComponentFile } from './scan.ts'
@@ -10,9 +11,6 @@ type ReferenceEntry = ComponentFile & { doc: ComponentDoc; runtime: ComponentRun
 
 /** Text for a Markdown table cell: one line, pipes escaped. */
 const cell = (text: string) => text.replace(/\s*\n\s*/g, ' ').replaceAll('|', '\\|') || '—'
-
-/** A category's heading anchor text, as GitHub and the docs site slugify it. */
-const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
 /** One component's section. */
 function section(e: ReferenceEntry): string {
@@ -71,8 +69,8 @@ export function referenceSource(entries: ReferenceEntry[]): string {
         '## Contents',
         '',
     ]
-    // Heading ids as the docs site (and GitHub) make them: a slug of the text, with -1, -2…
-    // added until it's unique, in page order. The `Control` category and component collide.
+    // Heading ids as the docs site (and GitHub) make them: github-slugger's slug of the text, with
+    // -1, -2… added until it's unique, in page order. The `Control` category and component collide.
     const used = new Set(['contents'])
     const id = (text: string) => {
         const base = slug(text)

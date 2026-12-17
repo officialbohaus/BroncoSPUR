@@ -2,7 +2,7 @@
   "name": "broncospur-docs",
   "private": true,
   "type": "module",
-  "description": "The BroncoSPUR docs site: Starlight over docs/BroncoSPUR.",
+  "description": "The BroncoSPUR docs site (Starlight).",
   "scripts": {
     "assets": "node scripts/copy-assets.mjs",
     "dev": "npm run assets && astro dev",

@@ -10,17 +10,17 @@ import { posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { slugOf } from './slug.mjs'
 
-const GITHUB = 'https://github.com/officialbohaus/BroncoSPUR/blob/main/'
-
-export default function docsLinks({ docsDir, base }) {
+export default function docsLinks({ docsDir, base, repoDir, repoUrl }) {
     const root = resolve(docsDir)
-    const repo = resolve(root, '../../../..')
+    const repo = resolve(repoDir)
+    const github = `${repoUrl}/blob/main/`
     return ({ fileURL }) => {
         if (!fileURL) return null
         const file = fileURLToPath(fileURL)
         const from = relative(root, file).split('\\').join('/')
         // Where a link that leaves the docs points in the repo, for its GitHub address.
         const inRepo = (target) => relative(repo, resolve(root, target)).split('\\').join('/')
+        // Markdown outside the docs folder (e.g. a theme's own pages) isn't a docs page.
         if (from.startsWith('..')) return null
         return defineMdastPlugin({
             name: 'docs-links',
@@ -32,11 +32,15 @@ export default function docsLinks({ docsDir, base }) {
                 const url = node.url
                 if (/^[a-z][a-z0-9+.-]*:|^#|^\//i.test(url)) return
                 const [rawPath, hash] = url.split('#')
-                const target = posix.normalize(posix.join(posix.dirname(from), decodeURIComponent(rawPath)))
+                let path
+                try { path = decodeURIComponent(rawPath) } catch {
+                    throw new Error(`${from}: the link ${url} has a malformed %-escape; write a literal % as %25`)
+                }
+                const target = posix.normalize(posix.join(posix.dirname(from), path))
                 const tail = hash ? `#${hash}` : ''
-                const to = target.startsWith('..') ? GITHUB + encodeURI(inRepo(target)) + tail
+                const to = target.startsWith('..') ? github + encodeURI(inRepo(target)) + tail
                     : target.endsWith('.md') ? `${base}/${slugOf(target)}/${tail}`
-                    : GITHUB + encodeURI(inRepo(target))
+                    : github + encodeURI(inRepo(target)) + tail
                 ctx.setProperty(node, 'url', to)
             },
         })
