@@ -182,7 +182,7 @@ Keep a PR to one issue. Several small PRs are easier to review than one large on
 
 ## Review and merge
 
-- **CI must pass.** Lint, build and tests run on every PR, on the Node version in `.nvmrc`.
+- **CI must pass.** Lint, build, tests and the docs build (which fails on a broken link between pages) run on every PR, on the Node version in `.nvmrc`.
 - **Your branch must be up to date with `main`.** If it falls behind, GitHub shows an "Update branch" button.
 - **The maintainer reviews every PR** and approves it before it can merge. They may also run deeper checks of their own: a review for bugs, the docs and the UML diagrams. Expect questions or requested changes. Push more commits to the same branch to answer them.
 - **The maintainer merges.** The PR is squashed into one commit, its branch is deleted, and the issue closes.

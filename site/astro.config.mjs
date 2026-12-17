@@ -10,6 +10,7 @@ import docsLinks from './src/docs-links.mjs'
 const BASE = '/BroncoSPUR/docs'
 const REPO_DIR = fileURLToPath(new URL('..', import.meta.url))
 const REPO_URL = 'https://github.com/officialbohaus/BroncoSPUR'
+// Starlight matches directory against the page's file path, case and all, so it's the folder's name.
 const group = (label, directory, collapsed = false) => ({ label, collapsed, items: [{ autogenerate: { directory } }] })
 
 export default defineConfig({
@@ -28,8 +29,8 @@ export default defineConfig({
             social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
             sidebar: [
                 { label: 'Project', items: ['vision', 'api-contract', 'glossary'] },
-                group('Decisions', 'decisions'), group('Concepts', 'concepts'), group('Code', 'code'),
-                group('UML', 'uml'), group('History', 'history'), group('Reviews', 'reviews', true),
+                group('Decisions', 'Decisions'), group('Concepts', 'Concepts'), group('Code', 'Code'),
+                group('UML', 'UML'), group('History', 'History'), group('Reviews', 'Reviews', true),
             ],
             plugins: [starlightLinksValidator({ errorOnInvalidHashes: true })],
         }),
