@@ -226,6 +226,22 @@ _Avoid_: horizon (for current planning)
 A user-visible capability: an issue at Level Feature on the Roadmap, written as 2–5 Given/When/Then scenarios, each of which becomes a test of the same name. Its tasks are sub-issues. Smaller changes are tweaks, with a "done when" line instead of scenarios.
 _Avoid_: story, epic
 
+**Tweak**:
+A small change, or one step of a feature: an issue at Level Tweak on the Roadmap, with a "Done when:" line instead of scenarios. A bug's fix is usually a tweak.
+_Avoid_: task (for a tweak on the Roadmap), chore
+
+**Level**:
+The Roadmap field that says how big an issue is and what it contains: Initiative, Feature or Tweak.
+_Avoid_: size, type
+
+**Track**:
+The Roadmap field that says which part of the project an issue touches: Sim, UI, Docs, Infra or ISA. It replaced the `area:*` labels.
+_Avoid_: area, component (for a part of the project)
+
+**Priority**:
+The Roadmap field that says when, relative to everything else: Now (being worked on or ready to pick up), Next or Later. Work is ordered, never dated.
+_Avoid_: milestone, deadline
+
 **Story**:
 Historical: what a feature was called before the Roadmap, as an issue labelled `story`. Those issues become features when they're triaged.
 _Avoid_: story (for current work)
