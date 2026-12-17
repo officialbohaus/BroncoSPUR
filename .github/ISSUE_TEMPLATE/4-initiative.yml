@@ -1,0 +1,33 @@
+name: Initiative
+description: For maintainers. A large goal, made up of features and tweaks.
+body:
+  - type: markdown
+    attributes:
+      value: Initiatives are opened by the maintainer. For an idea of your own, use **Feature** or **Tweak**.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      description: The part of the project it touches. The maintainer copies this into the Roadmap's Track.
+      options:
+        - Sim (the simulator and components)
+        - UI (the app)
+        - Docs
+        - Infra (CI, tooling, the repo)
+        - ISA (instruction sets, assembler, disassembler)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What it covers. Its features and tweaks become its sub-issues.
+    validations:
+      required: true

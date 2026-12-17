@@ -1,0 +1,48 @@
+name: Feature
+description: A capability someone can see and use.
+body:
+  - type: markdown
+    attributes:
+      value: A feature is written as scenarios, and each one becomes a test with the same name. See [How work is tracked](https://github.com/officialbohaus/BroncoSPUR/blob/main/CONTRIBUTING.md#how-work-is-tracked).
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      description: The part of the project it touches. The maintainer copies this into the Roadmap's Track.
+      options:
+        - Sim (the simulator and components)
+        - UI (the app)
+        - Docs
+        - Infra (CI, tooling, the repo)
+        - ISA (instruction sets, assembler, disassembler)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Who wants it, and what for.
+      placeholder: As a student, I want … so that …
+    validations:
+      required: true
+  - type: textarea
+    id: scenarios
+    attributes:
+      label: Scenarios
+      description: Two to five, in Given/When/Then form, each with a short name.
+      render: gherkin
+      value: |
+        Feature: …
+
+          Scenario: …
+            Given …
+            When …
+            Then …
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related issues
+      placeholder: "#…"

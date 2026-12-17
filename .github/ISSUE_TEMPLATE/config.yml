@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/officialbohaus/BroncoSPUR/discussions/categories/q-a
+    about: Questions about using or building BroncoSPUR go to Discussions.
+  - name: How we work
+    url: https://github.com/officialbohaus/BroncoSPUR/blob/main/CONTRIBUTING.md
+    about: How work is tracked, and how to go from an issue to a pull request.
