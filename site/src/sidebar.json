@@ -1,0 +1,8 @@
+[
+  { "label": "Decisions", "directory": "Decisions" },
+  { "label": "Concepts", "directory": "Concepts" },
+  { "label": "Code", "directory": "Code" },
+  { "label": "UML", "directory": "UML" },
+  { "label": "History", "directory": "History" },
+  { "label": "Reviews", "directory": "Reviews", "collapsed": true }
+]

@@ -35,6 +35,7 @@ npm run dev        # the app at http://localhost:5173
 | `npm run new:component <Name> [Category]` | Creates a new component from a template ([Adding a Component](site/src/content/docs/Code/Adding%20a%20Component.md)) |
 | `npm run docs:dev` | Previews the docs site with live reload; run `npm install --prefix site` once first |
 | `npm run docs:build` | Builds the docs site, failing on a broken link between pages; run `npm install --prefix site` once first |
+| `npm run docs:editor` | The recommended way to write docs pages: opens the docs editor at http://localhost:4330/editor/, with Markdown on the left, the page as the docs site renders it on the right, and a toolbar for the starlight-codeblocks features ([Docs Editor](site/src/content/docs/Code/Docs%20Editor.md)); run `npm install --prefix site` once first |
 
 Then read these, in this order:
 

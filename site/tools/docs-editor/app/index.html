@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- The docs editor's page, served by server/index.mjs outside Astro, so the draft's reloads leave it alone. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs editor</title>
+<style>
+    :root { color-scheme: light dark; --line: color-mix(in srgb, CanvasText 18%, transparent); --soft: color-mix(in srgb, CanvasText 6%, Canvas); --accent: color-mix(in srgb, #3b82f6 22%, Canvas); font: 14px/1.4 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+    #menus { display: contents; }
+    header .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+    button, select, summary { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: Canvas; color: CanvasText; cursor: pointer; }
+    button:hover, summary:hover { background: var(--soft); }
+    button:disabled { opacity: 0.45; cursor: default; }
+    details { position: relative; }
+    summary { list-style: none; }
+    summary::after { content: ' ▾'; opacity: 0.6; }
+    .menu { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; width: 320px; max-height: 70vh; overflow: auto; padding: 4px; background: Canvas; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.15); }
+    .feature { display: flex; gap: 6px; align-items: flex-start; }
+    .feature button { flex: 1; text-align: left; border: 0; display: block; }
+    .feature small { display: block; opacity: 0.7; }
+    .feature a { padding: 4px 6px; text-decoration: none; opacity: 0.6; }
+    .feature a:hover { opacity: 1; }
+    #status { margin-left: auto; opacity: 0.7; }
+    #status.error { color: #d33; opacity: 1; }
+    #banner { padding: 6px 10px; background: color-mix(in srgb, #e9a400 22%, Canvas); border-bottom: 1px solid var(--line); }
+    [hidden] { display: none !important; }
+    main { flex: 1; display: flex; min-height: 0; }
+    #explorer { width: var(--explorer, 240px); flex: none; overflow: auto; font-size: 13px; padding: 4px 0; }
+    main.no-explorer #explorer, main.no-explorer #divider-explorer { display: none; }
+    .row { display: flex; align-items: center; gap: 4px; padding: 2px 8px; cursor: pointer; white-space: nowrap; user-select: none; outline: none; }
+    .row:hover, .row:focus-visible { background: var(--soft); }
+    .row.active { background: var(--accent); }
+    .row .twisty { width: 12px; flex: none; opacity: 0.6; font-size: 10px; }
+    .row.folder .twisty::before { content: '▸'; }
+    .row.folder.open .twisty::before { content: '▾'; }
+    .row.scratch .name { font-style: italic; }
+    .row .name { overflow: hidden; text-overflow: ellipsis; }
+    .row .mark { margin-left: auto; padding-left: 6px; font-size: 11px; }
+    .row .mark:empty, .row .warn:empty { display: none; }
+    .row .warn { margin-left: auto; padding-left: 6px; color: #d97706; font-size: 12px; }
+    .row .warn + .mark { margin-left: 0; }
+    .context-menu { position: fixed; z-index: 20; min-width: 170px; padding: 4px; background: Canvas; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); display: flex; flex-direction: column; }
+    .context-menu button { border: 0; text-align: left; }
+    .context-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+    #editor-pane { width: var(--editor, 40%); flex: none; display: flex; flex-direction: column; min-width: 0; }
+    #tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); font-size: 12px; flex: none; scrollbar-width: thin; }
+    .tab { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border-right: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
+    .tab:hover { background: var(--soft); }
+    .tab.active { background: var(--soft); box-shadow: inset 0 -2px #3b82f6; }
+    .tab .mark:empty { display: none; }
+    .tab .close { border: 0; padding: 0 5px; background: none; opacity: 0.5; line-height: 1; }
+    .tab .close:hover { opacity: 1; }
+    #text { flex: 1; min-height: 0; overflow: hidden; }
+    .divider { width: 5px; flex: none; cursor: col-resize; background: var(--line); }
+    iframe { flex: 1; min-width: 0; border: 0; background: Canvas; }
+    main.dragging iframe { pointer-events: none; }
+    dialog { border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 340px; background: Canvas; color: CanvasText; }
+    dialog form { display: grid; gap: 10px; }
+    dialog label { display: grid; gap: 4px; }
+    dialog input[type=text] { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: Canvas; color: CanvasText; }
+    dialog .check { display: flex; gap: 6px; align-items: center; }
+    dialog .buttons { display: flex; gap: 6px; justify-content: flex-end; }
+    dialog .error { color: #d33; font-size: 13px; }
+    dialog .error:empty { display: none; }
+</style>
+</head>
+<body>
+<header>
+    <button id="toggle-explorer" type="button" title="Show or hide the explorer (⌘B)">☰</button>
+    <button id="save" type="button" title="Save the page (⌘S)">Save</button>
+    <button id="save-all" type="button" title="Save every unsaved page (⌘⇧S)">Save all</button>
+    <button id="copy" type="button" title="Copy the Markdown to the clipboard">Copy</button>
+    <select id="format" title="The scratch page's format; components such as Scrollycoding need .mdx">
+        <option value=".mdx">.mdx</option>
+        <option value=".md">.md</option>
+    </select>
+    <span class="sep"></span>
+    <span id="menus"></span>
+    <span id="status">Starting…</span>
+</header>
+<div id="banner" hidden>
+    This page changed on disk while you had unsaved changes.
+    <button id="load-theirs" type="button" title="Drop your changes for the file's text">Load theirs</button>
+    <button id="keep-mine" type="button" title="Keep your text; the next save overwrites the file">Keep mine</button>
+</div>
+<main>
+    <nav id="explorer" aria-label="Docs pages"></nav>
+    <div class="divider" id="divider-explorer" data-var="--explorer" title="Drag to resize"></div>
+    <section id="editor-pane">
+        <div id="tabs" role="tablist" aria-label="Open pages"></div>
+        <div id="text"></div>
+    </section>
+    <div class="divider" id="divider-editor" data-var="--editor" title="Drag to resize"></div>
+    <iframe id="preview" title="Preview"></iframe>
+</main>
+
+<dialog id="new-page">
+    <form method="dialog">
+        <strong>New page in <span id="new-page-folder"></span></strong>
+        <label>Title <input type="text" id="new-page-title" autocomplete="off"></label>
+        <label>Format
+            <select id="new-page-format"><option value=".md">.md</option><option value=".mdx">.mdx (for components)</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="new-page-scratch"> Start from the scratch page's text</label>
+        <div class="error" id="new-page-error"></div>
+        <div class="buttons">
+            <button type="button" id="new-page-cancel">Cancel</button>
+            <button type="submit" id="new-page-create">Create</button>
+        </div>
+    </form>
+</dialog>
+
+<script type="module" src="%TOOL%/app/editor.mjs"></script>
+</body>
+</html>
