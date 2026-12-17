@@ -62,7 +62,8 @@ Coverage: **Full** = the diagram shows this code's role and main shapes; **Parti
 | `src/ui/` helpers (`format`, `theme`, `dotGrid`, `measure`, `portGrid`, `fieldLink`, `fieldTrace`, `registers`, `defaultLayout`, `ValueText`, `Icon`, `InstrTokens`) | — | None (leaves; not expected to need a diagram) |
 | `src/ui/prototype/` | — | None (throwaway prototype code) |
 | `scripts/gen-components.ts`, `scripts/components/`, `scripts/new-component.ts` | Sim | Partial: shown as boxes |
-| `site/` (the docs site: config, link plugin), `scripts/convert-wikilinks.mjs` | — | None |
+| `site/` (the docs site: config, link plugin, `src/docs-pipeline.mjs`, `src/sidebar.json`), `scripts/convert-wikilinks.mjs` | — | None |
+| `site/tools/docs-editor/` (the docs editor: `server/`, `app/`, `shared/`), `test/tools/docs-editor/` | — | None in this library; [Docs Editor](../Code/Docs%20Editor.md) has its own flowchart and page-state diagram |
 
 ## Gaps
 
