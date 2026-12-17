@@ -1,12 +1,7 @@
 // The toolbar of starlight-codeblocks features: a menu per group (features.mjs), each feature
 // with a link to its documentation. Clicking one calls onFeature with it.
 import { GROUPS } from './features.mjs'
-
-export const el = (tag, props = {}, ...children) => {
-    const e = Object.assign(document.createElement(tag), props)
-    e.append(...children)
-    return e
-}
+import { el } from './dom.mjs'
 
 /** Fills container with the feature menus. */
 export function buildToolbar(container, onFeature) {

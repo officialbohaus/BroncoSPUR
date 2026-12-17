@@ -59,6 +59,31 @@ describe('Tabs and unsaved pages', () => {
         expect((await after.open('C.md')).text).toBe(page('C'))
     })
 
+    test("Two editor windows keep each other's unsaved pages", async () => {
+        // Given the editor open in windows A and B, on the same storage
+        const ed = await editorOn({ 'X.md': page('X'), 'Y.md': page('Y') })
+        const a = ed.pages()
+        const b = ed.pages()
+
+        // When A edits X, and then B edits Y
+        await a.open('X.md')
+        a.edit('X.md', page('X', 'from A\n'))
+        await b.open('Y.md')
+        b.edit('Y.md', page('Y', 'from B\n'))
+        // (B closing a saved page of its own doesn't touch A's either.)
+        await b.open('X.md')
+        b.close('X.md')
+
+        // Then a reload keeps both
+        const after = openPages({ api: ed.api, storage: ed.storage })
+        expect(after.unsavedPaths()).toEqual(['X.md', 'Y.md'])
+        expect(after.get('X.md')?.text).toBe(page('X', 'from A\n'))
+
+        // A page saved stops being kept
+        await after.save('X.md')
+        expect(openPages({ api: ed.api, storage: ed.storage }).get('X.md')).toBeUndefined()
+    })
+
     test('Discard changes goes back to the file', async () => {
         const ed = await editorOn({ 'A.md': page('A', 'File.\n') })
         const pages = ed.pages()

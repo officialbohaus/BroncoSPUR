@@ -99,6 +99,7 @@ export function docsFs(root, { sidebar, others = [], docsPrefix = '' } = {}) {
             if (posix.dirname(a) !== posix.dirname(b)) throw new DocsError(400, 'Rename changes only the name: it stays in its folder.')
             if (page && posix.extname(a) !== posix.extname(b)) throw new DocsError(400, `A renamed page keeps its ${posix.extname(a)} ending.`)
             if (!existsSync(join(root, a))) throw new DocsError(404, `There's no ${a}.`)
+            // On a case-insensitive disk a case-only rename (Testing → testing) finds b already there: it's a itself.
             if (existsSync(join(root, b)) && a.toLowerCase() !== b.toLowerCase()) throw new DocsError(409, `${b} already exists.`)
             renameSync(join(root, a), join(root, b))
             if (!page && topLevel(a)) sidebar?.rename(a, b)
@@ -124,6 +125,7 @@ export function docsFs(root, { sidebar, others = [], docsPrefix = '' } = {}) {
             const f = file(path)
             if (existsSync(f)) throw new DocsError(409, `${path} already exists.`)
             if (!existsSync(dirname(f))) throw new DocsError(404, `There's no folder ${posix.dirname(path)}.`)
+            // 'wx' still refuses a file made between the existsSync check and this write.
             writeFileSync(f, text, { flag: 'wx' })
             return { base: text }
         },

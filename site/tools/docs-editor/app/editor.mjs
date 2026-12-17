@@ -8,6 +8,7 @@ import { textBox } from './text-box.mjs'
 import { explorer } from './explorer.mjs'
 import { showMenu } from './menu.mjs'
 import { tabStrip } from './tabs.mjs'
+import { moved } from '../shared/links.mjs'
 import { slugOf } from '../../../src/slug.mjs'
 
 const $ = (id) => document.getElementById(id)
@@ -83,20 +84,36 @@ function closeTab(path) {
 async function refreshTree() {
     try { files.set(await api.tree()) } catch (err) { report(err) }
 }
+// The tree (and its ⚠ marks) is read again a moment after the last of a burst of changes:
+// 150 ms gathers the watcher's notices for one save or rename into one read.
+let treeTimer = 0
+const refreshTreeSoon = () => { clearTimeout(treeTimer); treeTimer = setTimeout(refreshTree, 150) }
 
 async function save(path = pages.active) {
     try {
-        const result = await pages.save(path)
+        let result = await pages.save(path)
+        if (result === 'conflict' && confirm(`${path} changed on disk since you loaded it. Overwrite it with your text?`)) {
+            result = await pages.save(path, { force: true })
+        }
+        if (result === 'gone' && confirm(`${path} was deleted on disk. Create it again with your text?`)) {
+            await pages.recreate(path)
+            result = 'saved'
+        }
         if (result === 'conflict') say(`${path} changed on disk: choose Load theirs or Keep mine.`, true)
-        else if (result === 'saved') say(`Saved ${path}`)
+        else if (result === 'gone') say(`${path} was deleted on disk; your text is kept here.`, true)
+        else if (result === 'saved') { say(`Saved ${path}`); refreshTreeSoon() }
     } catch (err) { report(err) }
     show()
 }
 
 async function saveAll() {
     try {
-        const { saved, skipped } = await pages.saveAll()
-        say(skipped.length ? `Saved ${saved.length}; skipped ${skipped.join(', ')}: changed on disk.` : `Saved ${saved.length} page(s).`, skipped.length > 0)
+        const { saved, skipped, failed } = await pages.saveAll()
+        const parts = [`Saved ${saved.length} page(s).`]
+        if (skipped.length) parts.push(`Skipped ${skipped.join(', ')}: changed on disk.`)
+        if (failed.length) parts.push(`Not saved: ${failed.map((f) => `${f.path} (${f.error})`).join('; ')}.`)
+        say(parts.join(' '), skipped.length + failed.length > 0)
+        if (saved.length) refreshTreeSoon()
     } catch (err) { report(err) }
     show()
 }
@@ -154,6 +171,10 @@ async function deleteEntry(kind, path) {
     say(`Deleted ${path}`)
 }
 
+// The rename in flight, if any: the watcher's remove notices for its old name are ignored, so
+// they can't close a tab that's about to move to the new name.
+let renaming = null
+
 // Rename keeps a page in its folder and its .md or .mdx; then it offers to fix the links to it.
 async function rename(kind, path) {
     const slash = path.lastIndexOf('/')
@@ -166,10 +187,15 @@ async function rename(kind, path) {
     const to = folder + name + ext
     const address = kind === 'page' ? `Its address on the site becomes /${slugOf(to)}/` : 'The addresses of the pages in it change'
     if (!confirm(`Rename ${path} to ${to}?\n\n${address}, and links from outside the site to the old address stop working.`)) return
-    let linkers
-    try { ({ linkers } = await api.rename(path, to)) } catch (err) { return report(err) }
     const move = { from: path, to }
-    pages.renamed(move)
+    let found
+    renaming = move
+    try {
+        ({ linkers: found } = await api.rename(path, to))
+        pages.renamed(move)
+    } catch (err) { return report(err) } finally { renaming = null }
+    // The server sees only the text on disk; a link only in unsaved text is found here.
+    const linkers = [...new Set([...found, ...pages.unsavedLinkers(move)])]
     await refreshTree()
     show()
     if (!linkers.length) return say(`Renamed to ${to}`)
@@ -185,20 +211,22 @@ async function rename(kind, path) {
     await refreshTree()
     show()
 }
-function menuFor(e, { kind, path }) {
-    if (kind === 'scratch') return
-    if (kind === 'root') return showMenu(e, [
+
+/** The right-click menu's items for each kind of explorer entry, given its path. */
+const MENUS = {
+    scratch: () => [],
+    root: () => [
         { label: 'New page…', run: () => newPage('') },
         { label: 'New folder…', run: () => newFolder('') },
-    ])
-    if (kind === 'folder') return showMenu(e, [
+    ],
+    folder: (path) => [
         { label: 'New page…', run: () => newPage(path) },
         { label: 'New folder…', run: () => newFolder(path) },
         '-',
         { label: 'Rename…', run: () => rename('folder', path) },
         { label: 'Delete…', run: () => deleteEntry('folder', path) },
-    ])
-    showMenu(e, [
+    ],
+    page: (path) => [
         ...(pages.isUnsaved(path) ? [{ label: 'Discard changes', run: () => {
             if (!confirm(`Drop your unsaved changes to ${path}?`)) return
             pages.discard(path)
@@ -207,7 +235,12 @@ function menuFor(e, { kind, path }) {
         } }, '-'] : []),
         { label: 'Rename…', run: () => rename('page', path) },
         { label: 'Delete…', run: () => deleteEntry('page', path) },
-    ])
+    ],
+}
+
+function menuFor(e, { kind, path }) {
+    const items = MENUS[kind](path)
+    if (items.length) showMenu(e, items)
 }
 
 editor.onChange((text) => { pages.edit(pages.active, text); show() })
@@ -246,14 +279,15 @@ addEventListener('keydown', (e) => {
 // The browser's own Leave dialog: unsaved pages are kept in storage anyway.
 addEventListener('beforeunload', (e) => { if (pages.unsavedPaths().length) e.preventDefault() })
 
-// Live notices: the tree follows files added and removed; a changed page that's open takes the
-// file's text, or is marked if it has unsaved text; a page removed on disk is forgotten unless unsaved.
-let treeTimer = 0
+// Live notices: the tree (and its ⚠ marks) follows files added, removed and changed; a changed
+// page that's open takes the file's text, or is marked if it has unsaved text; a page removed on
+// disk is forgotten unless unsaved, or unless it's being renamed.
 new EventSource('/__editor/events').addEventListener('message', async (e) => {
     const { kind, path } = JSON.parse(e.data)
-    if (kind !== 'change') { clearTimeout(treeTimer); treeTimer = setTimeout(refreshTree, 150) }
+    refreshTreeSoon()
     if (!pages.get(path) || path === SCRATCH) return
     if (kind === 'remove') {
+        if (renaming && moved(renaming, path) !== null) return
         if (!pages.isUnsaved(path)) { pages.forget(path); show() }
         return
     }
@@ -270,6 +304,7 @@ for (const divider of document.querySelectorAll('.divider')) {
         const left = target.getBoundingClientRect().left
         main.classList.add('dragging')
         const move = (ev) => {
+            // At least 120px, so the pane stays usable; the explorer at most 480px, the editor 80% of the window.
             const width = Math.max(120, ev.clientX - left)
             main.style.setProperty(divider.dataset.var, divider.dataset.var === '--explorer' ? `${Math.min(width, 480)}px` : `${Math.min(80, (width / innerWidth) * 100)}%`)
         }

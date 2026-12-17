@@ -1,7 +1,7 @@
 // The tab strip above the editor: one tab per open page, with its mark (● unsaved, ▲ changed
 // on disk) and a close button. Clicking a tab calls onOpen(path); closing one (×, or a middle
 // click) calls onClose(path).
-import { el } from './toolbar.mjs'
+import { el } from './dom.mjs'
 import { SCRATCH } from './pages.mjs'
 
 /**
@@ -21,8 +21,7 @@ export function tabStrip(container, { pages, onOpen, onClose }) {
     return {
         render() {
             container.replaceChildren(...pages.tabs.map((path) => {
-                const p = pages.get(path)
-                const mark = p?.disk !== undefined ? '▲' : pages.isUnsaved(path) ? '●' : ''
+                const mark = pages.mark(path)
                 const tab = el('div', { className: `tab${path === pages.active ? ' active' : ''}`, title: path, role: 'tab' },
                     el('span', { className: 'name', textContent: path === SCRATCH ? 'Scratch' : path.split('/').pop() }),
                     el('span', { className: 'mark', textContent: mark }),

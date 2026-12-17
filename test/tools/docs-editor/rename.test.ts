@@ -42,6 +42,27 @@ describe('Rename updates links and the sidebar', () => {
         expect(ed.read('Vision.md')).toBe(vision)
     })
 
+    test('A link only in unsaved text is fixed on rename', async () => {
+        // Given Vision.md whose link to Testing is only in its unsaved text
+        const vision = page('Vision', 'No links yet.\n')
+        const ed = await editorOn({ 'Code/Testing.md': page('Testing'), 'Vision.md': vision })
+        const pages = ed.pages()
+        await pages.open('Vision.md')
+        pages.edit('Vision.md', page('Vision', 'See [it](Code/Testing.md).\n'))
+
+        // When Testing is renamed, then Vision.md is listed, though the server can't see the link
+        const rename = { from: 'Code/Testing.md', to: 'Code/Tests.md' }
+        const { linkers } = await ed.api.rename(rename.from, rename.to)
+        pages.renamed(rename)
+        expect(linkers).toEqual([])
+        expect(pages.unsavedLinkers(rename)).toEqual(['Vision.md'])
+
+        // And its unsaved text is fixed, the file left alone
+        expect(pages.relinkUnsaved(rename, pages.unsavedLinkers(rename))).toEqual(['Vision.md'])
+        expect(pages.get('Vision.md')?.text).toBe(page('Vision', 'See [it](Code/Tests.md).\n'))
+        expect(ed.read('Vision.md')).toBe(vision)
+    })
+
     test('Broken links are marked in the explorer', async () => {
         const ed = await editorOn({ 'Code/Testing.md': page('Testing'), 'Code/Simulator.md': page('Simulator', 'Intro.\n\nSee [tests](Testing.md#run).\n') })
         await ed.api.rename('Code/Testing.md', 'Code/Tests.md')

@@ -11,6 +11,12 @@ const INLINE = /\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g
 const DEFINITION = /^(\s{0,3}\[[^\]]+\]:\s*<?)([^\s>]+)/
 
 /**
+ * Whether a fence line (its marker, and the rest of the line after it) closes the block opened
+ * by open: the same character, at least as long, with nothing after it.
+ */
+export const closesFence = (open, marker, rest) => marker[0] === open[0] && marker.length >= open.length && !rest.trim()
+
+/**
  * Every link's target in text, with where it is: { start, end, url, line } (line from 1).
  * @param {string} text
  */
@@ -21,7 +27,7 @@ export function findLinks(text) {
     text.split('\n').forEach((line, i) => {
         const f = line.match(FENCE)
         if (fence) {
-            if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !line.slice(f[0].length).trim()) fence = null
+            if (f && closesFence(fence, f[1], line.slice(f[0].length))) fence = null
         } else if (f) {
             fence = f[1]
         } else {
@@ -62,7 +68,7 @@ const linkTo = (fromPath, target) => {
  * A rename: from and to are the old and new paths of a page or a folder. Where a path was
  * before and is after it; null for a path it doesn't touch.
  */
-const moved = ({ from, to }, path) =>
+export const moved = ({ from, to }, path) =>
     path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : null
 const unmoved = ({ from, to }, path) => moved({ from: to, to: from }, path) ?? path
 

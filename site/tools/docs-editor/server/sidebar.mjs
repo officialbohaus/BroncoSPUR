@@ -10,6 +10,7 @@ const LAST = ['History', 'Reviews']
 /** @param {string} file The sidebar.json to keep. */
 export function sidebarFile(file = SIDEBAR_FILE) {
     const read = () => JSON.parse(readFileSync(file, 'utf8'))
+    // Each group on one line ({ "label": …, "directory": … }), so the file stays easy to read and edit by hand.
     const write = (groups) => writeFileSync(file, JSON.stringify(groups, null, 2).replace(/\{\n\s+("label".*?)\n\s+\}/gs, (_, inner) => `{ ${inner.replace(/\n\s+/g, ' ')} }`) + '\n')
     return {
         read,

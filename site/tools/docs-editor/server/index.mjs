@@ -14,7 +14,7 @@ import { docsFs } from './docs-fs.mjs'
 import { drafts as makeDrafts } from './drafts.mjs'
 import { docsEvents } from './events.mjs'
 import { sidebarFile } from './sidebar.mjs'
-import { editorRoutes } from './routes.mjs'
+import { editorRoutes, requestUrl } from './routes.mjs'
 
 export { DRAFTS_DIR } from './drafts.mjs'
 const TOOL_DIR = fileURLToPath(new URL('..', import.meta.url))
@@ -33,7 +33,8 @@ export default function editorServer() {
                 const docs = docsFs(DOCS_DIR, { sidebar: sidebarFile(), others: OTHERS, docsPrefix: 'site/src/content/docs/' })
                 const events = docsEvents(DOCS_DIR, server.watcher)
                 server.middlewares.use((req, res, next) => {
-                    const { pathname } = new URL(req.url, 'http://x')
+                    const { pathname } = requestUrl(req)
+                    // The editor tool serves nothing at /, so the address the dev server prints opens the editor.
                     if (pathname === '/') { res.statusCode = 302; res.setHeader('location', '/editor/'); return res.end() }
                     if (pathname !== '/editor/') return next()
                     // The page's script tag points at the editor's folder through Vite's /@fs/ prefix.

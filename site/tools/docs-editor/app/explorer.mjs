@@ -3,7 +3,7 @@
 // to pages that don't exist (hover lists them). Clicking a page calls onOpen(path); clicking
 // its ⚠ calls onOpen(path, line) with the first broken link's line; right-clicking calls
 // onMenu(event, entry), entry being { kind: 'page' | 'folder' | 'root' | 'scratch', path }.
-import { el } from './toolbar.mjs'
+import { el } from './dom.mjs'
 import { SCRATCH } from './pages.mjs'
 
 const OPEN_KEY = 'docs-editor:open-folders'
@@ -24,6 +24,7 @@ export function explorer(container, { pages, onOpen, onMenu }) {
     const row = (kind, path, label, depth) => {
         const r = el('div', { className: `row ${kind}`, tabIndex: 0, title: path },
             el('span', { className: 'twisty' }), el('span', { className: 'name', textContent: label }), el('span', { className: 'warn' }), el('span', { className: 'mark' }))
+        // 8px clears the twisty from the edge; each level indents 14px, about one twisty's width.
         r.style.paddingLeft = `${8 + depth * 14}px`
         r.dataset.kind = kind
         r.dataset.path = path
@@ -59,8 +60,7 @@ export function explorer(container, { pages, onOpen, onMenu }) {
     function marks() {
         for (const [path, r] of rows) {
             if (r.dataset.kind === 'folder') continue
-            const p = pages.get(path)
-            const mark = p?.disk !== undefined ? '▲' : pages.isUnsaved(path) ? '●' : ''
+            const mark = pages.mark(path)
             r.querySelector('.mark').textContent = mark
             r.querySelector('.mark').title = mark === '▲' ? 'Changed on disk while you had unsaved changes' : mark ? 'Unsaved changes' : ''
             r.classList.toggle('active', path === pages.active)

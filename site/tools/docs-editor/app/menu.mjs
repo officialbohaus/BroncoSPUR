@@ -1,6 +1,6 @@
 // A right-click menu at the pointer: items of { label, run }, or '-' for a separator.
 // One menu at a time; a click elsewhere, Escape or a scroll closes it.
-import { el } from './toolbar.mjs'
+import { el } from './dom.mjs'
 
 let current = null
 const close = () => { current?.remove(); current = null }

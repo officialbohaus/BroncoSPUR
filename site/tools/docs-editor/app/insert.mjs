@@ -1,6 +1,7 @@
 // Smart insert: what a toolbar button does to the editor's text (see features.mjs).
 // Pure, so it can be tried without a browser: smartInsert(text, start, end, feature) gives the
 // new text and the selection to set, or { error } when the feature can't go where the cursor is.
+import { closesFence } from '../shared/links.mjs'
 
 const FENCE = /^(\s*)(`{3,}|~{3,})(.*)$/
 
@@ -11,8 +12,7 @@ export function blockAt(lines, at) {
         const m = lines[i].match(FENCE)
         if (!m) continue
         if (!open) open = { open: i, marker: m[2], lang: m[3].trim().split(/\s+/)[0] ?? '' }
-        // A closing fence is the same character, at least as long, with nothing after it.
-        else if (m[2][0] === open.marker[0] && m[2].length >= open.marker.length && !m[3].trim()) {
+        else if (closesFence(open.marker, m[2], m[3])) {
             if (i === at) return null
             open = null
         }
@@ -70,6 +70,17 @@ function addToFence(fence, attr) {
     return `${fence} ${attr}`
 }
 
+/**
+ * What a toolbar feature does to the text with start..end selected: inside a code block it
+ * goes on the fence (feature.fence) or as a comment in the block's language (feature.comment);
+ * elsewhere its example goes in on lines of its own.
+ * @param {string} text
+ * @param {number} start
+ * @param {number} end
+ * @param {{ name: string, fence?: string, comment?: { at: 'end' | 'above', text: string }, example: string, mdx?: boolean }} feature one of features.mjs's
+ * @param {{ mdx?: boolean }} [options] mdx: whether the page is .mdx (some features need it)
+ * @returns {{ text: string, start: number, end: number } | { error: string }} the new text and selection, or why it can't go here
+ */
 export function smartInsert(text, start, end, feature, { mdx = true } = {}) {
     const lines = text.split('\n')
     const at = text.slice(0, start).split('\n').length - 1

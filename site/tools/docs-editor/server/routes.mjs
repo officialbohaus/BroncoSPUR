@@ -1,7 +1,7 @@
 // The editor's HTTP routes under /__editor/, a thin layer over docs-fs and drafts:
 //
 //   GET  pages                         every docs page's path
-//   GET  tree                          { folders, pages }: the explorer's tree
+//   GET  tree                          { folders, pages, broken }: the explorer's tree and broken links
 //   POST page {path, text}             creates a page: 409 if it exists, 422 no title
 //   POST folder {path}                 creates a folder (and a sidebar group at the top level)
 //   DELETE entry?path                  deletes a page, or a folder holding no files
@@ -13,12 +13,18 @@
 //   GET  events                        live notices of changes in the docs folder (events.mjs)
 import { DocsError } from './docs-fs.mjs'
 
+// A body that isn't JSON is refused with a 400, rather than thrown inside the stream's listener.
 const readBody = (req) => new Promise((ok, fail) => {
     let data = ''
     req.on('data', (c) => { data += c })
-    req.on('end', () => ok(data ? JSON.parse(data) : {}))
+    req.on('end', () => {
+        try { ok(data ? JSON.parse(data) : {}) } catch { fail(new DocsError(400, 'The request body is not JSON.')) }
+    })
     req.on('error', fail)
 })
+
+/** A request's URL. req.url holds only the path and query, so any origin serves as the base. */
+export const requestUrl = (req) => new URL(req.url, 'http://x')
 
 const send = (res, status, body) => {
     res.statusCode = status
@@ -45,7 +51,7 @@ export function editorRoutes({ docs, drafts, events }) {
         'POST draft': ({ body }) => drafts.write(body.path, body.text),
     }
     return async (req, res) => {
-        const url = new URL(req.url, 'http://x')
+        const url = requestUrl(req)
         const name = url.pathname.replace(/^\//, '')
         if (req.method === 'GET' && name === 'events') return events.connect(req, res)
         const route = routes[`${req.method} ${name}`]

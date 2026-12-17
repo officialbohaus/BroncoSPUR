@@ -40,16 +40,26 @@ export async function editorOn(files: Record<string, string>) {
     const docs = docsFs(root, { sidebar: sidebarFile(sidebarJson), others, docsPrefix: 'site/src/content/docs/' })
     const drafts = { write: () => ({ url: '/' }), reset() {} }
     const events = { connect: () => {} }
+    // drafts and events are stand-ins with only the methods the routes call, not the full types.
     const server: Server = createServer(editorRoutes({ docs, drafts, events } as never))
     await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok))
     const { port } = server.address() as { port: number }
-    const api = editorApi(fetch, `http://127.0.0.1:${port}/`)
+    const url = `http://127.0.0.1:${port}/`
+    const api = editorApi(fetch, url)
     cleanups.push(() => { server.close(); rmSync(tmp, { recursive: true, force: true }) })
 
+    // Shared by every pages() of a test, as localStorage is by every editor window.
     const store = new Map<string, string>()
-    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    const storage = {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+        removeItem: (k: string) => void store.delete(k),
+        key: (i: number) => [...store.keys()][i] ?? null,
+        get length() { return store.size },
+    }
     return {
         root,
+        url,
         api,
         storage,
         pages: () => openPages({ api, storage }),

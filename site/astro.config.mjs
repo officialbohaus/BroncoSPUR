@@ -9,7 +9,7 @@ import { BASE, REPO_URL, SITE, docsIntegrations, docsMarkdown, docsStarlight } f
 
 // Starlight matches directory against the page's file path, case and all, so it's the folder's name.
 const group = (label, directory, collapsed = false) => ({ label, collapsed, items: [{ autogenerate: { directory } }] })
-const look = docsStarlight()
+const docsStarlightOptions = docsStarlight()
 // The top-level folders' sidebar groups, in order; the docs editor adds and renames them.
 const groups = JSON.parse(readFileSync(new URL('./src/sidebar.json', import.meta.url), 'utf8'))
 
@@ -26,14 +26,14 @@ export default defineConfig({
             favicon: '/favicon.svg',
             logo: { src: './public/favicon.svg' },
             social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
-            customCss: look.customCss,
-            head: look.head,
+            customCss: docsStarlightOptions.customCss,
+            head: docsStarlightOptions.head,
             sidebar: [
                 { label: 'Project', items: ['vision', 'api-contract', 'glossary'] },
                 ...groups.map((g) => group(g.label, g.directory, g.collapsed)),
             ],
             // The validator comes after codeblocks() and must skip the links it adds.
-            plugins: [...look.plugins, starlightLinksValidator({ errorOnInvalidHashes: true, exclude: linksValidatorExclude })],
+            plugins: [...docsStarlightOptions.plugins, starlightLinksValidator({ errorOnInvalidHashes: true, exclude: linksValidatorExclude })],
         }),
     ],
 })
