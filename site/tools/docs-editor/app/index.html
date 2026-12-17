@@ -25,6 +25,9 @@
     .feature a:hover { opacity: 1; }
     #status { margin-left: auto; opacity: 0.7; }
     #status.error { color: #d33; opacity: 1; }
+    button:disabled { opacity: 0.45; cursor: default; }
+    #banner { padding: 6px 10px; background: color-mix(in srgb, #e9a400 22%, Canvas); border-bottom: 1px solid var(--line); }
+    #banner[hidden], #format[hidden] { display: none; }
     main { flex: 1; display: flex; min-height: 0; }
     textarea { width: var(--split, 50%); resize: none; border: 0; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; tab-size: 4; background: var(--soft); color: CanvasText; outline: none; }
     #divider { width: 6px; cursor: col-resize; background: var(--line); }
@@ -34,24 +37,31 @@
 </head>
 <body>
 <header>
-    <select id="page" title="The page to draft: a scratch page, or a copy of a docs page (never saved back)">
+    <select id="page" title="The page to edit: ● unsaved, ▲ changed on disk">
         <option value="Scratch.mdx">Scratch page</option>
     </select>
-    <select id="format" title="The draft's format; components such as Scrollycoding need .mdx">
+    <select id="format" title="The scratch page's format; components such as Scrollycoding need .mdx">
         <option value=".mdx">.mdx</option>
         <option value=".md">.md</option>
     </select>
+    <button id="save" type="button" title="Save the page (⌘S)">Save</button>
+    <button id="save-all" type="button" title="Save every unsaved page (⌘⇧S)">Save all</button>
     <button id="copy" type="button" title="Copy the Markdown to the clipboard">Copy</button>
     <span class="sep"></span>
     <span id="menus"></span>
     <span id="status">Starting…</span>
 </header>
+<div id="banner" hidden>
+    This page changed on disk while you had unsaved changes.
+    <button id="load-theirs" type="button" title="Drop your changes for the file's text">Load theirs</button>
+    <button id="keep-mine" type="button" title="Keep your text; the next save overwrites the file">Keep mine</button>
+</div>
 <main>
     <textarea id="text" spellcheck="false" placeholder="Write Markdown here, or pick a feature from the toolbar."></textarea>
     <div id="divider" title="Drag to resize"></div>
     <iframe id="preview" title="Preview"></iframe>
 </main>
 
-<script type="module" src="/editor/editor.js"></script>
+<script type="module" src="%TOOL%/app/editor.js"></script>
 </body>
 </html>

@@ -1,53 +1,33 @@
-// The editor page's script: smart insert from the toolbar, the draft sent as you type, copy and load.
-import { GROUPS } from './features.mjs'
+// The editor page's script: wires the open pages (pages.mjs), the text editor, the toolbar,
+// the preview and the dev server's live notices together.
+import { editorApi } from './api.mjs'
+import { openPages, SCRATCH } from './pages.mjs'
 import { smartInsert } from './insert.mjs'
-
-// The toolbar: a menu per feature group, each feature with a link to its documentation.
-const el = (tag, props = {}, ...children) => {
-    const e = Object.assign(document.createElement(tag), props)
-    e.append(...children)
-    return e
-}
-const featureButton = (f) => {
-    const b = el('button', { type: 'button', title: f.about }, f.name, el('small', { textContent: f.about }))
-    b.dataset.feature = f.name
-    return b
-}
-document.getElementById('menus').append(...GROUPS.map((g) => el('details', {},
-    el('summary', { textContent: g.name }),
-    el('div', { className: 'menu' }, ...g.features.map((f) => el('div', { className: 'feature' },
-        featureButton(f),
-        el('a', { href: f.docs, target: '_blank', rel: 'noopener', title: `${f.name} documentation`, textContent: '?' }),
-    ))),
-)))
+import { buildToolbar } from './toolbar.mjs'
+import { textBox } from './text-box.mjs'
 
 const $ = (id) => document.getElementById(id)
-const text = $('text'), page = $('page'), format = $('format'), status = $('status'), preview = $('preview')
-const FEATURES = Object.fromEntries(GROUPS.flatMap((g) => g.features).map((f) => [f.name, f]))
-// What the editor was last showing, kept across reloads.
-const STORE = 'docs-editor'
-const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') ?? { path: 'Scratch.mdx', text: '', loaded: '' }
-let path = saved.path, loaded = saved.loaded
+const status = $('status'), preview = $('preview'), pagePicker = $('page'), banner = $('banner')
+const api = editorApi()
+const pages = openPages({ api, storage: localStorage })
+const editor = textBox($('text'))
 
 const say = (msg, error = false) => { status.textContent = msg; status.classList.toggle('error', error) }
-const ext = (p) => p.match(/\.mdx?$/)[0]
-const remember = () => localStorage.setItem(STORE, JSON.stringify({ path, text: text.value, loaded }))
+const report = (err) => say(String(err?.message ?? err), true)
+
+// The scratch page's draft is .mdx unless switched; the other pages keep their own format.
+let scratchFormat = localStorage.getItem('docs-editor:scratch-format') ?? '.mdx'
+const draftPath = (path) => path === SCRATCH ? `Scratch${scratchFormat}` : path
 
 // The draft is written a moment after typing stops, so each keystroke doesn't rebuild the page.
 let timer = 0
-const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 400); remember() }
+const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 400) }
 async function render() {
-    say('Rendering…')
     try {
-        const res = await fetch('/__editor/draft', { method: 'POST', body: JSON.stringify({ path, text: text.value }) })
-        if (!res.ok) throw new Error(await res.text())
-        const { url } = await res.json()
+        const { url } = await api.draft(draftPath(pages.active), editor.text)
         // A new page needs the frame pointed at it; an edit to the same page reloads through Astro's HMR.
-        if (new URL(preview.src || 'about:blank', location.href).pathname !== url) preview.src = url
-        say(`Draft of ${path}`)
-    } catch (err) {
-        say(String(err.message ?? err), true)
-    }
+        if (new URL(preview.src || 'about:blank', location.href).pathname !== url) { scroll = 0; preview.src = url }
+    } catch (err) { report(err) }
 }
 
 // Keep the preview's scroll position when Astro reloads it after an edit.
@@ -58,70 +38,88 @@ preview.addEventListener('load', () => {
     win.addEventListener('scroll', () => { scroll = win.scrollY })
 })
 
-// Replaces the text through the browser's editing, so Undo still works.
-function replaceText(next, start, end) {
-    const old = text.value
-    let a = 0
-    while (a < old.length && a < next.length && old[a] === next[a]) a++
-    let b = 0
-    while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++
-    text.focus()
-    text.setSelectionRange(a, old.length - b)
-    if (!document.execCommand('insertText', false, next.slice(a, next.length - b))) text.value = next
-    text.setSelectionRange(start, end)
+/** Shows the active page: its text, the Save button, the banner, the format switch. */
+function show() {
+    const p = pages.get(pages.active)
+    if (editor.text !== p.text) editor.set(p.text)
+    $('save').disabled = p.path === SCRATCH || !pages.isUnsaved(p.path)
+    $('save-all').disabled = pages.unsavedPaths().length === 0
+    $('format').hidden = p.path !== SCRATCH
+    $('format').value = scratchFormat
+    banner.hidden = p.disk === undefined
+    refreshPicker()
     schedule()
 }
 
-function setPath(next) {
-    path = next
-    format.value = ext(path)
-    if (![...page.options].some((o) => o.value === path)) page.add(new Option(path, path))
-    page.value = path
-    remember()
+// The page picker marks unsaved pages (●) and pages changed on disk (▲).
+function refreshPicker() {
+    for (const o of pagePicker.options) {
+        const p = pages.get(o.value)
+        const mark = p?.disk !== undefined ? '▲ ' : pages.isUnsaved(o.value) ? '● ' : ''
+        o.textContent = mark + (o.value === SCRATCH ? 'Scratch page' : o.value)
+    }
+    pagePicker.value = pages.active
 }
 
-for (const b of document.querySelectorAll('[data-feature]')) {
-    b.addEventListener('click', () => {
-        b.closest('details').open = false
-        const r = smartInsert(text.value, text.selectionStart, text.selectionEnd, FEATURES[b.dataset.feature], { mdx: path.endsWith('.mdx') })
-        if (r.error) return say(r.error, true)
-        replaceText(r.text, r.start, r.end)
-    })
+async function open(path) {
+    try { await pages.open(path); show(); editor.focus() } catch (err) { report(err) }
 }
-// One menu open at a time, closed by a click elsewhere.
-for (const d of document.querySelectorAll('details')) d.addEventListener('toggle', () => {
-    if (d.open) for (const o of document.querySelectorAll('details[open]')) if (o !== d) o.open = false
-})
-document.addEventListener('click', (e) => {
-    for (const d of document.querySelectorAll('details[open]')) if (!d.contains(e.target)) d.open = false
+
+async function save(path = pages.active) {
+    try {
+        const result = await pages.save(path)
+        if (result === 'conflict') say(`${path} changed on disk: choose Load theirs or Keep mine.`, true)
+        else if (result === 'saved') say(`Saved ${path}`)
+    } catch (err) { report(err) }
+    show()
+}
+
+async function saveAll() {
+    try {
+        const { saved, skipped } = await pages.saveAll()
+        say(skipped.length ? `Saved ${saved.length}; skipped ${skipped.join(', ')}: changed on disk.` : `Saved ${saved.length} page(s).`, skipped.length > 0)
+    } catch (err) { report(err) }
+    show()
+}
+
+editor.onChange((text) => { pages.edit(pages.active, text); show() })
+
+buildToolbar($('menus'), (feature) => {
+    const [start, end] = editor.selection
+    const r = smartInsert(editor.text, start, end, feature, { mdx: draftPath(pages.active).endsWith('.mdx') })
+    if (r.error) return say(r.error, true)
+    editor.replace(r.text, r.start, r.end)
 })
 
 $('copy').addEventListener('click', async () => {
-    await navigator.clipboard.writeText(text.value)
+    await navigator.clipboard.writeText(editor.text)
     say('Copied to the clipboard')
 })
-
-page.addEventListener('change', async () => {
-    const next = page.value
-    if (text.value.trim() && text.value !== loaded && !confirm(`Replace the editor's text with ${next === 'Scratch.mdx' ? 'an empty scratch page' : next}?`)) {
-        page.value = path
-        return
-    }
-    const body = next === 'Scratch.mdx' ? '' : await (await fetch(`/__editor/page?path=${encodeURIComponent(next)}`)).text()
-    loaded = body
-    setPath(next)
-    replaceText(body, 0, 0)
-    text.scrollTop = 0
-    scroll = 0
+$('save').addEventListener('click', () => save())
+$('save-all').addEventListener('click', saveAll)
+$('load-theirs').addEventListener('click', () => { pages.loadTheirs(pages.active); show() })
+$('keep-mine').addEventListener('click', () => { pages.keepMine(pages.active); say('Keeping your text: the next save overwrites the file.'); show() })
+$('format').addEventListener('change', (e) => {
+    scratchFormat = e.target.value
+    localStorage.setItem('docs-editor:scratch-format', scratchFormat)
+    schedule()
 })
+pagePicker.addEventListener('change', () => open(pagePicker.value))
+addEventListener('keydown', (e) => {
+    if (e.key === 's' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.shiftKey ? saveAll() : save() }
+})
+// The browser's own Leave dialog: unsaved pages are kept in storage anyway.
+addEventListener('beforeunload', (e) => { if (pages.unsavedPaths().length) e.preventDefault() })
 
-format.addEventListener('change', () => { setPath(path.replace(/\.mdx?$/, format.value)); schedule() })
-
-text.addEventListener('input', schedule)
-text.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return
-    e.preventDefault()
-    document.execCommand('insertText', false, '    ')
+// Live notices: a changed page that's open takes the file's text, or is marked if it has unsaved text.
+new EventSource('/__editor/events').addEventListener('message', async (e) => {
+    const { kind, path } = JSON.parse(e.data)
+    if (kind !== 'change' && kind !== 'add') return
+    if (!pages.get(path) || path === SCRATCH) return
+    const result = pages.onDisk(path, await api.read(path))
+    if (result === 'reloaded' && path === pages.active) say(`${path} changed on disk: reloaded.`)
+    if (result === 'conflict') say(`${path} changed on disk while you had unsaved changes.`, true)
+    if (result !== 'ignored') show()
 })
 
 // The divider sets the editor's width, as a share of the window.
@@ -135,8 +133,8 @@ $('divider').addEventListener('pointerdown', (e) => {
     e.preventDefault()
 })
 
-const pages = await (await fetch('/__editor/pages')).json()
-for (const p of pages) page.add(new Option(p, p))
-text.value = saved.text
-setPath(path)
-render()
+for (const p of await api.pages()) pagePicker.add(new Option(p, p))
+// Pages kept from an earlier visit may have changed on disk since.
+for (const p of pages.list()) if (p.path !== SCRATCH) pages.onDisk(p.path, await api.read(p.path).catch(() => p.base))
+await open(pages.active)
+say('Ready')
