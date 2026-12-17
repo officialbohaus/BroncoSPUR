@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- The docs editor's page, served by server/index.mjs outside Astro, so the draft's reloads leave it alone. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs editor</title>
+<style>
+    :root { color-scheme: light dark; --line: color-mix(in srgb, CanvasText 18%, transparent); --soft: color-mix(in srgb, CanvasText 6%, Canvas); font: 14px/1.4 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+    #menus { display: contents; }
+    header .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+    button, select, summary { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: Canvas; color: CanvasText; cursor: pointer; }
+    button:hover, summary:hover { background: var(--soft); }
+    details { position: relative; }
+    summary { list-style: none; }
+    summary::after { content: ' ▾'; opacity: 0.6; }
+    .menu { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; width: 320px; max-height: 70vh; overflow: auto; padding: 4px; background: Canvas; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.15); }
+    .feature { display: flex; gap: 6px; align-items: flex-start; }
+    .feature button { flex: 1; text-align: left; border: 0; display: block; }
+    .feature small { display: block; opacity: 0.7; }
+    .feature a { padding: 4px 6px; text-decoration: none; opacity: 0.6; }
+    .feature a:hover { opacity: 1; }
+    #status { margin-left: auto; opacity: 0.7; }
+    #status.error { color: #d33; opacity: 1; }
+    main { flex: 1; display: flex; min-height: 0; }
+    textarea { width: var(--split, 50%); resize: none; border: 0; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; tab-size: 4; background: var(--soft); color: CanvasText; outline: none; }
+    #divider { width: 6px; cursor: col-resize; background: var(--line); }
+    iframe { flex: 1; border: 0; background: Canvas; }
+    main.dragging iframe { pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+    <select id="page" title="The page to draft: a scratch page, or a copy of a docs page (never saved back)">
+        <option value="Scratch.mdx">Scratch page</option>
+    </select>
+    <select id="format" title="The draft's format; components such as Scrollycoding need .mdx">
+        <option value=".mdx">.mdx</option>
+        <option value=".md">.md</option>
+    </select>
+    <button id="copy" type="button" title="Copy the Markdown to the clipboard">Copy</button>
+    <span class="sep"></span>
+    <span id="menus"></span>
+    <span id="status">Starting…</span>
+</header>
+<main>
+    <textarea id="text" spellcheck="false" placeholder="Write Markdown here, or pick a feature from the toolbar."></textarea>
+    <div id="divider" title="Drag to resize"></div>
+    <iframe id="preview" title="Preview"></iframe>
+</main>
+
+<script type="module" src="/editor/editor.js"></script>
+</body>
+</html>

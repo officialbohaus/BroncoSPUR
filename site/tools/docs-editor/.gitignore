@@ -1,0 +1,4 @@
+# Drafts the editor writes for its preview; rebuilt on each start.
+src/content/docs/
+.astro/
+node_modules/

@@ -6,20 +6,24 @@
 // - A link to a Glossary term (../Glossary.md#cycle) also carries the term's definition, for its hover card.
 // - A [[wikilink]] left in prose fails the build: run scripts/convert-wikilinks.mjs on the page.
 // The links validator checks the results afterwards, anchors included.
+//
+// pagesDir is for pages kept outside docsDir in the same layout (the docs editor's drafts):
+// their links resolve as if each page sat at the same path in docsDir.
 import { defineMdastPlugin } from 'satteri'
 import { posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { slugOf } from './slug.mjs'
 import { GLOSSARY, readGlossary } from './glossary.mjs'
 
-export default function docsLinks({ docsDir, base, repoDir, repoUrl }) {
+export default function docsLinks({ docsDir, pagesDir = docsDir, base, repoDir, repoUrl }) {
     const root = resolve(docsDir)
+    const pages = resolve(pagesDir)
     const repo = resolve(repoDir)
     const github = `${repoUrl}/blob/main/`
     return ({ fileURL }) => {
         if (!fileURL) return null
         const file = fileURLToPath(fileURL)
-        const from = relative(root, file).split('\\').join('/')
+        const from = relative(pages, file).split('\\').join('/')
         // Where a link that leaves the docs points in the repo, for its GitHub address.
         const inRepo = (target) => relative(repo, resolve(root, target)).split('\\').join('/')
         // Markdown outside the docs folder (e.g. a theme's own pages) isn't a docs page.
