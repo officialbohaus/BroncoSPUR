@@ -1,6 +1,6 @@
 # Testing
 
-All tests use **Vitest** and live in `test/`, mirroring `src/`. There are 199 as of 2026-11-28, and they all pass.
+All tests use **Vitest** and live in `test/`, mirroring `src/`. `npx vitest run` prints how many there are.
 
 ```sh
 npx vitest run                          # everything, once
@@ -19,13 +19,13 @@ Vitest skips `.claude/` (`vite.config.ts`), so the copies of `test/` inside loca
 npm run coverage    # vitest run --coverage: a summary in the terminal, LCOV in coverage/lcov.info
 ```
 
-Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same version as Vitest) over `src/`, configured in `vite.config.ts`. `coverage/` is gitignored. On 2026-11-28 lines were at about 63%: the logic modules are well covered, and the untested React components bring the total down.
+Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same version as Vitest) over `src/`, configured in `vite.config.ts`. `coverage/` is gitignored. `npm run coverage` prints the current figure: the logic modules are well covered, and the untested React components bring the total down.
 
 `.github/workflows/tests.yml` runs `npm run coverage` on every push to `main` and every pull request, then uploads `coverage/lcov.info` to Repowise using the upload step from Repowise's docs ([coverage setup](https://docs.repowise.dev/hosted/bot#coverage-setup)). It needs no secret: the job's `id-token: write` permission lets the upload prove which repository it comes from. A missing report or a failed upload is only a warning, so it never fails the build. Uploads from `main` fill Repowise's Tests page and its MCP tools; uploads from pull requests feed the PR bot's coverage check.
 
 ## What each file covers
 
-### Sim (`test/sim/`, Brad)
+### Sim (`test/sim/`)
 
 | File | Covers |
 |---|---|
@@ -53,9 +53,9 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 |---|---|
 | `stub.test.ts` | The stub builds, counts by 4 (`sel = 0`) and by 8 (`sel = 1`), and its layout is complete: one entry per component, ids matching keys, no two at the same spot |
 
-`mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. It was the Monday gate in [[Checkpoints]]. Both template tests also check that every node position is on the 16px grid, so ports line up ([[Decisions/UI|UI]], "Ports on the grid").
+`mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. Both template tests also check that every node position is on the 16px grid, so ports line up ([[Decisions/UI|UI]], "Ports on the grid").
 
-### UI (`test/ui/`, Piper)
+### UI (`test/ui/`)
 
 | File | Covers |
 |---|---|

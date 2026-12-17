@@ -1,6 +1,6 @@
 # UI
 
-Settled 2026-11-28 by grilling the Figma mockup (`mockups/figma-canvas-2026-11-27.png`) against [[Scope]]. Piper has signed off.
+Settled 2026-11-28 by grilling the Figma mockup (`History/mockups/figma-canvas-2026-11-27.png`) against [[Scope]]. Piper has signed off.
 
 ## The mockup's role
 

@@ -1,6 +1,6 @@
 # UI Architecture
 
-`src/App.tsx` and `src/ui/`, built by Piper. For the big picture, read [[Code/UI Overview|UI Overview]] first. How the screen is put together, how React stays in step with a mutable simulator, and where each interaction is handled. The rules for what the screen does are in [[Decisions/UI|UI]]; this page is about how the code does it. Nodes and wires have their own pages: [[Code/Nodes and Port Chips|Nodes and Port Chips]] and [[Code/Wire Routing|Wire Routing]].
+`src/App.tsx` and `src/ui/`. For the big picture, read [[Code/UI Overview|UI Overview]] first. How the screen is put together, how React stays in step with a mutable simulator, and where each interaction is handled. The rules for what the screen does are in [[Decisions/UI|UI]]; this page is about how the code does it. Nodes and wires have their own pages: [[Code/Nodes and Port Chips|Nodes and Port Chips]] and [[Code/Wire Routing|Wire Routing]].
 
 ## The screen
 
@@ -97,7 +97,7 @@ Cycle records work like the change snapshots: one **cycle record** per cycle, ke
 | Drag a node | React Flow | Moves it, snapped to the 16px grid; a drag must move at least 4px, so a click still selects |
 | Zoom, fit | `<Controls>` | Built-in zoom buttons, bottom right |
 
-Connecting, deleting and keyboard selection are switched off: the Dec 2 canvas can be rearranged, not edited.
+Connecting, deleting and keyboard selection are switched off: the canvas can be rearranged (in Edit mode), not edited.
 
 The canvas also renders:
 - **`LayoutPanel`** (top left): **Copy layout** reads every node's current position and the current bend points and puts `layoutSource(circuit, positions, bends)` on the clipboard: the template's `layout: { nodes: { … }, wires: { … } }` block (`wires` only when a wire has bend points), with aligned columns and any `rotation` kept, ready to paste into `src/templates/`. **Reset layout** goes back to the open circuit's home (`OpenCircuit.home`): a template's layout in code, or an imported circuit's layout as imported. After a layout edit the canvas reports the whole layout through `onLayout`, and that is autosaved ([[Decisions/Sharing|Sharing]]).
