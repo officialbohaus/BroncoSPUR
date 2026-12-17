@@ -19,7 +19,7 @@ See [Scope](Scope.md) for what each horizon contains, and [API Contract](../API%
 | Sim core | `Simulator`: `step`, `back`, `canBack`, `reset`, `cycle`, history with a size cap, `get`, `inspect`, `load`. `describe` and `libraryTypes`. All tested. |
 | Components | `Register`, `Adder`, `Constant`, `Mux2`, `Alu` (P&H codes, `zero`), the helper gates, `InstrMem`, `Slice`. All tested. |
 | Presets | `stub` (PC, +4 adder, +8 ALU, mux), with a layout arranged on the canvas. |
-| UI (Piper) | The React Flow canvas and visual registry. Port chips with values, collapsing and hex/bin/dec formats. Lime for values that changed on the last clock edge. Back / Step / Reset and the cycle chip. Hover and pinned wire values, and highlighting a port's wires on hover. The Inspector. Dragging nodes, plus Copy layout and Reset layout. Wires routed around nodes, with junction dots and wire jumps. See [Code](../Code/Overview.md) for how it all works. |
+| UI (Piper) | The React Flow canvas and visual registry. Port chips with values, collapsing and hex/bin/dec formats. Lime for values that changed on the last clock edge. Back / Step / Reset and the cycle chip. Hover and pinned wire values, and highlighting a port's wires on hover. The Inspector. Dragging nodes, plus Copy layout and Reset layout. Wires routed around nodes, with junction dots and wire jumps. See [Code](../Code/Overview.mdx) for how it all works. |
 
 ### Not done
 

@@ -1,14 +1,16 @@
 // Markdown plugin (Sätteri, Astro's processor): makes the docs' file links work on the site.
 //
-// - A link to another page (../Decisions/Live%20Edit.md#why) becomes its address.
+// - A link to another page (../Decisions/Live%20Edit.md#why, or an .mdx page) becomes its address.
 // - A link out of the docs (../../src/sim/simulator.ts) opens the file on GitHub.
 // - A link to another file in the docs (the proposal PDF) opens it on GitHub, which shows it.
+// - A link to a Glossary term (../Glossary.md#cycle) also carries the term's definition, for its hover card.
 // - A [[wikilink]] left in prose fails the build: run scripts/convert-wikilinks.mjs on the page.
 // The links validator checks the results afterwards, anchors included.
 import { defineMdastPlugin } from 'satteri'
 import { posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { slugOf } from './slug.mjs'
+import { GLOSSARY, readGlossary } from './glossary.mjs'
 
 export default function docsLinks({ docsDir, base, repoDir, repoUrl }) {
     const root = resolve(docsDir)
@@ -22,6 +24,8 @@ export default function docsLinks({ docsDir, base, repoDir, repoUrl }) {
         const inRepo = (target) => relative(repo, resolve(root, target)).split('\\').join('/')
         // Markdown outside the docs folder (e.g. a theme's own pages) isn't a docs page.
         if (from.startsWith('..')) return null
+        // Read for each page, so the dev server picks up Glossary edits.
+        const terms = readGlossary(resolve(root, GLOSSARY))
         return defineMdastPlugin({
             name: 'docs-links',
             text(node) {
@@ -39,9 +43,11 @@ export default function docsLinks({ docsDir, base, repoDir, repoUrl }) {
                 const target = posix.normalize(posix.join(posix.dirname(from), path))
                 const tail = hash ? `#${hash}` : ''
                 const to = target.startsWith('..') ? github + encodeURI(inRepo(target)) + tail
-                    : target.endsWith('.md') ? `${base}/${slugOf(target)}/${tail}`
+                    : /\.mdx?$/.test(target) ? `${base}/${slugOf(target)}/${tail}`
                     : github + encodeURI(inRepo(target)) + tail
                 ctx.setProperty(node, 'url', to)
+                const term = target === GLOSSARY && hash && terms.get(hash)
+                if (term) ctx.setProperty(node, 'data', { hProperties: { className: ['glossary-link'], dataTerm: term.name, dataDefinition: term.definition } })
             },
         })
     }

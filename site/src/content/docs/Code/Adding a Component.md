@@ -8,7 +8,7 @@ How to add a component type to the sim, and what happens behind the scenes when 
 
 ### 1. Create the file
 
-```sh
+```sh title="Create Shifter in the Wiring category"
 npm run new:component Shifter Wiring
 ```
 
@@ -39,17 +39,17 @@ if (hi < lo) throw new Error(`Slice: need lo <= hi, got [${hi}:${lo}]`)
 
 The comment directly above `export default` is the component's documentation. The reference sheet and the hover text in circuit files are generated from it, and nowhere else describes the component.
 
-```ts
+```ts annotations="side"
 /**
- * Bit-field tap: passes bits `hi` down to `lo` of its input through, shifted down.
+ * Bit-field tap: passes bits `hi` down to `lo` of its input through, shifted down. // [!annotate] The summary: the type's hover text, and its line in the reference.
  * P&H's "Instruction [25–21]".
  *
- * @param [width=32] Width of the input bus.
+ * @param [width=32] Width of the input bus. // [!annotate] One per param. The brackets mark it optional; the default inside them is the one the reference shows.
  * @param [hi=width - 1] Highest bit taken, inclusive.
  * @param [lo=0] Lowest bit taken, inclusive.
- * @port in The bus the field is taken from.
+ * @port in The bus the field is taken from. // [!annotate] One per port. The name and width come from the code; only the meaning comes from here.
  * @port out The field: `hi - lo + 1` bits wide.
- * @example { id: 'rs', type: 'Slice', params: { hi: 25, lo: 21 } }
+ * @example { id: 'rs', type: 'Slice', params: { hi: 25, lo: 21 } } // [!annotate] An entry exactly as a circuit file would have it. The tests build it.
  * @note Its input is named `in`, a JavaScript keyword, so `evaluate` renames it while destructuring.
  */
 export default ({ width = 32, hi = width - 1, lo = 0 } = {}): ComponentDef => { … }

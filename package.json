@@ -2,6 +2,10 @@
   "name": "broncospur",
   "private": true,
   "version": "0.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/officialbohaus/BroncoSPUR"
+  },
   "type": "module",
   "engines": {
     "node": ">=26 <27"
