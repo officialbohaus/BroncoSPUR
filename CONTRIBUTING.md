@@ -32,7 +32,7 @@ npm run dev        # the app at http://localhost:5173
 | `npx vitest run` | Runs every test once (`npm test` runs them in watch mode) |
 | `npm run lint` | Runs ESLint |
 | `npm run build` | Type-checks and builds; CI runs this too |
-| `npm run new:component <Name> <Category>` | Creates a new component from a template ([Adding a Component](docs/BroncoSPUR/Code/Adding%20a%20Component.md)) |
+| `npm run new:component <Name> [Category]` | Creates a new component from a template ([Adding a Component](docs/BroncoSPUR/Code/Adding%20a%20Component.md)) |
 | `npm run docs:site` | Builds the docs into one browsable page in `docs-site/` |
 
 Then read these, in this order:
@@ -158,7 +158,7 @@ flowchart LR
 
     Simulator scenarios are Vitest tests today. UI scenarios will be browser tests once Playwright is set up (#43); until then, cover what you can in Vitest and say in the PR how you checked the rest.
   - **A tweak or bug fix** gets a test that would have failed before the change, where that's practical.
-- **Update the docs the change makes untrue.** If you change how something works, fix the page in `docs/BroncoSPUR/Code/` or `Concepts/` that describes it. If no page describes it, suggest a new page by adding it in the commit, and calling it out in the PR. If the change is small enough to be documented in-line, simply state "no docs needed".
+- **Update the docs the change makes untrue.** If you change how something works, fix the page in `docs/BroncoSPUR/Code/` or `Concepts/` that describes it. If no page describes it, suggest a new page by adding it in the commit and calling it out in the PR. If the change is small enough to be documented in-line, simply state "no docs needed".
 - **Run the checks before you push:**
 
   ```sh
@@ -175,7 +175,7 @@ Open the PR against `main`. Give it the same kind of title as your commit, and i
 - **What changed and why**, in two or three lines.
 - **How you tested it**: the tests you added (named after the scenarios), and anything you checked by hand.
 - **A screenshot** for any change you can see in the app.
-- **Docs**: which pages you updated, propose, or "no docs needed".
+- **Docs**: which pages you updated or proposed, or "no docs needed".
 
 Keep a PR to one issue. Several small PRs are easier to review than one large one.
 
