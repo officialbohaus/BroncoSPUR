@@ -1,4 +1,4 @@
-// Writing docs/BroncoSPUR/Code/Component Reference.md (Decisions/Component
+// Writing site/src/content/docs/Code/Component Reference.md (Decisions/Component
 // Registration): every component, grouped by category, with what its doc comment
 // says and the ports its definition reports with default params.
 import type { ComponentDoc } from './docs.ts'
@@ -11,7 +11,7 @@ type ReferenceEntry = ComponentFile & { doc: ComponentDoc; runtime: ComponentRun
 /** Text for a Markdown table cell: one line, pipes escaped. */
 const cell = (text: string) => text.replace(/\s*\n\s*/g, ' ').replaceAll('|', '\\|') || '—'
 
-/** A category's heading anchor text, as the docs site and Obsidian slugify it. */
+/** A category's heading anchor text, as GitHub and the docs site slugify it. */
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
 /** One component's section. */

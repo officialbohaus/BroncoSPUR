@@ -23,7 +23,7 @@ const IMPORTED = -1
 
 /**
  * The root: holds which circuit is open and renders a Workbench for it. The layout
- * of the screen is in Workbench; how it works is in docs/BroncoSPUR/Code/UI Overview.md.
+ * of the screen is in Workbench; how it works is in site/src/content/docs/Code/UI Overview.md.
  * The open circuit, its layout included, is autosaved on every change and reopened on
  * the next visit; each template keeps its own layout (autosave.ts).
  */

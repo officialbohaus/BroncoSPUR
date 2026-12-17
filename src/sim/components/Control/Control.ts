@@ -3,7 +3,7 @@ import type { ComponentDef } from "#src/sim/types.ts"
 
 // Decoders never throw. InstrMem reads 0x00000000 before a program is loaded and
 // past its last instruction, and settle() runs then too, so an unknown code has to
-// decode to something harmless (see "Decide first" in docs/BroncoSPUR/Checkpoints.md).
+// decode to something harmless (see "Decide first" in site/src/content/docs/History/Checkpoints.md).
 
 const width = (signal: string) => signal === 'ALUOp' ? 2 : 1
 

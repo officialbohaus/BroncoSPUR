@@ -94,8 +94,8 @@ The [API Contract](../API%20Contract.md) lists each type's ports for the UI; add
 | Component files | `src/sim/components/<Category>/<Type>.ts` | The only thing you write. |
 | The index | `src/sim/components/index.ts` | **Generated.** Imports every component file and exports `components` (type name → factory), `categories`, and `ComponentEntry`, the typed form of a circuit's component entry, with each type's docs attached for hover. |
 | The library | `src/sim/library.ts` | Re-exports the index as `library`, and provides `describe()` as before. Nothing else in the code changes when a type is added. |
-| The reference sheet | `docs/BroncoSPUR/Code/Component Reference.md` | **Generated.** Every component by category, from its doc comment and its ports with default params. |
-| The generator | `scripts/gen-components.ts`, `scripts/components/` | Writes both generated files. Runs as `npm run gen:components`, and before `npm run docs:site`. It runs in plain Node, which strips the types itself. |
+| The reference sheet | `site/src/content/docs/Code/Component Reference.md` | **Generated.** Every component by category, from its doc comment and its ports with default params. |
+| The generator | `scripts/gen-components.ts`, `scripts/components/` | Writes both generated files. Runs as `npm run gen:components`, and before `npm run docs:build`. It runs in plain Node, which strips the types itself. |
 | The dev-server plugin | `scripts/components/vitePlugin.ts`, in `vite.config.ts` | While `npm run dev` (or watch-mode tests) runs, any change to a component file regenerates the index within a couple of seconds, so a new type works straight away. It writes only when the index's text changes. It doesn't touch the reference sheet. |
 | The scaffold | `scripts/new-component.ts` | `npm run new:component`. |
 | Param checking | `src/sim/params.ts` | Reads each type's params from its factory, and makes the `Simulator` reject a param a type doesn't declare. |

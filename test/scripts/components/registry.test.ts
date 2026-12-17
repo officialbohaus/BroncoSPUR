@@ -26,7 +26,7 @@ describe('the generated files are up to date', () => {
         expect(readFileSync(INDEX_FILE, 'utf8') === generateIndex(), `src/sim/components/index.ts is out of date: run \`${GEN_COMMAND}\``).toBe(true)
     })
 
-    test(`docs/BroncoSPUR/Code/Component Reference.md (run \`${GEN_COMMAND}\`)`, async () => {
+    test(`site/src/content/docs/Code/Component Reference.md (run \`${GEN_COMMAND}\`)`, async () => {
         expect(readFileSync(REFERENCE_FILE, 'utf8') === await generateReference(), `The component reference is out of date: run \`${GEN_COMMAND}\``).toBe(true)
     })
 

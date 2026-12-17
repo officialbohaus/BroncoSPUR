@@ -4,7 +4,7 @@ import type { ComponentDef, Port } from "./types.ts";
 /**
  * Every component type, by name: the factory that builds its definition from its
  * params. It's the generated index of src/sim/components/ (one file per type, see
- * docs/BroncoSPUR/Code/Adding a Component.md), so a new type is registered by adding
+ * site/src/content/docs/Code/Adding a Component.md), so a new type is registered by adding
  * its file, not by editing this.
  */
 export const library: Record<string, (params?: any) => ComponentDef> = components

@@ -32,14 +32,15 @@ npm run dev        # the app at http://localhost:5173
 | `npx vitest run` | Runs every test once (`npm test` runs them in watch mode) |
 | `npm run lint` | Runs ESLint |
 | `npm run build` | Type-checks and builds; CI runs this too |
-| `npm run new:component <Name> [Category]` | Creates a new component from a template ([Adding a Component](docs/BroncoSPUR/Code/Adding%20a%20Component.md)) |
-| `npm run docs:site` | Builds the docs into one browsable page in `docs-site/` |
+| `npm run new:component <Name> [Category]` | Creates a new component from a template ([Adding a Component](site/src/content/docs/Code/Adding%20a%20Component.md)) |
+| `npm run docs:dev` | Previews the docs site with live reload; run `npm install --prefix site` once first |
+| `npm run docs:build` | Builds the docs site, failing on a broken link between pages |
 
 Then read these, in this order:
 
-1. [Vision](docs/BroncoSPUR/Vision.md): what BroncoSPUR is becoming and the ideas that shape it.
-2. [Code overview](docs/BroncoSPUR/Code/Overview.md): how the code is organized and where to start reading.
-3. [Glossary](docs/BroncoSPUR/Glossary.md): the project's words. Code, docs and issues use these names, so use them too.
+1. [Vision](site/src/content/docs/Vision.md): what BroncoSPUR is becoming and the ideas that shape it.
+2. [Code overview](site/src/content/docs/Code/Overview.md): how the code is organized and where to start reading.
+3. [Glossary](site/src/content/docs/Glossary.md): the project's words. Code, docs and issues use these names, so use them too.
 
 ## How work is tracked
 
@@ -72,7 +73,7 @@ Every issue also has a **Track**, a **Priority** and a **Status** on the Roadmap
 
 | Field | Values | Meaning |
 |---|---|---|
-| **Track** | Sim, UI, Docs, Infra, ISA | The part of the project it touches. **Sim** is the simulator and components (`src/sim/`). **UI** is the React app (`src/ui/`). **Docs** is `docs/BroncoSPUR/` and pages like this one. **Infra** covers CI, tooling and the repo. **ISA** is the instruction-set work: formats, decode tables, assembler and disassembler. |
+| **Track** | Sim, UI, Docs, Infra, ISA | The part of the project it touches. **Sim** is the simulator and components (`src/sim/`). **UI** is the React app (`src/ui/`). **Docs** is `site/src/content/docs/` and pages like this one. **Infra** covers CI, tooling and the repo. **ISA** is the instruction-set work: formats, decode tables, assembler and disassembler. |
 | **Priority** | Now, Next, Later | When, relative to everything else. **Now** is being worked on or ready to pick up. **Next** comes after the Now work. **Later** is the backlog. There are no dates: the order is what matters. |
 | **Status** | Todo, In progress, In review, Done | Where it is. **Todo** means nobody has started. **In progress** means someone has claimed it. **In review** means a pull request is open. **Done** means it's merged or closed. |
 
@@ -143,11 +144,11 @@ flowchart LR
 
 ## Writing the change
 
-- **Use the Glossary's names.** If the code needs a word the [Glossary](docs/BroncoSPUR/Glossary.md) doesn't have, or a better one than it has, say so in the PR. Don't quietly invent a synonym.
+- **Use the Glossary's names.** If the code needs a word the [Glossary](site/src/content/docs/Glossary.md) doesn't have, or a better one than it has, say so in the PR. Don't quietly invent a synonym.
 - **Follow the code around you.** Match the file's style, and use the `#src/*` and `#sim/*` import aliases the way neighbouring files do. ESLint enforces the rest (`npm run lint`).
 - **Explain small choices.** When you make a non-obvious implementation choice, put a one-line comment directly above it saying why.
-- **Respect the seam.** The simulator (`src/sim/`) knows nothing about React or the screen, and the UI (`src/ui/`) knows nothing about how components compute. They meet at the circuit JSON and the [API Contract](docs/BroncoSPUR/API%20Contract.md). A change to that contract is recorded in its change log.
-- **Write the tests.** Tests live in `test/`, mirroring `src/`, and use Vitest ([Testing](docs/BroncoSPUR/Code/Testing.md)):
+- **Respect the seam.** The simulator (`src/sim/`) knows nothing about React or the screen, and the UI (`src/ui/`) knows nothing about how components compute. They meet at the circuit JSON and the [API Contract](site/src/content/docs/API%20Contract.md). A change to that contract is recorded in its change log.
+- **Write the tests.** Tests live in `test/`, mirroring `src/`, and use Vitest ([Testing](site/src/content/docs/Code/Testing.md)):
   - **A feature's scenarios become tests with the same names.** Use the feature's title in the `describe` and each scenario's name in a `test`:
 
     ```ts
@@ -158,7 +159,7 @@ flowchart LR
 
     Simulator scenarios are Vitest tests today. UI scenarios will be browser tests once Playwright is set up (#43); until then, cover what you can in Vitest and say in the PR how you checked the rest.
   - **A tweak or bug fix** gets a test that would have failed before the change, where that's practical.
-- **Update the docs the change makes untrue.** If you change how something works, fix the page in `docs/BroncoSPUR/Code/` or `Concepts/` that describes it. If no page describes it, suggest a new page by adding it in the commit and calling it out in the PR. If the change is small enough to be documented in-line, simply state "no docs needed".
+- **Update the docs the change makes untrue.** If you change how something works, fix the page in `site/src/content/docs/Code/` or `Concepts/` that describes it. If no page describes it, suggest a new page by adding it in the commit and calling it out in the PR. If the change is small enough to be documented in-line, simply state "no docs needed".
 - **Run the checks before you push:**
 
   ```sh
@@ -195,7 +196,7 @@ Keep a PR to one issue. Several small PRs are easier to review than one large on
 - **Initiatives** are opened by the maintainer.
 - **A question:** ask in [Discussions › Q&A](https://github.com/officialbohaus/BroncoSPUR/discussions/categories/q-a).
 
-Bigger design questions get a `decision` label and are settled before anyone builds them. Settled decisions are recorded in [`docs/BroncoSPUR/Decisions/`](docs/BroncoSPUR/Decisions/Overview.md). Read the relevant one before proposing to change something it covers.
+Bigger design questions get a `decision` label and are settled before anyone builds them. Settled decisions are recorded in [`site/src/content/docs/Decisions/`](site/src/content/docs/Decisions/Overview.md). Read the relevant one before proposing to change something it covers.
 
 ## License
 

@@ -28,9 +28,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
       - run: npm ci
-      # Builds the app into dist/, then the docs site (docs-site/) and copies it to dist/docs.
-      # The docs site is static and uses relative paths only, so it is served as is, under the app.
+      # The docs site (site/) has its own dependencies.
+      - run: npm ci --prefix site
+      # Builds the app into dist/, then the docs site into dist/docs (site/astro.config.mjs).
       - run: npm run build:pages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

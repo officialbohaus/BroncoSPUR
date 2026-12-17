@@ -2,7 +2,7 @@ import { trunc } from "#src/sim/bits.ts"
 import type { ComponentDef } from "#src/sim/types.ts"
 
 // The two-input gates (components/Logic/) differ only in their operation, so each is
-// built here. Helper gates (see docs/BroncoSPUR/Decisions/Abstraction Level.md) are
+// built here. Helper gates (see site/src/content/docs/Decisions/Abstraction Level.md) are
 // small glue logic like `Branch AND Zero`, not a way to build datapaths from gates.
 
 /** A two-input gate's params: `width` for both inputs, or `widthA` / `widthB` to size them separately (0 means "use `width`"). */

@@ -3,7 +3,7 @@
 // The category is written as the reference shows it (`Logic-Gates` is
 // components/Logic/Gates/). With none, the file goes into Uncategorized. A category that
 // doesn't exist yet is created only after asking; with no terminal to ask in, the file
-// goes into Uncategorized with a warning. See docs/BroncoSPUR/Code/Adding a Component.md.
+// goes into Uncategorized with a warning. See site/src/content/docs/Code/Adding a Component.md.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { createInterface } from 'node:readline/promises'
@@ -86,7 +86,7 @@ Next:
   2. Add how it's drawn to src/ui/canvas/registry.ts (form, ports by side). If it keeps state, or an
      output ignores some inputs depending on their values, add a rule in src/ui/tracing/activeWires.ts.
   3. Run \`${GEN_COMMAND}\` to update the reference sheet, then \`npx vitest run\`.
-See docs/BroncoSPUR/Code/Adding a Component.md.`)
+See site/src/content/docs/Code/Adding a Component.md.`)
 }
 
 if (import.meta.main) await main()

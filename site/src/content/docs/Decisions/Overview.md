@@ -1,5 +1,7 @@
 ---
 title: "Decisions"
+sidebar:
+  order: 0
 ---
 
 The design decisions for BroncoSPUR. Each note records what was settled, why, and what was cut for the Dec 2 demo. What's in scope overall is in [Scope](../History/Scope.md); the day-by-day plan is in [Checkpoints](../History/Checkpoints.md); the interface between the sim and the UI is in [API Contract](../API%20Contract.md).

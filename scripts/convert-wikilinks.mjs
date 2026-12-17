@@ -1,6 +1,6 @@
 // One-off converter from Obsidian syntax to the Markdown the docs site reads (#114).
 //
-//   node scripts/convert-wikilinks.mjs [files…]    (default: every page under docs/BroncoSPUR)
+//   node scripts/convert-wikilinks.mjs [files…]    (default: every page under site/src/content/docs)
 //
 // - [[Page]], [[Page|label]], [[Page#Heading|label]], [[#Heading]] become relative file
 //   links, spaces and parentheses percent-encoded: [label](../Decisions/Live%20Edit.md#heading).
@@ -13,7 +13,7 @@ import { dirname, join, posix, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
-const docsDir = join(repo, 'docs', 'BroncoSPUR')
+const docsDir = join(repo, 'site', 'src', 'content', 'docs')
 
 function walk(dir) {
     return readdirSync(dir).flatMap((name) => {

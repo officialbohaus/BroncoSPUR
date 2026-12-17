@@ -8,7 +8,7 @@ const PAGES_URL = 'https://officialbohaus.github.io/BroncoSPUR/'
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
     // componentsIndex keeps src/sim/components/index.ts in step with the component files
-    // (docs/BroncoSPUR/Code/Adding a Component.md).
+    // (site/src/content/docs/Code/Adding a Component.md).
     plugins: [react(), componentsIndex()],
     // GitHub Pages serves the build at PAGES_URL, so built asset URLs need its path as a prefix.
     // `npm run dev` stays at / .

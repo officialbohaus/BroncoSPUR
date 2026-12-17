@@ -4,7 +4,7 @@ title: "Sim packages"
 
 Inside `src/sim/`: the simulator, the component library and how it's generated, and the helpers the UI and templates borrow. The overview shows the parts and who uses them; each section below opens one part up.
 
-**Covers:** [src/sim/](../../../../src/sim) (all of it), [scripts/gen-components.ts](../../../../scripts/gen-components.ts), [scripts/components/](../../../../scripts/components), [scripts/new-component.ts](../../../../scripts/new-component.ts), [vite.config.ts](../../../../vite.config.ts)
+**Covers:** [src/sim/](../../../../../../src/sim) (all of it), [scripts/gen-components.ts](../../../../../../scripts/gen-components.ts), [scripts/components/](../../../../../../scripts/components), [scripts/new-component.ts](../../../../../../scripts/new-component.ts), [vite.config.ts](../../../../../../vite.config.ts)
 **Checked against:** `c16ffa9`
 
 ## Overview
@@ -47,7 +47,7 @@ flowchart LR
   simulator --> params & bits
 ```
 
-- `library` is the component index as a map from type name to factory ([library.ts:10](../../../../src/sim/library.ts#L10)). `describe` reads a type's ports without building a sim ([library.ts:18](../../../../src/sim/library.ts#L18)).
+- `library` is the component index as a map from type name to factory ([library.ts:10](../../../../../../src/sim/library.ts#L10)). `describe` reads a type's ports without building a sim ([library.ts:18](../../../../../../src/sim/library.ts#L18)).
 - `types.ts` holds the shapes everything shares; see [Sim Core Types](../Class/Sim%20Core%20Types.md). How `simulator.ts` uses `library` and `params` is drawn in [Build Simulator](../Sequence/Build%20Simulator.md).
 
 ## Components
@@ -81,8 +81,8 @@ flowchart LR
   generate -. writes .-> ref
 ```
 
-- `components/index.ts` is generated: one import per component file ([index.ts:1-3](../../../../src/sim/components/index.ts#L1-L3)). `npm run dev` keeps it current through the Vite plugin ([vite.config.ts:12](../../../../vite.config.ts#L12)), and `npm run gen:components` rewrites it by hand. The same generator writes the Component Reference doc, loading each component file to read its params and ports ([load.ts:6-7](../../../../scripts/components/load.ts#L6-L7)). Adding a type means adding a file and nothing else; see [Adding a Component](../../Code/Adding%20a%20Component.md).
-- `shared/` holds tables and helpers that more than one component uses: two-input gates, ALU op codes and MIPS decode tables. The UI's prototype bodies ([controlBody.tsx](../../../../src/ui/prototype/controlBody.tsx), [controlVisuals.tsx](../../../../src/ui/prototype/controlVisuals.tsx)) and the stub template ([stub.ts](../../../../src/templates/stub.ts)) also read them.
+- `components/index.ts` is generated: one import per component file ([index.ts:1-3](../../../../../../src/sim/components/index.ts#L1-L3)). `npm run dev` keeps it current through the Vite plugin ([vite.config.ts:12](../../../../../../vite.config.ts#L12)), and `npm run gen:components` rewrites it by hand. The same generator writes the Component Reference doc, loading each component file to read its params and ports ([load.ts:6-7](../../../../../../scripts/components/load.ts#L6-L7)). Adding a type means adding a file and nothing else; see [Adding a Component](../../Code/Adding%20a%20Component.md).
+- `shared/` holds tables and helpers that more than one component uses: two-input gates, ALU op codes and MIPS decode tables. The UI's prototype bodies ([controlBody.tsx](../../../../../../src/ui/prototype/controlBody.tsx), [controlVisuals.tsx](../../../../../../src/ui/prototype/controlVisuals.tsx)) and the stub template ([stub.ts](../../../../../../src/templates/stub.ts)) also read them.
 
 ## Tools
 
@@ -103,5 +103,5 @@ flowchart LR
   disasm --> decode & bits
 ```
 
-- `tools/` is for code outside the sim proper. `circuitFile` reads and writes circuit files ([circuitFile.ts:11-25](../../../../src/sim/tools/circuitFile.ts#L11-L25)), and `disassembler` turns instruction words into tokens for the UI.
+- `tools/` is for code outside the sim proper. `circuitFile` reads and writes circuit files ([circuitFile.ts:11-25](../../../../../../src/sim/tools/circuitFile.ts#L11-L25)), and `disassembler` turns instruction words into tokens for the UI.
 - `circuitBuilder` imports nothing and nothing in `src/` imports it yet.

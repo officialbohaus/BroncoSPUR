@@ -1,7 +1,7 @@
 // `npm run gen:components`: rewrites the component registry's generated files, the
 // index (src/sim/components/index.ts) and the reference sheet
-// (docs/BroncoSPUR/Code/Component Reference.md), from the component files.
-// See docs/BroncoSPUR/Code/Adding a Component.md.
+// (site/src/content/docs/Code/Component Reference.md), from the component files.
+// See site/src/content/docs/Code/Adding a Component.md.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
 import { generateIndex, generateReference } from './components/generate.ts'

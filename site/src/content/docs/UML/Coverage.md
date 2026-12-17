@@ -1,5 +1,7 @@
 ---
 title: "UML coverage"
+sidebar:
+  order: 0
 ---
 
 The accounting for the UML diagrams: which diagrams exist, what each shows, and which code each covers. When code changes, look up the changed files in **By code** to find the diagrams to update. If changed code has no diagram, or its diagram no longer fits, check **Gaps**.
@@ -60,7 +62,7 @@ Coverage: **Full** = the diagram shows this code's role and main shapes; **Parti
 | `src/ui/` helpers (`format`, `theme`, `dotGrid`, `measure`, `portGrid`, `fieldLink`, `fieldTrace`, `registers`, `defaultLayout`, `ValueText`, `Icon`, `InstrTokens`) | — | None (leaves; not expected to need a diagram) |
 | `src/ui/prototype/` | — | None (throwaway prototype code) |
 | `scripts/gen-components.ts`, `scripts/components/`, `scripts/new-component.ts` | Sim | Partial: shown as boxes |
-| `scripts/build-docs-site.mjs`, `scripts/docs-site/` | — | None |
+| `site/` (the docs site: config, link plugin), `scripts/convert-wikilinks.mjs` | — | None |
 
 ## Gaps
 

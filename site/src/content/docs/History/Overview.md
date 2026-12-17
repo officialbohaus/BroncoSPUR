@@ -1,5 +1,7 @@
 ---
 title: "History"
+sidebar:
+  order: 0
 ---
 
 BroncoSPUR began as a computer architecture course project, presented on 2026-12-02. These pages are kept as they were, for anyone curious about where the project came from. They describe plans and schedules from that time, not the code as it is now: for that, start with [Vision](../Vision.md) and the [Code overview](../Code/Overview.md).

@@ -1,5 +1,5 @@
-# Lints and type-checks/builds every PR so
-# failures block the merge, not the deploy
+# Lints, type-checks/builds and builds the docs site for every PR, so
+# failures (a broken docs link included) block the merge, not the deploy
 name: Continuous Integration
 
 on:
@@ -51,3 +51,25 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+
+      - name: Run `npm ci`
+        run: npm ci && npm ci --prefix site
+
+      # Fails on a broken link or heading anchor between pages, or a leftover [[wikilink]].
+      - name: Build the docs site
+        run: npm run docs:build

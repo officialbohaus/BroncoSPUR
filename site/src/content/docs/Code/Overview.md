@@ -1,5 +1,7 @@
 ---
 title: "Code overview"
+sidebar:
+  order: 0
 ---
 
 How the code is organized, how data flows through it, and where to start reading. The design reasons live in [Decisions](../Decisions/Overview.md); the interface between the two halves is the [API Contract](../API%20Contract.md).
@@ -116,9 +118,9 @@ src/
   App.tsx               header (circuit and program pickers, A−/A+, theme), side panel, canvas, error box
   index.css             theme tokens, page layout, header and errors; each ui/ folder has its own .css, loaded in main.tsx's order
 test/                   mirrors src/ (test/sim, test/ui, test/templates)
-docs/BroncoSPUR/        this vault
-scripts/                docs site generator (npm run docs:site); component index, reference
-                        sheet and scaffold (gen-components.ts, new-component.ts, components/)
+site/                   the docs site (Starlight): these pages are in site/src/content/docs/
+scripts/                component index, reference sheet and scaffold (gen-components.ts,
+                        new-component.ts, components/); convert-wikilinks.mjs for old-style links
 ```
 
 ## Pages in this section
@@ -157,8 +159,10 @@ npm run dev          # http://localhost:5173
 npx vitest run       # all tests once
 npm run lint
 npm run build        # type-check + production build (dist/, including libavoid.wasm)
-npm run docs:site    # rebuild this documentation site into docs-site/ (main publishes it at /BroncoSPUR/docs/)
-npm run build:pages  # build + docs:site, with the docs copied into dist/docs: what main publishes to GitHub Pages
+npm install --prefix site   # once: the docs site's own dependencies
+npm run docs:dev     # preview this documentation site with live reload
+npm run docs:build   # build it into dist/docs; fails on a broken link or anchor between pages
+npm run build:pages  # build + docs:build: what main publishes to GitHub Pages (docs at /BroncoSPUR/docs/)
 npm run gen:components            # regenerate the component index and reference sheet
 npm run new:component <Name> [Category]   # start a new component file
 ```
