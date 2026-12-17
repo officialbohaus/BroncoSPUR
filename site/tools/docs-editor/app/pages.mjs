@@ -1,6 +1,8 @@
 // The pages open in the editor: each page's text, and its base, the file's text as loaded or
-// last saved. A page is unsaved while its text differs from its base. Kept in storage
-// (localStorage in the browser), so unsaved pages survive a reload. No DOM: the tests drive it.
+// last saved. A page is unsaved while its text differs from its base. The tabs are the pages
+// open for editing, in order; closing a tab keeps a page's unsaved text. Kept in storage
+// (localStorage in the browser), so unsaved pages and the tabs survive a reload. No DOM: the
+// tests drive it.
 //
 // A change on disk (onDisk) reloads a page with nothing unsaved; one with unsaved text is marked
 // with the file's new text in disk, until loadTheirs or keepMine settles it.
@@ -32,21 +34,32 @@ export function newPageText(title, body = '') {
 export function openPages({ api, storage, key = 'docs-editor' }) {
     /** @type {Map<string, Page>} */
     const pages = new Map()
-    let active = SCRATCH
     const listeners = new Set()
 
     const saved = JSON.parse(storage?.getItem(key) ?? 'null')
     for (const p of saved?.pages ?? []) pages.set(p.path, p)
     if (!pages.has(SCRATCH)) pages.set(SCRATCH, { path: SCRATCH, text: '', base: '' })
-    if (saved?.active && pages.has(saved.active)) active = saved.active
+    /** @type {string[]} */
+    let tabs = Array.isArray(saved?.tabs) && saved.tabs.length ? saved.tabs : [SCRATCH]
+    // A saved page that isn't kept here is read again when its tab is opened.
+    let active = tabs.includes(saved?.active) ? saved.active : tabs[0]
 
     const unsaved = (p) => !!p && p.path !== SCRATCH && p.text !== p.base
     // Only what can't be read back from disk is kept: unsaved pages and the scratch page.
     const persist = () => storage?.setItem(key, JSON.stringify({
         active,
+        tabs,
         pages: [...pages.values()].filter((p) => p.path === SCRATCH || unsaved(p) || p.disk !== undefined),
     }))
     const changed = () => { persist(); for (const fn of listeners) fn() }
+    // The tab beside a closing one becomes active: the next, else the one before, else Scratch.
+    const dropTab = (path) => {
+        const at = tabs.indexOf(path)
+        if (at < 0) return
+        tabs = tabs.filter((t) => t !== path)
+        if (!tabs.length) tabs = [SCRATCH]
+        if (active === path) active = tabs[Math.min(at, tabs.length - 1)]
+    }
     const page = (path) => {
         const p = pages.get(path)
         if (!p) throw new Error(`${path} isn't open`)
@@ -55,18 +68,20 @@ export function openPages({ api, storage, key = 'docs-editor' }) {
 
     return {
         get active() { return active },
+        get tabs() { return [...tabs] },
         get: (path) => pages.get(path),
         list: () => [...pages.values()],
         isUnsaved: (path) => unsaved(pages.get(path)),
         unsavedPaths: () => [...pages.values()].filter(unsaved).map((p) => p.path),
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
 
-        /** Makes a page the active one, reading it from disk the first time. */
+        /** Makes a page the active one, in a tab, reading it from disk if it isn't kept here. */
         async open(path) {
             if (!pages.has(path)) {
                 const text = await api.read(path)
                 pages.set(path, { path, text, base: text })
             }
+            if (!tabs.includes(path)) tabs.push(path)
             active = path
             changed()
             return page(path)
@@ -82,6 +97,7 @@ export function openPages({ api, storage, key = 'docs-editor' }) {
             const { base } = await api.create(path, text)
             pages.set(path, { path, text: base, base })
             if (fromScratch) scratch.text = scratch.base = ''
+            tabs.push(path)
             active = path
             changed()
             return page(path)
@@ -93,10 +109,27 @@ export function openPages({ api, storage, key = 'docs-editor' }) {
             this.forget(path)
         },
 
-        /** Forgets a page that's gone (deleted here or on disk); the scratch page becomes active if it was. */
+        /** Forgets a page that's gone (deleted here or on disk), and closes its tab. */
         forget(path) {
-            if (!pages.delete(path)) return
-            if (active === path) active = SCRATCH
+            if (path === SCRATCH) return
+            pages.delete(path)
+            dropTab(path)
+            changed()
+        },
+
+        /** Closes a page's tab. Unsaved text is kept (the explorer still marks it); a saved page is let go. */
+        close(path) {
+            dropTab(path)
+            const p = pages.get(path)
+            if (p && path !== SCRATCH && !unsaved(p) && p.disk === undefined) pages.delete(path)
+            changed()
+        },
+
+        /** Drops a page's unsaved text: it goes back to the file's. */
+        discard(path) {
+            const p = page(path)
+            p.text = p.base = p.disk ?? p.base
+            delete p.disk
             changed()
         },
 

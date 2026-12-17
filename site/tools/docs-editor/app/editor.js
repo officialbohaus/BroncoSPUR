@@ -7,6 +7,7 @@ import { buildToolbar } from './toolbar.mjs'
 import { textBox } from './text-box.mjs'
 import { explorer } from './explorer.mjs'
 import { showMenu } from './menu.mjs'
+import { tabStrip } from './tabs.mjs'
 
 const $ = (id) => document.getElementById(id)
 const status = $('status'), preview = $('preview'), banner = $('banner'), main = document.querySelector('main')
@@ -41,6 +42,7 @@ preview.addEventListener('load', () => {
 })
 
 const files = explorer($('explorer'), { pages, onOpen: (path) => open(path), onMenu: menuFor })
+const tabs = tabStrip($('tabs'), { pages, onOpen: (path) => open(path), onClose: closeTab })
 
 /** Shows the active page: its text, the Save buttons, the banner, the format switch, the marks. */
 function show() {
@@ -52,11 +54,29 @@ function show() {
     $('format').value = scratchFormat
     banner.hidden = p.disk === undefined
     files.marks()
+    tabs.render()
     schedule()
 }
 
 async function open(path) {
-    try { await pages.open(path); files.reveal(path); show(); editor.focus() } catch (err) { report(err) }
+    try {
+        await pages.open(path)
+    } catch (err) {
+        // A page that's gone (deleted while the editor was closed) loses its tab.
+        if (err?.status === 404) pages.forget(path)
+        report(err)
+        if (pages.active === path) return
+        return open(pages.active)
+    }
+    files.reveal(path)
+    show()
+    editor.focus()
+}
+
+function closeTab(path) {
+    pages.close(path)
+    if (pages.isUnsaved(path)) say(`Closed ${path}; its unsaved changes are kept.`)
+    open(pages.active)
 }
 
 async function refreshTree() {
@@ -146,6 +166,12 @@ function menuFor(e, { kind, path }) {
         { label: 'Delete…', run: () => deleteEntry('folder', path) },
     ])
     showMenu(e, [
+        ...(pages.isUnsaved(path) ? [{ label: 'Discard changes', run: () => {
+            if (!confirm(`Drop your unsaved changes to ${path}?`)) return
+            pages.discard(path)
+            show()
+            say(`Discarded the changes to ${path}`)
+        } }, '-'] : []),
         { label: 'Delete…', run: () => deleteEntry('page', path) },
     ])
 }
