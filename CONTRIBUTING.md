@@ -130,7 +130,7 @@ flowchart LR
     F --> G[Merged]
 ```
 
-1. **Claim it.** Comment on the issue ("I'd like to take this"). The maintainer assigns you, which moves it to In progress. Assigned issues are taken; unassigned ones are open to anyone. If you stop, say so in a comment so someone else can pick it up.
+1. **Claim it.** Comment on the issue ("I'd like to take this"). The maintainer assigns you and moves it to In progress. Assigned issues are taken; unassigned ones are open to anyone. If you stop, say so in a comment so someone else can pick it up.
 2. **Branch** from an up-to-date `main`, named after the issue: `<issue number>-<short-slug>`, for example `63-registry-icon-names`. If you don't have write access, fork the repo and branch in your fork.
 3. **Write the change and its tests** (next section).
 4. **Commit** with a short imperative subject that ends with the issue number:
