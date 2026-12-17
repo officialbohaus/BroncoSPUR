@@ -2,7 +2,7 @@
 title: "Testing"
 ---
 
-All tests use **Vitest** and live in `test/`, mirroring `src/`. `npx vitest run` prints how many there are.
+All tests use **Vitest** and live in `test/`, mirroring `src/` (and `site/tools/` in `test/tools/`). `npx vitest run` prints how many there are.
 
 ```sh title="Run the tests"
 npx vitest run                          # everything, once
@@ -82,6 +82,20 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `session/mode.test.ts` | The clock keys: ← and → are Back and Step in both modes; ⌘Z and ⇧⌘Z (or Ctrl) are Undo and Redo in Edit mode and swallowed in Simulate mode, so ⌘Z never moves the clock; → does nothing while Step is disabled; text fields and selects keep their keys |
 | `panels/registers.test.ts` | Which registers are listed (`splitRegisters`): the special ones, those away from their starting value (from `init`), those written; clicks overriding either way; `hiddenLook`'s colours; `writtenRegisters`; `circuitRegisters` |
 | `tracing/fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |
+
+### Docs editor (`test/tools/docs-editor/`)
+
+The [Docs Editor](Docs%20Editor.md)'s tests. `harness.ts` runs the editor's real routes over HTTP on a temporary docs folder, with the browser's API client and an in-memory storage, so the docs themselves are never touched. Each feature's Given/When/Then scenarios are tests of the same name.
+
+| File | Covers |
+|---|---|
+| `save.test.ts` | Save writes the page exactly; a change on disk reloads a page with nothing unsaved and never overwrites unsaved text without asking; a save that finds the file changed is refused; Save all skips pages changed on disk and lists those it couldn't save; a page deleted on disk can be created again; a malformed request body is a 400 |
+| `tabs.test.ts` | Switching pages and closing a tab keep unsaved changes; unsaved pages survive closing the browser tab; Discard changes goes back to the file |
+| `explorer.test.ts` | The tree; a new page opening in the editor; a new top-level folder getting a sidebar group; Delete asking first and keeping folders that hold files |
+| `rename.test.ts` | Rename offering to update links, on disk and in unsaved text; broken links marked in the explorer |
+| `links.test.ts` | Finding links (not in code), fences, resolving a link from its page, `moved`, `relinkText`, `brokenLinks` |
+| `paths.test.ts` | The browser-safe path helpers: `dirname`, `basename`, `normalize`, `join`, `relative` |
+| `insert.test.ts` | Smart insert: finding the code block, comment syntax per language, fence and comment features, examples outside a block, `.mdx`-only features refused on `.md` |
 
 ## Guard tests
 

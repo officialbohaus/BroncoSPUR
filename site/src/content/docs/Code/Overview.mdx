@@ -133,7 +133,15 @@ flowchart TB
   - App.tsx header (circuit and program pickers, A−/A+, theme), side panel, canvas, error box
   - index.css theme tokens, page layout, header and errors; each ui/ folder has its own .css, loaded in main.tsx's order
 - test/ mirrors src/ (test/sim, test/ui, test/templates)
+  - tools/docs-editor/ the docs editor's tests, on a temporary docs folder
 - site/ the docs site (Starlight): these pages are in site/src/content/docs/
+  - astro.config.mjs the site's config: its sidebar comes from src/sidebar.json
+  - src/
+    - docs-pipeline.mjs how a page renders (Markdown processor, code-block features, glossary cards), shared by the site and the docs editor
+    - sidebar.json the sidebar's top-level groups, in order; the docs editor keeps it in step with the folders
+    - docs-links.mjs the link plugin: docs links to site addresses, links to code to GitHub
+  - tools/
+    - docs-editor/ the docs editor, a dev-only Astro project (npm run docs:editor; see Docs Editor)
 - scripts/ component index, reference sheet and scaffold (gen-components.ts, new-component.ts, components/); convert-wikilinks.mjs for old-style links
 
 </FileTree>
@@ -151,6 +159,7 @@ flowchart TB
 | [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
 | [Wire Routing](Wire%20Routing.md) | libavoid setup and why each setting is what it is, fan-out, junctions, wire jumps, performance |
 | [Testing](Testing.md) | What each test file covers, the guard tests, and how to run them |
+| [Docs Editor](Docs%20Editor.md) | The dev-only tool for writing these pages: its preview, saving and the change-on-disk check, the explorer, rename and relink, the sidebar groups |
 
 [Components](../Concepts/Components.md) is the long-form explanation of `ComponentDef`, factories and instances; read it before writing a component, then follow [Adding a Component](Adding%20a%20Component.md).
 
@@ -177,6 +186,7 @@ npm run build        # type-check + production build (dist/, including libavoid.
 npm install --prefix site   # once: the docs site's own dependencies
 npm run docs:dev     # preview this documentation site with live reload
 npm run docs:build   # build it into dist/docs; fails on a broken link or anchor between pages
+npm run docs:editor  # write these pages in the docs editor, at http://localhost:4330/editor/
 npm run build:pages  # build + docs:build: what main publishes to GitHub Pages (docs at /BroncoSPUR/docs/)
 npm run gen:components            # regenerate the component index and reference sheet
 npm run new:component <Name> [Category]   # start a new component file
