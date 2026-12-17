@@ -169,7 +169,7 @@ You can use any tools you like to write the change, AI assistants included. You'
 
 ## Opening a pull request
 
-Open the PR against `main`. Give it the same kind of title as your commit, and in the description include:
+Open the PR against `main`. Give it the same kind of title as your commit. The description starts from a template that asks for these:
 
 - **`Closes #n`**, so the issue closes when the PR merges.
 - **What changed and why**, in two or three lines.
@@ -188,8 +188,11 @@ Keep a PR to one issue. Several small PRs are easier to review than one large on
 
 ## Proposing something new
 
-- **A bug:** open an issue with what you did, what happened and what you expected. Include a Given/When/Then scenario if you can. The maintainer sets its severity.
-- **An idea, a feature or a tweak:** open an issue that says what you'd like and why. The maintainer places it on the Roadmap (Level, Track, Priority) or replies with why not.
+[New issue](https://github.com/officialbohaus/BroncoSPUR/issues/new/choose) offers a form for each kind of issue, and each form asks for what that kind contains.
+
+- **A bug:** use the **Bug** form. Describe what goes wrong as a Given/When/Then scenario and how to reproduce it. The maintainer sets its severity.
+- **An idea:** use **Feature** for a capability someone can see (why, plus scenarios) or **Tweak** for a small change (what, plus a done-when line). The maintainer places it on the Roadmap (Level, Track, Priority) or replies with why not.
+- **Initiatives** are opened by the maintainer.
 - **A question:** ask in [Discussions › Q&A](https://github.com/officialbohaus/BroncoSPUR/discussions/categories/q-a).
 
 Bigger design questions get a `decision` label and are settled before anyone builds them. Settled decisions are recorded in [`docs/BroncoSPUR/Decisions/`](docs/BroncoSPUR/Decisions/Overview.md). Read the relevant one before proposing to change something it covers.
