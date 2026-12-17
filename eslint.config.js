@@ -7,7 +7,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
     // Local-only: .claude holds agent worktrees (project copies that would be linted twice); coverage holds generated report JS.
-    globalIgnores(['dist', 'docs-site', 'coverage', '.claude']),
+    // site/.astro holds the docs site's generated types.
+    globalIgnores(['dist', 'coverage', '.claude', 'site/.astro']),
     {
         files: ['**/*.{ts,tsx}'],
         extends: [

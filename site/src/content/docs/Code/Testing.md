@@ -1,0 +1,109 @@
+---
+title: "Testing"
+---
+
+All tests use **Vitest** and live in `test/`, mirroring `src/`. `npx vitest run` prints how many there are.
+
+```sh
+npx vitest run                          # everything, once
+npx vitest                              # watch mode (npm test)
+npx vitest run test/sim                 # one folder
+npx vitest run test/sim/wiring.test.ts  # one file
+```
+
+Tests import from source with the `#src/*` alias, like the app does.
+
+Vitest skips `.claude/` (`vite.config.ts`), so the copies of `test/` inside local agent worktrees don't run with the real suite.
+
+## Coverage and CI
+
+```sh
+npm run coverage    # vitest run --coverage: a summary in the terminal, LCOV in coverage/lcov.info
+```
+
+Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same version as Vitest) over `src/`, configured in `vite.config.ts`. `coverage/` is gitignored. `npm run coverage` prints the current figure: the logic modules are well covered, and the untested React components bring the total down.
+
+`.github/workflows/tests.yml` runs `npm run coverage` on every push to `main` and every pull request, then uploads `coverage/lcov.info` to Repowise using the upload step from Repowise's docs ([coverage setup](https://docs.repowise.dev/hosted/bot#coverage-setup)). It needs no secret: the job's `id-token: write` permission lets the upload prove which repository it comes from. A missing report or a failed upload is only a warning, so it never fails the build. Uploads from `main` fill Repowise's Tests page and its MCP tools; uploads from pull requests feed the PR bot's coverage check.
+
+## What each file covers
+
+### Sim (`test/sim/`)
+
+| File | Covers |
+|---|---|
+| `simulator.test.ts` | Running small circuits; the two-phase clock; `back`/`canBack`; `reset`; the history cap and ring-buffer wrap-around; `get`; `inspect`. Details in [Simulator](Simulator.md). |
+| `alu.test.ts` | The P&H codes, ports, each operation, wrapping, unsigned results below zero, signed `slt` (also at narrower widths), `zero` as `beq` uses it, unknown codes throwing |
+| `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
+| `memory.test.ts` | `InstrMem` and `load()`: reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, Back across a program, reloading, unsigned words, and circuits with zero or two program-holding components |
+| `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
+| `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
+| `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
+| `circuitFile.test.ts` | Circuit files: every template round-trips through `circuitJson` and `parseCircuit`; non-JSON, a wrong shape, a newer `version` and circuits the `Simulator` can't build are rejected with a readable reason; a missing layout, stray ids and bad bend points are tidied |
+
+### Component registry (`test/scripts/components/`)
+
+| File | Covers |
+|---|---|
+| `registry.test.ts` | The component folder follows the naming rules, every file default-exports a factory that builds, and the generated index and reference sheet are up to date. See [Adding a Component](Adding%20a%20Component.md). |
+| `docTags.test.ts` | Every component's doc comment is complete: summary, an `@param` per param and `@port` per port (checked against the running factory), an `@example` that builds, `@behavior` when it keeps state, no unknown tags, no `TODO`. Also that the scaffold's template has every tag. |
+| `docs.test.ts` | Reading doc comments: `@param` syntax and defaults, the signature fallback, continuation lines, unknown tags |
+| `scan.test.ts` | Folder rules (loose files, hyphens, PascalCase, duplicate types), nested categories, category order |
+
+### Templates (`test/templates/`)
+
+| File | Covers |
+|---|---|
+| `stub.test.ts` | The stub builds, counts by 4 (`sel = 0`) and by 8 (`sel = 1`), and its layout is complete: one entry per component, ids matching keys, no two at the same spot |
+
+`mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. Both template tests also check that every node position is on the 16px grid, so ports line up ([UI](../Decisions/UI.md), "Ports on the grid").
+
+### UI (`test/ui/`)
+
+| File | Covers |
+|---|---|
+| `canvas/registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
+| `shared/icon.test.ts` | Every icon the UI and the registry use draws a decorative line icon (`currentColor`, 1.7px, `aria-hidden`); sizes pass through; the hand-drawn ALU; Back and Step never draw like Undo and Redo |
+| `canvas/toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected |
+| `files/autosave.test.ts` | The `AutosaveEntry`: broken saves and unknown versions decode as empty, with broken parts dropped; a version 1 autosave read as one layout per template; opening from it, falling back when a template or import is gone; each template keeping its whole layout as edited, bend points included, across switching and a reload; opening saving no template layout and Reset layout forgetting one; the imported circuit kept whole, going home to its layout as imported after a reload (#55); bundled programs only for one `InstrMem` |
+| `files/layout.test.ts` | A layout written into a circuit (`withLayout`): rounded, keeping what an entry doesn't give (rotation), unknown ids and wires dropped, bend points replaced as a whole with no `wires` when none are left; download and display file names |
+| `canvas/defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
+| `shared/format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
+| `session/changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
+| `session/program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
+| `canvas/portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
+| `files/layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a `wires` block for bend points (in wire order, only when there are some), a real template, and a round trip back to positions and bend points |
+| `canvas/bends.test.ts` | Bend point editing: snapping to the grid, distance along a route, where a new point goes, moving and removing one, merging a point onto its neighbour, and keeping points away from ports. See [Wire Routing](Wire%20Routing.md). |
+| `canvas/routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [Wire Routing](Wire%20Routing.md). |
+| `canvas/routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
+| `canvas/nodeLayout.test.ts` | Node size (`layoutNode`): a node with no ports is its form's minimum, rounded up to two grid units; ports down a side, taller (stacked) chips and a row along the top grow it; a drawn body grows it to fit; a fixed height wins |
+| `canvas/dotGrid.test.ts` | Edit mode's dots sit on snap points |
+| `session/session.test.ts` | The `Session`: cycle 0 with one record; Step pushes a record and lights what changed, Back pops both; a new `CycleView` after each change and the same one until then; subscribers hear every change until they unsubscribe; a failed `set` keeps the cycle, shows the error and blocks Step until dismissed; Reset and load go back to cycle 0 and move the `epoch` on; Step turns off at the end of the program |
+| `session/cycleRecord.test.ts` | Cycle records for the Demo program, one per cycle with its effect; a branch not taken, then taken; none without an InstrMem; `formatEffect` in signed decimal, and a write to `$zero` shown as discarded |
+| `session/mode.test.ts` | The clock keys: ← and → are Back and Step in both modes; ⌘Z and ⇧⌘Z (or Ctrl) are Undo and Redo in Edit mode and swallowed in Simulate mode, so ⌘Z never moves the clock; → does nothing while Step is disabled; text fields and selects keep their keys |
+| `panels/registers.test.ts` | Which registers are listed (`splitRegisters`): the special ones, those away from their starting value (from `init`), those written; clicks overriding either way; `hiddenLook`'s colours; `writtenRegisters`; `circuitRegisters` |
+| `tracing/fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |
+
+## Guard tests
+
+A few tests protect decisions that would be easy to undo by accident. Each was checked by temporarily breaking the code to confirm it fails.
+
+| Test | Protects |
+|---|---|
+| Registry coverage (`registry.test.ts`) | Every component can be drawn, with exactly its ports |
+| `describe` matches the definition (`library.test.ts`) | Ports defined in one place |
+| Generated files up to date (`test/scripts/components/registry.test.ts`) | The index and reference sheet can't silently drift from the component files |
+| Complete doc comments (`test/scripts/components/docTags.test.ts`) | Every component documents itself, so the reference and hover text have no gaps |
+| Unknown params (`simulator.test.ts`, "params") | A misspelled param fails instead of falling back to its default |
+| Stub geometry (`route.test.ts`) | Wires leave ports outward (`nudgeOrthogonalSegmentsConnectedToShapes` off) |
+| 25 nodes / 60 wires < 400ms (`route.test.ts`) | Routing stays fast enough to run while dragging (the unifying pre-pass off) |
+
+## What isn't unit-tested
+
+The React components (`ComponentNode`, `WireEdge`, `Canvas`, `Inspector`, `App`) and the drawn bodies in `canvas/bodies/` have no unit tests; the logic they rely on is in the pure modules above. They were checked by driving the running app in headless Chrome: stepping, backing, resetting, hovering, pinning, dragging, collapsing chips and cycling formats, with screenshots and console errors checked each time.
+
+## Writing tests
+
+- Use real MIPS instruction words where you can (`0x8D090004` is `lw $t1, 4($t0)`, `0x01095020` is `add $t2, $t0, $t1`), and note the decoded bits in a comment.
+- Check widths through `describe()`, not the factory, so the test matches what the UI sees.
+- For anything that loops (stepping to the end of a program, generating test data), add a cap that throws, so a bug fails the test instead of hanging it.
+- Keep fixtures next to their tests (`test/ui/canvas/routing/stub-geometry.json`).

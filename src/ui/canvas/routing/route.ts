@@ -5,7 +5,7 @@ import type { Pt } from './geometry.ts'
 // Wire routing with libavoid: one router per circuit, node boxes as obstacles,
 // one pin per port and one connector per wire. Parallel wires are nudged apart,
 // except wires leaving the same output port, which may share a trunk and split
-// (see "Fan-out" in docs/BroncoSPUR/Decisions/UI.md).
+// (see "Fan-out" in site/src/content/docs/Decisions/UI.md).
 
 /** A node as the router sees it: its box and the canvas position of each port's handle. */
 export type NodeGeom = {
@@ -20,7 +20,7 @@ export type NodeGeom = {
  */
 type WireGeom = { id: string; source: string; sourceHandle: string; target: string; targetHandle: string; bends?: Pt[] }
 
-/** The router's spacing settings, in canvas px (why each is what it is: docs/BroncoSPUR/Code/Wire Routing.md). */
+/** The router's spacing settings, in canvas px (why each is what it is: site/src/content/docs/Code/Wire Routing.md). */
 const ROUTING = {
     /** How far the obstacle box reaches past the node's body: the port chips stick out this far. */
     margin: 8,

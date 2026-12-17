@@ -1,6 +1,6 @@
 # BroncoSPUR
 
-A browser-based tool for building datapaths and watching them run, made for computer architecture courses. You wire up registers, an ALU, muxes and memories, load a program, and step it one clock edge at a time while every wire, control signal, register and memory location shows its value, in the style of Patterson & Hennessy's diagrams. It comes with presets, starting with the MIPS single-cycle datapath, so you can study a working design before changing it or building your own. Where it's heading is in the [Vision](docs/BroncoSPUR/Vision.md); what's being worked on is on the [Roadmap](https://github.com/users/officialbohaus/projects/3).
+A browser-based tool for building datapaths and watching them run, made for computer architecture courses. You wire up registers, an ALU, muxes and memories, load a program, and step it one clock edge at a time while every wire, control signal, register and memory location shows its value, in the style of Patterson & Hennessy's diagrams. It comes with presets, starting with the MIPS single-cycle datapath, so you can study a working design before changing it or building your own. Where it's heading is in the [Vision](site/src/content/docs/Vision.md); what's being worked on is on the [Roadmap](https://github.com/users/officialbohaus/projects/3).
 
 Simulator: https://officialbohaus.github.io/BroncoSPUR/
 Docs: https://officialbohaus.github.io/BroncoSPUR/docs/
@@ -22,7 +22,8 @@ npm run dev        # start the app at http://localhost:5173
 | `npm run build` | Type-checks and builds to `dist/` |
 | `npm run lint` | Runs ESLint |
 | `npm run preview` | Serves the production build |
-| `npm run docs:site` | Builds the project docs into one browsable page in `docs-site/` |
+| `npm run docs:dev` | Previews the docs site with live reload (after `npm install --prefix site`) |
+| `npm run docs:build` | Builds the docs site into `dist/docs/`, failing on a broken link (after `npm install --prefix site`) |
 
 ## How it fits together
 
@@ -31,7 +32,7 @@ The **simulator** and the **UI** are separate, and they meet at a small, written
 - **Circuits are plain JSON.** A circuit is `{ version, components, wires, layout }`: components by id and type, wires from an output port to an input port (`"pc.q" → "add.a"`), and node positions for the canvas. The simulator ignores `layout`.
 - **The simulator** (`src/sim/`) builds a circuit from that JSON and settles it in dependency order. `step()` advances one clock edge, with every register committing at once. It keeps a history so `back()` can undo a step. The UI reads values with `get("alu.out")` and component state with `inspect("pc")`.
 - **Components** are small factories (`src/sim/components/`) that declare their ports and an `evaluate` function, plus `clock` if they hold state. The `library` maps each type name to its factory.
-- **The UI** renders the circuit with React Flow and drives the simulator through the API in [API Contract](docs/BroncoSPUR/API%20Contract.md).
+- **The UI** renders the circuit with React Flow and drives the simulator through the API in [API Contract](site/src/content/docs/API%20Contract.md).
 
 ```
 src/
@@ -49,22 +50,22 @@ src/
     files/        open, save, autosave and layout
     shared/       value formatting, icons, theme, text measuring
 test/             Vitest tests, mirroring src/
-docs/BroncoSPUR/  vision, API contract, decisions, code guides, UML (an Obsidian vault)
-scripts/          component index generator, new-component command, docs site
+site/             the docs site (Starlight); the pages are in site/src/content/docs/
+scripts/          component index generator, new-component command, wikilink converter
 ```
 
 ## Documentation
 
-The project docs live in [`docs/BroncoSPUR`](docs/BroncoSPUR). Good places to start:
+The project docs live in [`site/src/content/docs`](site/src/content/docs). Good places to start:
 
-- [Vision](docs/BroncoSPUR/Vision.md): what BroncoSPUR is becoming, who it's for and the ideas behind it
-- [Code overview](docs/BroncoSPUR/Code/Overview.md): how the code is organized and where to start reading
-- [API Contract](docs/BroncoSPUR/API%20Contract.md): the interface between the simulator and the UI
-- [Decisions](docs/BroncoSPUR/Decisions/Overview.md): the settled design decisions, with the reasoning behind each
-- [Glossary](docs/BroncoSPUR/Glossary.md): terms with a specific meaning in BroncoSPUR, such as revision and live edit
-- [Components](docs/BroncoSPUR/Concepts/Components.md): how a component is defined and simulated
+- [Vision](site/src/content/docs/Vision.md): what BroncoSPUR is becoming, who it's for and the ideas behind it
+- [Code overview](site/src/content/docs/Code/Overview.md): how the code is organized and where to start reading
+- [API Contract](site/src/content/docs/API%20Contract.md): the interface between the simulator and the UI
+- [Decisions](site/src/content/docs/Decisions/Overview.md): the settled design decisions, with the reasoning behind each
+- [Glossary](site/src/content/docs/Glossary.md): terms with a specific meaning in BroncoSPUR, such as revision and live edit
+- [Components](site/src/content/docs/Concepts/Components.md): how a component is defined and simulated
 
-`npm run docs:site` turns the whole folder into one page with working links between notes.
+The pages are plain Markdown, and they're published as the [docs site](https://officialbohaus.github.io/BroncoSPUR/docs/), built with [Starlight](https://starlight.astro.build/).
 
 ## Contributing
 
@@ -74,7 +75,7 @@ Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, how 
 
 - **Brad Borgholthaus:** maintainer. He reviews and merges every change.
 
-The project began as a course project; who built what back then is in [History](docs/BroncoSPUR/History/Overview.md).
+The project began as a course project; who built what back then is in [History](site/src/content/docs/History/Overview.md).
 
 ## License
 

@@ -1,0 +1,26 @@
+---
+// The docs start at Vision. The old single-page site addressed pages by hash
+// (/BroncoSPUR/docs/#decisions-live-edit); this sends those links to the page's new address.
+import { getCollection } from 'astro:content'
+import { oldSlugOf } from '../slug.mjs'
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const pages = await getCollection('docs')
+const moved = Object.fromEntries(pages.map((p) => [oldSlugOf(p.filePath.replace(/^.*?src\/content\/docs\//, '')), `${base}/${p.id}/`]))
+// The old site's generated gallery page, now History/Mockups.
+moved.mockups = `${base}/history/mockups/`
+const start = `${base}/vision/`
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BroncoSPUR docs</title>
+<meta http-equiv="refresh" content={`0; url=${start}`}>
+<script is:inline define:vars={{ moved, start }}>
+    const old = decodeURIComponent(location.hash.slice(1))
+    location.replace(Object.hasOwn(moved, old) ? moved[old] : start)
+</script>
+</head>
+<body><a href={start}>BroncoSPUR docs</a></body>
+</html>

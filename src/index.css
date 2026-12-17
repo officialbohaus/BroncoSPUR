@@ -1,4 +1,4 @@
-/* Theme tokens copied by hand from the Figma mockup (docs/BroncoSPUR/mockups).
+/* Theme tokens copied by hand from the Figma mockup (site/src/content/docs/History/mockups).
    Interface text and spacing are in rem so the A−/A+ control can scale them by
    changing the root font size; the canvas scales with its own zoom, in px.
    Colour roles (Decisions/UI): lime = changed / primary action, amber = control,

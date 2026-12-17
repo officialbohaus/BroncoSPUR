@@ -1,5 +1,5 @@
 // The visual registry: how each component type is drawn. Keyed by the sim's
-// `type`, kept out of ComponentDef (see docs/BroncoSPUR/Decisions/Datamodel.md).
+// `type`, kept out of ComponentDef (see site/src/content/docs/Decisions/Datamodel.md).
 // A test checks that every library type has an entry, and that each entry
 // places exactly the ports `describe()` reports.
 

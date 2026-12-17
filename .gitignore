@@ -24,14 +24,8 @@ coverage
 *.sln
 *.sw?
 
-# Generated docs site (npm run docs:site)
-/docs-site/
 
 # Agent tooling: installed skills (reinstall from skills-lock.json) and personal settings
 .claude/
 .agents/
 
-# Obsidian per-user window layout and graph view; the vault's settings and theme stay tracked
-docs/BroncoSPUR/.obsidian/workspace.json
-docs/BroncoSPUR/.obsidian/workspace-mobile.json
-docs/BroncoSPUR/.obsidian/graph.json

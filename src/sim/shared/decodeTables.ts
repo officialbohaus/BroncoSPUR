@@ -1,5 +1,5 @@
 // Decode tables for Control and AluControl, as plain data (see
-// docs/BroncoSPUR/Decisions/Control Signals.md). `null` is a don't-care (P&H's X):
+// site/src/content/docs/Decisions/Control Signals.md). `null` is a don't-care (P&H's X):
 // displayed as X, simulated as 0.
 
 export const CONTROL_SIGNALS = [

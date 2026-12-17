@@ -1,4 +1,4 @@
-// P&H 4-bit ALU-control codes (see docs/BroncoSPUR/Decisions/Abstraction Level.md),
+// P&H 4-bit ALU-control codes (see site/src/content/docs/Decisions/Abstraction Level.md),
 // shared by Alu, AluControl, the templates and the UI's ALU drawing.
 
 /** The operations the ALU performs. */
