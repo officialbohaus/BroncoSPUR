@@ -66,6 +66,10 @@ The project docs live in [`docs/BroncoSPUR`](docs/BroncoSPUR). Good places to st
 
 `npm run docs:site` turns the whole folder into one page with working links between notes.
 
+## Contributing
+
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, how work is tracked on the [Roadmap](https://github.com/users/officialbohaus/projects/3), and how to go from an issue to a merged pull request. Good first issues are labelled [`good first issue`](https://github.com/officialbohaus/BroncoSPUR/labels/good%20first%20issue); questions go to [Discussions](https://github.com/officialbohaus/BroncoSPUR/discussions/categories/q-a).
+
 ## Team
 
 - **Brad Borgholthaus:** maintainer. He reviews and merges every change.
