@@ -1,6 +1,8 @@
-# UI
+---
+title: "UI"
+---
 
-Settled 2026-11-28 by grilling the Figma mockup (`History/mockups/figma-canvas-2026-11-27.png`) against [[Scope]]. Piper has signed off.
+Settled 2026-11-28 by grilling the Figma mockup (`History/mockups/figma-canvas-2026-11-27.png`) against [Scope](../History/Scope.md). Piper has signed off.
 
 ## The mockup's role
 
@@ -39,16 +41,16 @@ All four start expanded except Data memory.
 ### Canvas
 
 - React Flow with **step (orthogonal) edges**, built-in zoom controls and `fitView`. There's no custom zoom widget, selection chip or "?" button.
-- Each port is a **named handle**, placed on the side and in the order the visual registry gives (see [[Datamodel]]). Boxes grow with their number of ports.
+- Each port is a **named handle**, placed on the side and in the order the visual registry gives (see [Datamodel](Datamodel.md)). Boxes grow with their number of ports.
 - **Ports on the grid** *(added 2026-11-30)*: ports on a side are spaced a whole number of 16px grid units apart, centred on the side, and node heights round to 32px, so every port lands on a grid line. Two ports either line up exactly, giving a straight wire, or are at least a grid step apart, never a few pixels off (which the router drew as a tiny jog). Preset positions must be on the grid too; the preset tests check it.
 - **Two node tiers** in the registry:
   - Major units (PC, InstrMem, RegFile, ALU, DataMem, Control, AluControl) are full cards with an icon.
   - Everything else (Slice taps, Constant, ShiftLeft2, SignExtend, gates, adders, muxes) is a compact pill or tap with handles and a short label.
 - **Card text:** the title is the component id (`aluSrcMux`) and the subtitle is the registry's type name (`Mux`). *(Swapped 2026-12-01: the id names the specific part, which is what the demo talks about.)* No label field is added to `Circuit`.
 - **Selection:** clicking a node selects it and fills the Inspector. Clicking empty canvas deselects it. *(Added 2026-12-01)* The selected node's input and output wires turn lime with a faint glow, drawn above the other wires so the color stays solid where routes share a path; its control wires show their dashed route back to Control. *(Changed 2026-12-08)* A selected node's wire that is also on a shown field trace joins the trace's combination as a **lime stripe** (`rs` + selected, or `rs` + selected + `other`) instead of being hidden by the trace; it goes when the node is unselected.
-- **Rearranging** *(added 2026-11-28)*: nodes can be dragged, snapping to the 16px grid. This only changes layout, which the sim ignores, so nothing rebuilds and the API contract is unaffected. Dragged positions are autosaved ([[Decisions/Sharing|Sharing]]). A **Copy layout** button puts the current arrangement on the clipboard as a preset's `layout` block, for pasting into `src/presets/`, and **Reset layout** moves every node back. Connecting, deleting and other editing are still Horizon 2. *(Added 2026-12-11, #16)* **Bend points:** in Edit mode, double-clicking a data wire adds a bend point (snapped to the grid) that the wire is routed through; the clicked wire shows its points as handles to drag or double-click away. They're autosaved, exported, written by Copy layout and put back by Reset layout. Control wires take none.
+- **Rearranging** *(added 2026-11-28)*: nodes can be dragged, snapping to the 16px grid. This only changes layout, which the sim ignores, so nothing rebuilds and the API contract is unaffected. Dragged positions are autosaved ([Sharing](Sharing.md)). A **Copy layout** button puts the current arrangement on the clipboard as a preset's `layout` block, for pasting into `src/presets/`, and **Reset layout** moves every node back. Connecting, deleting and other editing are still Horizon 2. *(Added 2026-12-11, #16)* **Bend points:** in Edit mode, double-clicking a data wire adds a bend point (snapped to the grid) that the wire is routed through; the clicked wire shows its points as handles to drag or double-click away. They're autosaved, exported, written by Copy layout and put back by Reset layout. Control wires take none.
 - **Removed from the mockup:**
-  - The **Clock** component. There's one global clock, which is the Step button (see [[Simulation Semantics]]).
+  - The **Clock** component. There's one global clock, which is the Step button (see [Simulation Semantics](Simulation%20Semantics.md)).
   - The moving "active wire" animation. Everything settles at once. *(Changed 2026-12-01: what's used this cycle is now highlighted, without motion; see "Schematic visuals".)*
 
 ### Wire routing *(added 2026-11-28, `wire-routing` branch)*
@@ -84,7 +86,7 @@ All four start expanded except Data memory.
 
 ### Schematic visuals *(added 2026-11-30, the only look from 2026-12-01)*
 
-Prototyped on the `control-visuals` branch as one of three variants (A inline, B mechanical, C schematic) and adopted as C. On 2026-12-01 the other variants, the original look and the switcher were removed, so this is the only look. The code is in `src/ui/canvas/bodies/` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]); the prototype is preserved on the `control-visuals` branch.
+Prototyped on the `control-visuals` branch as one of three variants (A inline, B mechanical, C schematic) and adopted as C. On 2026-12-01 the other variants, the original look and the switcher were removed, so this is the only look. The code is in `src/ui/canvas/bodies/` (see [Nodes and Port Chips](../Code/Nodes%20and%20Port%20Chips.md)); the prototype is preserved on the `control-visuals` branch.
 
 **The rule: a control signal is drawn inside what it controls**, so its effect is visible where it happens rather than only as a value on a wire.
 
@@ -162,13 +164,13 @@ Settled 2026-12-03 by grilling gaps found in a review of the UI: the canvas show
 
 ## Arbitrary control sources (Horizon 2)
 
-Control signals will later come from sources other than `Control`/`AluControl`, starting with the manual switch bank in [[Control Signals]]. These UI pieces would then need to change:
+Control signals will later come from sources other than `Control`/`AluControl`, starting with the manual switch bank in [Control Signals](Control%20Signals.md). These UI pieces would then need to change:
 
 1. **Classification.** "The source type is `Control`/`AluControl`" stops working. There are two options:
    - A per-port `kind: "control"` flag in the visual registry. The contract stays the same.
-   - Port or wire metadata in the `Circuit` JSON. This changes the contract, so it gets a dated entry in [[API Contract]].
+   - Port or wire metadata in the `Circuit` JSON. This changes the contract, so it gets a dated entry in [API Contract](../API%20Contract.md).
 2. **Dimming rule.** "Dim at 0" assumes 0 is the resting value. The schematic visuals currently dim every control signal at 0, a choice made 2026-12-01 to try out, even though for selects and codes 0 is a real choice (`MemtoReg = 0`, `ALUOp = 00` = add). Arbitrary signals may need their own inactive value, or a split between enables (where 0 means off) and selects (where 0 is a real choice).
-3. **Don't-cares.** `X` simulates as 0 (see [[Control Signals]]), so wires and chips can't show `X` or dim it differently from a real 0. The Control node shows `X` only because it reads its own decode table (the `table` param). Doing it everywhere needs the sim to expose don't-care-ness, which changes the API.
+3. **Don't-cares.** `X` simulates as 0 (see [Control Signals](Control%20Signals.md)), so wires and chips can't show `X` or dim it differently from a real 0. The Control node shows `X` only because it reads its own decode table (the `table` param). Doing it everywhere needs the sim to expose don't-care-ness, which changes the API.
 4. **Label text.** Labels and entry chips now use the Control output's port name. Other sources may need a name taken from the destination port, or a custom name.
 5. **Label density and fan-out.** With more labeled wires, decide whether a label appears once per source port or on every wire.
 6. **Recomputing styling.** Control styling is currently computed once in `toFlow`. With the editor, it has to be recomputed after every structural edit.

@@ -1,6 +1,8 @@
-# API Contract
+---
+title: "API Contract"
+---
 
-The interface between the sim and the UI. Changes to it are made by pull request like any other, and each one is recorded in the [change log](#change-log) with a date. The rules behind it are in [[Decisions/Datamodel]], [[Decisions/Simulation Semantics]] and [[Decisions/UI]].
+The interface between the sim and the UI. Changes to it are made by pull request like any other, and each one is recorded in the [change log](#change-log) with a date. The rules behind it are in [Decisions/Datamodel](Decisions/Datamodel.md), [Decisions/Simulation Semantics](Decisions/Simulation%20Semantics.md) and [Decisions/UI](Decisions/UI.md).
 
 ## Rules that apply everywhere
 
@@ -95,7 +97,7 @@ describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs:
 | `Constant` | — | `out` | |
 | `Mux2` | `a`, `b`, `sel` (1 bit; 0→`a`) | `out` | |
 | `Alu` | `a`, `b`, `op` (4 bits, P&H codes) | `out`, `zero` (1 bit) | `ALU_OP` in `shared/aluOps.ts`: `and 0000`, `or 0001`, `add 0010`, `sub 0110`, `slt 0111` (signed). `zero` is 1 when `out` is 0. Throws on an unknown op. |
-| `And`, `Or`, `Xor`, `Nand`, `Nor`, `Xnor`, `Not` | see the [[Code/Component Reference\|Component Reference]] | `out` | |
+| `And`, `Or`, `Xor`, `Nand`, `Nor`, `Xnor`, `Not` | see the [Component Reference](Code/Component%20Reference.md) | `out` | |
 | `InstrMem` | `addr` (32, word-aligned) | `instr` (32) | Reads `0` at unloaded addresses and throws on a misaligned address. Filled by `sim.load()`. |
 | `Slice` | `in` (`width`, default 32) | `out` (`hi − lo + 1`) | Params `hi`, `lo` (inclusive bit range) default to the whole input. Throws unless 0 ≤ lo ≤ hi < width. Taps instruction fields, e.g. `{ hi: 25, lo: 21 }` for `rs`. |
 | `SignExtend` | `in` (16) | `out` (32) | Params `from` = 16, `to` = 32. |
@@ -105,7 +107,7 @@ describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs:
 | `Control` | `opcode` (6) | `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1 each), `ALUOp` (2) | P&H names exactly. The table is in `src/sim/shared/decodeTables.ts`. An unknown opcode gives all zeros and **never throws**. |
 | `AluControl` | `ALUOp` (2), `funct` (6) | `op` (4) | An unknown funct or `ALUOp` gives add and **never throws**. |
 
-**Control outputs** are every output of `Control` and `AluControl`. The UI styles any wire from them as a control wire. See "Arbitrary control sources" in [[Decisions/UI]] for what changes once other sources exist.
+**Control outputs** are every output of `Control` and `AluControl`. The UI styles any wire from them as a control wire. See "Arbitrary control sources" in [Decisions/UI](Decisions/UI.md) for what changes once other sources exist.
 
 ## Programs and disassembly
 
@@ -169,7 +171,7 @@ None. All three were decided on 2026-11-28 (see the change log).
 
   `InstrMem` is added.
 - 2026-11-28: `inspect()` implemented. It throws on an unknown id. The ALU moves to P&H 4-bit codes: input `func` is renamed to `op`, `zero` is a computed 1-bit output, and `slt` is added. The stub's `aluOp` is now 4 bits.
-- 2026-11-30: The five "Decide first" items from [[Checkpoints]] are accepted: decoders never throw (unknown → all-zero control, add for the ALU); `DataMem` checks alignment only while reading or writing; `Control` outputs use the P&H names; `beq` disassembles with its raw offset; `DataMem` takes `init`. All six remaining components, `disassemble` and the `mips` preset are delivered.
+- 2026-11-30: The five "Decide first" items from [Checkpoints](History/Checkpoints.md) are accepted: decoders never throw (unknown → all-zero control, add for the ALU); `DataMem` checks alignment only while reading or writing; `Control` outputs use the P&H names; `beq` disassembles with its raw offset; `DataMem` takes `init`. All six remaining components, `disassemble` and the `mips` preset are delivered.
 - 2026-11-30: `step()` is all or nothing: a throw leaves state, values, cycle and history unchanged. `mips` replaces `stub` in the UI.
 - 2026-12-10: Circuit files (#14): `circuitJson` and `parseCircuit` are added in `#sim/tools/circuitFile`. They live on the sim side because the file format is this contract. No existing type or member changes.
 - 2026-12-11: `Layout.wires` is used: bend points are edited on the canvas, autosaved, exported, and written by Copy layout (#16). The shape is unchanged.

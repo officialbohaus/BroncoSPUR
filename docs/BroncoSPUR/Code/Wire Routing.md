@@ -1,6 +1,8 @@
-# Wire Routing
+---
+title: "Wire Routing"
+---
 
-`src/ui/canvas/routing/`. Wires are routed around nodes by **libavoid**, so they never cross a component, parallel wires stay apart, fan-out branches from a shared trunk with junction dots, and crossings get schematic-style wire jumps. The rules are in [[Decisions/UI|UI]] ("Wire routing"); this page explains the code.
+`src/ui/canvas/routing/`. Wires are routed around nodes by **libavoid**, so they never cross a component, parallel wires stay apart, fan-out branches from a shared trunk with junction dots, and crossings get schematic-style wire jumps. The rules are in [UI](../Decisions/UI.md) ("Wire routing"); this page explains the code.
 
 ## Why libavoid
 
@@ -67,7 +69,7 @@ Control wires take no bend points: they aren't routed.
 
 ## Control wires aren't routed
 
-Control wires are drawn as two short stubs with break marks rather than full paths ([[Decisions/UI|UI]], "Schematic visuals"), so `Canvas` leaves them out of the wires passed to `useWireRoutes`. Data wires get the room, and routing has fewer connectors.
+Control wires are drawn as two short stubs with break marks rather than full paths ([UI](../Decisions/UI.md), "Schematic visuals"), so `Canvas` leaves them out of the wires passed to `useWireRoutes`. Data wires get the room, and routing has fewer connectors.
 
 ## Layout matters
 

@@ -1,4 +1,6 @@
-# Build Simulator
+---
+title: "Build Simulator"
+---
 
 What `new Simulator(circuit)` does, and where it throws a construction error for a circuit that can't be simulated.
 

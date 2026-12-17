@@ -1,6 +1,8 @@
-# Live Edit
+---
+title: "Live Edit"
+---
 
-Settled 2026-12-09. Replaces "reset to cycle 0 on every structural edit" from [[Simulation Semantics]].
+Settled 2026-12-09. Replaces "reset to cycle 0 on every structural edit" from [Simulation Semantics](Simulation%20Semantics.md).
 
 ## Why
 
@@ -24,7 +26,7 @@ Undo and Redo look different from Back and Step and are used differently:
 
 ## Revisions
 
-> Brad's working name for this was **snapshot**. The code and docs already use "snapshot" for the state saved for one cycle (`Session` in `src/ui/session/session.ts`, `changes.ts`, [[Simulation Semantics]]), so this note calls it a **revision**. _(Amended in #84: `SimContext` became `Session`.)_
+> Brad's working name for this was **snapshot**. The code and docs already use "snapshot" for the state saved for one cycle (`Session` in `src/ui/session/session.ts`, `changes.ts`, [Simulation Semantics](Simulation%20Semantics.md)), so this note calls it a **revision**. _(Amended in #84: `SimContext` became `Session`.)_
 
 A **revision** is one version of the circuit's behaviour together with the cycle history it produced, from the cycle where it began to the last cycle stepped under it.
 
@@ -56,7 +58,7 @@ At cycle 0 of the first revision, Back is disabled.
 
 ## Invalid circuits
 
-An edit is allowed even when it leaves the circuit invalid, and is flagged like any construction error ([[Simulation Semantics]], "Halting and errors"): the culprit is highlighted with a plain-words explanation, and **Step is disabled until it's fixed**. Because only a Step seals a revision, an invalid circuit is never sealed into history. It can be fixed with more actions, with action undo, or by revision undo.
+An edit is allowed even when it leaves the circuit invalid, and is flagged like any construction error ([Simulation Semantics](Simulation%20Semantics.md), "Halting and errors"): the culprit is highlighted with a plain-words explanation, and **Step is disabled until it's fixed**. Because only a Step seals a revision, an invalid circuit is never sealed into history. It can be fixed with more actions, with action undo, or by revision undo.
 
 This includes a param change that the carried state no longer fits, for example narrowing a register that holds a 32-bit value to 16 bits. The fix is a Slice or Shift in the datapath, so the conversion is visible, not a silent truncation.
 
@@ -67,4 +69,4 @@ The single ring buffer becomes a **stack of per-revision cycle arrays**. Revisio
 ## Scope
 
 - Undo history and revisions last for the session and survive mode switches. They're lost on reload: autosave stores the circuit, not its history.
-- Horizon 2 ([[Scope]]). Tracked in the "Rebuild the simulator on structural edits" issue (#7) and a new undo/redo issue.
+- Horizon 2 ([Scope](../History/Scope.md)). Tracked in the "Rebuild the simulator on structural edits" issue (#7) and a new undo/redo issue.

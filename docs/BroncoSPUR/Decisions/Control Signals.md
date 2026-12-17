@@ -1,4 +1,6 @@
-# Control Signals
+---
+title: "Control Signals"
+---
 
 Settled 2026-11-27.
 
@@ -12,7 +14,7 @@ Settled 2026-11-27.
 ## How is control rendered?
 
 - Control wires are drawn thinner and in a separate color, like P&H's blue control lines.
-- Each control wire has a permanent value label (e.g. `RegDst=1`), shown at all times, not just on hover. Labels with value 0 are dimmed, not hidden, and the color is amber (see [[UI]]).
+- Each control wire has a permanent value label (e.g. `RegDst=1`), shown at all times, not just on hover. Labels with value 0 are dimmed, not hidden, and the color is amber (see [UI](UI.md)).
 - A wire counts as control if its source is a `Control`, `AluControl` or `SwitchBank` component.
 - A read-only side panel shows the decode table.
 

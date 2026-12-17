@@ -1,4 +1,6 @@
-# Open and Save
+---
+title: "Open and Save"
+---
 
 How a circuit is opened (from the picker, an imported file, or the last visit), and how dragging and bend-point edits are autosaved and exported. The overview shows the five actions together; each section below draws one of them.
 
@@ -96,7 +98,7 @@ sequenceDiagram
   end
 ```
 
-- An import is checked twice: once for shape, and once by building a `Simulator` from it ([circuitFile.ts:43-47](../../../../src/sim/tools/circuitFile.ts#L43-L47)). See [[UML/Sequence/Build Simulator|Build Simulator]].
+- An import is checked twice: once for shape, and once by building a `Simulator` from it ([circuitFile.ts:43-47](../../../../src/sim/tools/circuitFile.ts#L43-L47)). See [Build Simulator](Build%20Simulator.md).
 - The Store keeps one imported circuit, saved whole as soon as it opens, so a new import replaces the last one ([`markOpen`, autosave.ts:117](../../../../src/ui/autosave.ts#L117)).
 
 ## Drag or edit a bend point

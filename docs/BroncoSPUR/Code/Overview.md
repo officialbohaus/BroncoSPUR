@@ -1,13 +1,15 @@
-# Code overview
+---
+title: "Code overview"
+---
 
-How the code is organized, how data flows through it, and where to start reading. The design reasons live in [[Decisions/Overview|Decisions]]; the interface between the two halves is the [[API Contract]].
+How the code is organized, how data flows through it, and where to start reading. The design reasons live in [Decisions](../Decisions/Overview.md); the interface between the two halves is the [API Contract](../API%20Contract.md).
 
 ## Two halves and a seam
 
 BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has two halves that only meet at a small, written contract:
 
 - **The simulator** (`src/sim/`) knows nothing about React or the screen. It turns circuit JSON into a running `Simulator` you can step, rewind and query.
-- **The UI** (`src/ui/` and `src/App.tsx`) knows nothing about how components compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [[API Contract]].
+- **The UI** (`src/ui/` and `src/App.tsx`) knows nothing about how components compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [API Contract](../API%20Contract.md).
 
 The seam is the circuit file: `{ version, components, wires, layout }`. The simulator reads `components` and `wires` and ignores `layout`; the UI reads all of it.
 
@@ -123,27 +125,27 @@ scripts/                docs site generator (npm run docs:site); component index
 
 | Page | Covers |
 |---|---|
-| [[Code/Simulator\|Simulator]] | How a circuit is built, settled, stepped, rewound and reset; history; errors |
-| [[Code/Adding a Component\|Adding a Component]] | How to add a component type: the file, its doc comment, the UI entry, and the generated index and reference behind it |
-| [[Code/Component Reference\|Component Reference]] | Generated: every component type's params, defaults, ports and examples |
-| [[Code/Component Library\|Component Library]] | What a component is, the library, `describe()`, param checking, the bit helpers and the types |
-| [[Code/UI Overview\|UI Overview]] | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
-| [[Code/UI Architecture\|UI Architecture]] | App layout, the `Session` and its hooks, how the UI re-renders around a mutable sim, the canvas, the Inspector, change tracking, layout tools |
-| [[Code/Nodes and Port Chips\|Nodes and Port Chips]] | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
-| [[Code/Wire Routing\|Wire Routing]] | libavoid setup and why each setting is what it is, fan-out, junctions, wire jumps, performance |
-| [[Code/Testing\|Testing]] | What each test file covers, the guard tests, and how to run them |
+| [Simulator](Simulator.md) | How a circuit is built, settled, stepped, rewound and reset; history; errors |
+| [Adding a Component](Adding%20a%20Component.md) | How to add a component type: the file, its doc comment, the UI entry, and the generated index and reference behind it |
+| [Component Reference](Component%20Reference.md) | Generated: every component type's params, defaults, ports and examples |
+| [Component Library](Component%20Library.md) | What a component is, the library, `describe()`, param checking, the bit helpers and the types |
+| [UI Overview](UI%20Overview.md) | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
+| [UI Architecture](UI%20Architecture.md) | App layout, the `Session` and its hooks, how the UI re-renders around a mutable sim, the canvas, the Inspector, change tracking, layout tools |
+| [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
+| [Wire Routing](Wire%20Routing.md) | libavoid setup and why each setting is what it is, fan-out, junctions, wire jumps, performance |
+| [Testing](Testing.md) | What each test file covers, the guard tests, and how to run them |
 
-[[Concepts/Components|Components]] is the long-form explanation of `ComponentDef`, factories and instances; read it before writing a component, then follow [[Code/Adding a Component|Adding a Component]].
+[Components](../Concepts/Components.md) is the long-form explanation of `ComponentDef`, factories and instances; read it before writing a component, then follow [Adding a Component](Adding%20a%20Component.md).
 
 ## Conventions
 
-- **Imports** use the `#src/*` alias (defined under `imports` in `package.json`), with the `.ts` extension: `import { Simulator } from '#src/sim/simulator.ts'`. The [[API Contract]] also mentions `#sim/*`.
+- **Imports** use the `#src/*` alias (defined under `imports` in `package.json`), with the `.ts` extension: `import { Simulator } from '#src/sim/simulator.ts'`. The [API Contract](../API%20Contract.md) also mentions `#sim/*`.
 - **Values are unsigned numbers**, already truncated to their port's width. Anything signed (decimal display, `slt`) converts explicitly with `toSigned(v, width)`.
 - **Ports are named `"componentId.portName"`** everywhere: wires, `get()`, the UI's format and change maps, and React Flow handles (handle id = port name). Component ids can't contain `.`.
 - **The UI never mutates the sim's objects.** It calls `step`/`back`/`reset`/`load`, and reads through `get` and `inspect` (which returns copies).
-- **Tests mirror `src/`**, one file per module, run with Vitest. See [[Code/Testing|Testing]].
+- **Tests mirror `src/`**, one file per module, run with Vitest. See [Testing](Testing.md).
 - **Decisions get written down.** When code settles something non-obvious (a libavoid option, a UI rule), the matching note under Decisions is updated in the same change.
-- **A component's documentation lives in its file.** Each component's doc comment is the only place its summary, params, ports, examples and behavior are written: the required tags are in [[Decisions/Component Registration|Component Registration]], and the tests enforce them. Don't describe individual components in hand-written pages; link to the generated [[Code/Component Reference|Component Reference]] instead.
+- **A component's documentation lives in its file.** Each component's doc comment is the only place its summary, params, ports, examples and behavior are written: the required tags are in [Component Registration](../Decisions/Component%20Registration.md), and the tests enforce them. Don't describe individual components in hand-written pages; link to the generated [Component Reference](Component%20Reference.md) instead.
 - **Generated files are never edited by hand.** `src/sim/components/index.ts` and `Code/Component Reference.md` say so at the top; change their source and run `npm run gen:components`. A test fails when either is out of date.
 - **Docs are updated in the same change as the code.** A change to how something works updates its page under Code (and its decision, if one changes), so the docs never describe an older version.
 

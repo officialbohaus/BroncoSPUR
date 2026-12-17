@@ -1,4 +1,6 @@
-# Render and Route
+---
+title: "Render and Route"
+---
 
 How the open circuit becomes nodes and wires on the canvas, and how wires are routed around nodes and through their bend points.
 
@@ -45,4 +47,4 @@ sequenceDiagram
 - Control wires aren't routed. They are drawn broken, as `ControlBreak`, so data wires get the room ([Canvas.tsx:55](../../../../src/ui/Canvas.tsx#L55), [WireEdge.tsx:61](../../../../src/ui/WireEdge.tsx#L61)).
 - Routing waits for React Flow to measure every node. Until then, and if libavoid fails, it returns no routes ([useWireRoutes.ts:60-81](../../../../src/ui/routing/useWireRoutes.ts#L60-L81)), and `WireEdge` draws a step edge instead.
 - Routing reruns on a fingerprint of node positions, sizes and handles, not on every store update ([useWireRoutes.ts:47-56](../../../../src/ui/routing/useWireRoutes.ts#L47-L56)).
-- Bend points live in `Canvas` state while they're edited ([Canvas.tsx:57](../../../../src/ui/Canvas.tsx#L57)). They go up through `onBends` once an edit is done, and are saved as described in [[UML/Sequence/Open and Save|Open and Save]].
+- Bend points live in `Canvas` state while they're edited ([Canvas.tsx:57](../../../../src/ui/Canvas.tsx#L57)). They go up through `onBends` once an edit is done, and are saved as described in [Open and Save](Open%20and%20Save.md).

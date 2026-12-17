@@ -1,12 +1,14 @@
-# UI Overview
+---
+title: "UI Overview"
+---
 
 `src/App.tsx` and `src/ui/`. Start here before working on the UI. This page gives the big picture: the few ideas the code is built on, what happens when you press Step or hover a wire, which file does what, and how to make the common changes. The detail is in three pages:
 
-- [[Code/UI Architecture|UI Architecture]]: the screen, the `Session` and its hooks, change tracking, cycle records, field tracing, the canvas, the panels.
-- [[Code/Nodes and Port Chips|Nodes and Port Chips]]: the visual registry, `toFlow`, node sizing, port chips, value formats, wires, the schematic drawings.
-- [[Code/Wire Routing|Wire Routing]]: libavoid, junction dots, wire jumps.
+- [UI Architecture](UI%20Architecture.md): the screen, the `Session` and its hooks, change tracking, cycle records, field tracing, the canvas, the panels.
+- [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md): the visual registry, `toFlow`, node sizing, port chips, value formats, wires, the schematic drawings.
+- [Wire Routing](Wire%20Routing.md): libavoid, junction dots, wire jumps.
 
-What the screen should do is decided in [[Decisions/UI|UI]]. These pages explain how the code does it.
+What the screen should do is decided in [UI](../Decisions/UI.md). These pages explain how the code does it.
 
 ## Four ideas
 
@@ -25,7 +27,7 @@ What the screen should do is decided in [[Decisions/UI|UI]]. These pages explain
 
 Changes and cycle records aren't caches. They are histories the `Session` keeps: one entry is pushed on each Step and popped on each Back.
 
-**4. How things look is decided in `src/ui/`, never in `src/sim/`.** The sim doesn't know about sides, icons or colors. Each component type gets its visual entry from `registry.ts`, keyed by type name. Types with a schematic drawing (mux, ALU, Slice, memories, Control, SwitchBank) also get a **drawn body** from `canvas/bodies/`. A test fails if any library type has no registry entry, so adding a sim component forces you to say how it's drawn ([[Decisions/Datamodel|Datamodel]]).
+**4. How things look is decided in `src/ui/`, never in `src/sim/`.** The sim doesn't know about sides, icons or colors. Each component type gets its visual entry from `registry.ts`, keyed by type name. Types with a schematic drawing (mux, ALU, Slice, memories, Control, SwitchBank) also get a **drawn body** from `canvas/bodies/`. A test fails if any library type has no registry entry, so adding a sim component forces you to say how it's drawn ([Datamodel](../Decisions/Datamodel.md)).
 
 ## How the screen is built
 
@@ -114,13 +116,13 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Common changes
 
-**Show a new sim component type on the canvas.** Adding the type itself is in [[Code/Adding a Component|Adding a Component]]; on the UI side:
+**Show a new sim component type on the canvas.** Adding the type itself is in [Adding a Component](Adding%20a%20Component.md); on the UI side:
 1. Add a `canvas/registry.ts` entry: `title`, `form` (`card` for a major unit, `pill` otherwise), `icon` for a card, and every port by side, in drawing order. `test/ui/canvas/registry.test.ts` fails until each port the type's `describe()` reports is placed exactly once.
 2. If it is stateful, or its outputs ignore some inputs depending on values, add a `RULES` entry in `tracing/activeWires.ts`. Without one, the UI assumes every output depends on every input and nothing is consumed on the clock edge, so its wires won't be highlighted correctly and traces won't stop in the right place.
 3. If its outputs are control signals, add the type to `CONTROL_SOURCES` in `registry.ts`. Its wires are then drawn broken (`ControlBreak`) and left out of routing.
 4. If it holds state worth showing, check that `Inspector`'s `State` table shows it sensibly (a number, a Map or an array).
 
-**Give a type its own drawing.** Write a `BodyDef` (see `BodyProps` and `BodyDef` in `canvas/bodies/types.ts`) and add it to `TABLE` in `canvas/bodies/index.ts`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [[Decisions/UI|UI]], a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `canvas/bodies/bodies.css` as `body-*` classes.
+**Give a type its own drawing.** Write a `BodyDef` (see `BodyProps` and `BodyDef` in `canvas/bodies/types.ts`) and add it to `TABLE` in `canvas/bodies/index.ts`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [UI](../Decisions/UI.md), a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `canvas/bodies/bodies.css` as `body-*` classes.
 
 **Add a circuit.** Write a `CircuitFile` in `src/templates/`, and add it to `templates` in `src/templates/index.ts` with its programs, or `[]`. A circuit without an InstrMem gets the clock strip instead of the program strip. The layout can start empty, `layout: { nodes: {} }`: components without a position are placed in a grid in circuit order (`canvas/defaultLayout.ts`). To lay it out, drag nodes on the canvas, click **Copy layout**, and paste the result over the template's `layout` block. Leave about 40px between columns so the router can keep wires apart.
 
@@ -140,4 +142,4 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Tests
 
-The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `session/` (`session`, `changes`, `cycleRecord`, `program`, `mode`), `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/fieldTrace`, and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [[Code/Testing|Testing]].
+The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `session/` (`session`, `changes`, `cycleRecord`, `program`, `mode`), `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/fieldTrace`, and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).

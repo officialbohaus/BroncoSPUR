@@ -1,4 +1,6 @@
-# UML advocate report: 84-reorganise-ui
+---
+title: "UML advocate report: 84-reorganise-ui"
+---
 
 UML Advocate · level 3 (default: the UML folder has no `README.md` giving a level)
 
@@ -36,14 +38,14 @@ Every UML link into `src/ui/` now points at a path that no longer exists, so eac
 
 | Page | Why it's stale | Likely work |
 |---|---|---|
-| [[UML/Class/UI Core Types\|UI Core Types]] | Draws `SimView` and `SimContext`, names `useSim`; 8 links into old `src/ui/` paths. `Session`, `CycleView` and the split contexts aren't drawn | Redraw the Simulating section around `Session` and `CycleView`; move links |
-| [[UML/Package/System\|System]] | Shows `src/ui/` as a flat top level plus `routing/`; names `SimContext`, `SimView`, `useSim` | Redraw the UI side as the feature folders; move links |
-| [[UML/Sequence/Step\|Step]] | Sequences `SimContext.step`; 3 old links | Re-sequence through `Session.step`, `notify` and `useCycle` |
-| [[UML/State/Workbench Modes\|Workbench Modes]] | Names `SimContext`'s `canStep`; 4 old links | Point at `Session.canStep` and `CycleView.error`; move links |
-| [[UML/Sequence/Build Simulator\|Build Simulator]] | Names `SimContext` and `useSim` as the caller of `new Simulator`; 1 old link | The caller is now `new Session(…)` in Workbench |
-| [[UML/Sequence/Open and Save\|Open and Save]] | 8 links to `src/ui/autosave.ts`, `FileMenu.tsx` and others at old paths; `circuitFile.ts` is now `files/layout.ts` | Move links; check names |
-| [[UML/Sequence/Render and Route\|Render and Route]] | 7 links to `Canvas.tsx`, `toFlow.ts`, `registry.ts`, `routing/`, `WireEdge.tsx` at old paths | Move links; `ComponentNode` now sizes itself through `nodeLayout` if the page shows that |
-| [[UML/Package/Sim\|Sim]] | Draws `circuitBuilder.ts` (deleted); links into `src/ui/prototype/` | Drop the box; move the link |
+| [UI Core Types](../UML/Class/UI%20Core%20Types.md) | Draws `SimView` and `SimContext`, names `useSim`; 8 links into old `src/ui/` paths. `Session`, `CycleView` and the split contexts aren't drawn | Redraw the Simulating section around `Session` and `CycleView`; move links |
+| [System](../UML/Package/System.md) | Shows `src/ui/` as a flat top level plus `routing/`; names `SimContext`, `SimView`, `useSim` | Redraw the UI side as the feature folders; move links |
+| [Step](../UML/Sequence/Step.md) | Sequences `SimContext.step`; 3 old links | Re-sequence through `Session.step`, `notify` and `useCycle` |
+| [Workbench Modes](../UML/State/Workbench%20Modes.md) | Names `SimContext`'s `canStep`; 4 old links | Point at `Session.canStep` and `CycleView.error`; move links |
+| [Build Simulator](../UML/Sequence/Build%20Simulator.md) | Names `SimContext` and `useSim` as the caller of `new Simulator`; 1 old link | The caller is now `new Session(…)` in Workbench |
+| [Open and Save](../UML/Sequence/Open%20and%20Save.md) | 8 links to `src/ui/autosave.ts`, `FileMenu.tsx` and others at old paths; `circuitFile.ts` is now `files/layout.ts` | Move links; check names |
+| [Render and Route](../UML/Sequence/Render%20and%20Route.md) | 7 links to `Canvas.tsx`, `toFlow.ts`, `registry.ts`, `routing/`, `WireEdge.tsx` at old paths | Move links; `ComponentNode` now sizes itself through `nodeLayout` if the page shows that |
+| [Sim](../UML/Package/Sim.md) | Draws `circuitBuilder.ts` (deleted); links into `src/ui/prototype/` | Drop the box; move the link |
 
 ## Coverage ledger rows to change
 

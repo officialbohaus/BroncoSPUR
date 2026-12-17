@@ -1,10 +1,12 @@
-# Component Library
+---
+title: "Component Library"
+---
 
-`src/sim/components/`, `src/sim/shared/`, `src/sim/library.ts`, `src/sim/params.ts`, `src/sim/bits.ts`, `src/sim/types.ts`, owned by Brad. What a component is, how the library exposes them, the bit helpers and the types. The components themselves are listed in the generated [[Code/Component Reference|Component Reference]]. For *why* components are factories returning a `ComponentDef`, read [[Concepts/Components|Components]] first.
+`src/sim/components/`, `src/sim/shared/`, `src/sim/library.ts`, `src/sim/params.ts`, `src/sim/bits.ts`, `src/sim/types.ts`, owned by Brad. What a component is, how the library exposes them, the bit helpers and the types. The components themselves are listed in the generated [Component Reference](Component%20Reference.md). For *why* components are factories returning a `ComponentDef`, read [Components](../Concepts/Components.md) first.
 
 ## A component in one paragraph
 
-A component type is a **factory**: a function from a `params` object to a `ComponentDef`. The def lists its `inputs` and `outputs` (name and bit width), which inputs affect outputs in the same cycle (`combInputs`), an `evaluate(inputs, state) → outputs` function, and, if it holds state, `initState()` and `clock(inputs, state) → nextState`. A def can also have a `load(words, base) → state` hook if it accepts a program. Defs hold no values; the [[Code/Simulator|Simulator]] keeps all state and values.
+A component type is a **factory**: a function from a `params` object to a `ComponentDef`. The def lists its `inputs` and `outputs` (name and bit width), which inputs affect outputs in the same cycle (`combInputs`), an `evaluate(inputs, state) → outputs` function, and, if it holds state, `initState()` and `clock(inputs, state) → nextState`. A def can also have a `load(words, base) → state` hook if it accepts a program. Defs hold no values; the [Simulator](Simulator.md) keeps all state and values.
 
 ```ts
 // src/sim/components/State/Register.ts (its doc comment left out)
@@ -20,13 +22,13 @@ export default ({ width = 32, initial = 0 } = {}): ComponentDef<number> => ({
 
 ## The components
 
-Every component, with its params, defaults, ports and examples, is in the generated [[Code/Component Reference|Component Reference]]: it's written from each component's own doc comment, so it can't drift from the code. Each component lives in its own file, `src/sim/components/<Category>/<Type>.ts`; helpers shared by several (`ALU_OP` in `shared/aluOps.ts`, the decode tables in `shared/decodeTables.ts`, the two-input gate builder in `shared/gates.ts`) live in `src/sim/shared/`.
+Every component, with its params, defaults, ports and examples, is in the generated [Component Reference](Component%20Reference.md): it's written from each component's own doc comment, so it can't drift from the code. Each component lives in its own file, `src/sim/components/<Category>/<Type>.ts`; helpers shared by several (`ALU_OP` in `shared/aluOps.ts`, the decode tables in `shared/decodeTables.ts`, the two-input gate builder in `shared/gates.ts`) live in `src/sim/shared/`.
 
 What each component does, including its gotchas (decoders never throwing, `Slice`'s `in` input being a keyword, `slt` needing the width), is in its doc comment and so in the reference.
 
 ## The library
 
-`library.ts` maps each type name to its factory. It's the generated index of `src/sim/components/` re-exported, so adding a type's file registers it ([[Code/Adding a Component|Adding a Component]]):
+`library.ts` maps each type name to its factory. It's the generated index of `src/sim/components/` re-exported, so adding a type's file registers it ([Adding a Component](Adding%20a%20Component.md)):
 
 ```ts
 export const library: Record<string, (params?: any) => ComponentDef> = components   // from components/index.ts
@@ -52,8 +54,8 @@ JavaScript numbers are doubles, and its bitwise operators work on signed 32-bit 
 
 ## Types (`types.ts`)
 
-`Port`, `ComponentDef`, `ComponentInstance` (`{ id, type, params? }`), `Wire` (`{ from, to }`), `Circuit` (`{ version: 1, components, wires }`), and the layout types: `ComponentPos`, `WirePoint`, `Layout` (`{ nodes, wires? }`) and `CircuitFile` (`Circuit & { layout }`). `CircuitDesign` is a `CircuitFile` whose component entries are checked against the library (`ComponentEntry`, from the generated index), for circuits written by hand. The [[API Contract]] lists them with their rules.
+`Port`, `ComponentDef`, `ComponentInstance` (`{ id, type, params? }`), `Wire` (`{ from, to }`), `Circuit` (`{ version: 1, components, wires }`), and the layout types: `ComponentPos`, `WirePoint`, `Layout` (`{ nodes, wires? }`) and `CircuitFile` (`Circuit & { layout }`). `CircuitDesign` is a `CircuitFile` whose component entries are checked against the library (`ComponentEntry`, from the generated index), for circuits written by hand. The [API Contract](../API%20Contract.md) lists them with their rules.
 
 ## Adding a component
 
-See [[Code/Adding a Component|Adding a Component]]: one file, its doc comment, a UI registry entry, and the generated index and reference sheet do the rest.
+See [Adding a Component](Adding%20a%20Component.md): one file, its doc comment, a UI registry entry, and the generated index and reference sheet do the rest.

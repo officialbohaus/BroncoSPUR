@@ -1,4 +1,6 @@
-# Preflight review: 68-autosave-entry
+---
+title: "Preflight review: 68-autosave-entry"
+---
 
 - **Range:** `main..68-autosave-entry`, 00076ea..00e2cad (1 commit), issues #68, #60, #55
 - **Diff (code only):** 6 files, +309 −288

@@ -1,4 +1,6 @@
-# Simulation Semantics
+---
+title: "Simulation Semantics"
+---
 
 Settled 2026-11-27.
 
@@ -14,7 +16,7 @@ Then `settle()` runs once. This is real edge-triggered behavior: the order of co
 
 ## Step back
 
-Before each `step()`, a snapshot of the `state` map is saved with `structuredClone`. `back()` restores that snapshot and then settles. Wire values are never stored, because they can always be recomputed from state. History is capped at about 1000 cycles. *Revised 2026-12-09:* with live edit, history becomes a stack of per-revision cycle arrays sharing that cap; see [[Live Edit]].
+Before each `step()`, a snapshot of the `state` map is saved with `structuredClone`. `back()` restores that snapshot and then settles. Wire values are never stored, because they can always be recomputed from state. History is capped at about 1000 cycles. *Revised 2026-12-09:* with live edit, history becomes a stack of per-revision cycle arrays sharing that cap; see [Live Edit](Live%20Edit.md).
 
 ## Memory and register file
 
@@ -31,7 +33,7 @@ Before each `step()`, a snapshot of the `state` map is saved with `structuredClo
 
 ## Displaying values
 
-*Revised 2026-11-28. This replaces "no format toggle." Full rules are in [[UI]].*
+*Revised 2026-11-28. This replaces "no format toggle." Full rules are in [UI](UI.md).*
 
 - Wires of 5 bits or fewer default to binary, and wider wires default to hex.
 - Every wire wider than 1 bit has a toggle that cycles hex → binary → decimal. The choice is stored per driving port.
@@ -40,7 +42,7 @@ Before each `step()`, a snapshot of the `state` map is saved with `structuredClo
 
 ## Rebuilding
 
-*Revised 2026-12-09: see [[Live Edit]].* Structural edits (adding or removing a component or wire, changing a param) rebuild the `Simulator` from the JSON. An edit at cycle 0 just replaces the circuit. An edit at a later cycle is a **live edit**: it keeps the current cycle and carries each component's state across by component ID, instead of resetting to cycle 0. Layout-only edits don't trigger a rebuild.
+*Revised 2026-12-09: see [Live Edit](Live%20Edit.md).* Structural edits (adding or removing a component or wire, changing a param) rebuild the `Simulator` from the JSON. An edit at cycle 0 just replaces the circuit. An edit at a later cycle is a **live edit**: it keeps the current cycle and carries each component's state across by component ID, instead of resetting to cycle 0. Layout-only edits don't trigger a rebuild.
 
 ## Dec 2 cut
 

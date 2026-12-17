@@ -1,4 +1,6 @@
-# Workbench modes and stepping
+---
+title: "Workbench modes and stepping"
+---
 
 What states the workbench can be in and what moves it between them: Simulate and Edit, and, while simulating, whether it can step.
 

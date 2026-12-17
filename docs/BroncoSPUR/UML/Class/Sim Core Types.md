@@ -1,4 +1,6 @@
-# Sim core types
+---
+title: "Sim core types"
+---
 
 The data shapes the sim is built on, and who owns what: a component's definition, the circuit and its file format, and the `Simulator` that runs one.
 

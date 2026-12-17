@@ -1,6 +1,8 @@
-# UI Architecture
+---
+title: "UI Architecture"
+---
 
-`src/App.tsx` and `src/ui/`. For the big picture, read [[Code/UI Overview|UI Overview]] first. How the screen is put together, how React stays in step with a mutable simulator, and where each interaction is handled. The rules for what the screen does are in [[Decisions/UI|UI]]; this page is about how the code does it. Nodes and wires have their own pages: [[Code/Nodes and Port Chips|Nodes and Port Chips]] and [[Code/Wire Routing|Wire Routing]].
+`src/App.tsx` and `src/ui/`. For the big picture, read [UI Overview](UI%20Overview.md) first. How the screen is put together, how React stays in step with a mutable simulator, and where each interaction is handled. The rules for what the screen does are in [UI](../Decisions/UI.md); this page is about how the code does it. Nodes and wires have their own pages: [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) and [Wire Routing](Wire%20Routing.md).
 
 ## The screen
 
@@ -85,7 +87,7 @@ Cycle records work like the change snapshots: one **cycle record** per cycle, ke
 
 ## The canvas: `Canvas.tsx`
 
-`toFlow(circuit)` (see [[Code/Nodes and Port Chips|Nodes and Port Chips]]) turns the circuit into React Flow nodes and edges once. Nodes go into `useNodesState`, so React Flow can track positions as they're dragged and selection. Edges are marked not selectable; clicking one pins its value instead. The edge list is reordered so the selected node's wires come last (`selectedLast`), which draws them on top. Control edges are left out of what's passed to the router, since they're drawn as stubs.
+`toFlow(circuit)` (see [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md)) turns the circuit into React Flow nodes and edges once. Nodes go into `useNodesState`, so React Flow can track positions as they're dragged and selection. Edges are marked not selectable; clicking one pins its value instead. The edge list is reordered so the selected node's wires come last (`selectedLast`), which draws them on top. Control edges are left out of what's passed to the router, since they're drawn as stubs.
 
 | Interaction | Handled by | Effect |
 |---|---|---|
@@ -100,9 +102,9 @@ Cycle records work like the change snapshots: one **cycle record** per cycle, ke
 Connecting, deleting and keyboard selection are switched off: the canvas can be rearranged (in Edit mode), not edited.
 
 The canvas also renders:
-- **`LayoutPanel`** (top left): **Copy layout** reads every node's current position and the current bend points and puts `layoutSource(circuit, positions, bends)` on the clipboard: the template's `layout: { nodes: { … }, wires: { … } }` block (`wires` only when a wire has bend points), with aligned columns and any `rotation` kept, ready to paste into `src/templates/`. **Reset layout** goes back to the open circuit's home (`OpenCircuit.home`): a template's layout in code, or an imported circuit's layout as imported. After a layout edit the canvas reports the whole layout through `onLayout`, and that is autosaved ([[Decisions/Sharing|Sharing]]).
+- **`LayoutPanel`** (top left): **Copy layout** reads every node's current position and the current bend points and puts `layoutSource(circuit, positions, bends)` on the clipboard: the template's `layout: { nodes: { … }, wires: { … } }` block (`wires` only when a wire has bend points), with aligned columns and any `rotation` kept, ready to paste into `src/templates/`. **Reset layout** goes back to the open circuit's home (`OpenCircuit.home`): a template's layout in code, or an imported circuit's layout as imported. After a layout edit the canvas reports the whole layout through `onLayout`, and that is autosaved ([Sharing](../Decisions/Sharing.md)).
 - **`JunctionDots`**: the fan-out dots computed by the router, drawn in canvas coordinates through React Flow's `ViewportPortal`.
-- Everything inside a `RoutesContext` provider, so each wire can find its route. See [[Code/Wire Routing|Wire Routing]].
+- Everything inside a `RoutesContext` provider, so each wire can find its route. See [Wire Routing](Wire%20Routing.md).
 
 ## The Inspector: `Inspector.tsx`
 
@@ -116,7 +118,7 @@ Shows the selected component's id and registry type name, then a table of every 
 
 `src/index.css` holds the theme tokens, the page layout, the header and the error box. Each UI folder has its own sheet: `panels/panels.css`, `canvas/canvas.css` (nodes, port chips, wire labels), `canvas/bodies/bodies.css` (the drawn bodies, `body-*` classes), `program/program.css`, `tracing/tracing.css` and `files/files.css`. `main.tsx` imports them in a fixed order, which the cascade relies on: tracing loads after canvas so a trace wins over the chip styles.
 
-All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup. The color roles from [[Decisions/UI|UI]] are `--lime` (changed / primary action), `--amber` (control wires) and the `--wire` grays. Interface text and spacing are in `rem`, so the planned A−/A+ control only has to change the root font size. Things drawn on the canvas use `px`, because the canvas scales with its own zoom. Fonts are Inter and DM Mono from Google Fonts, falling back to system fonts offline.
+All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup. The color roles from [UI](../Decisions/UI.md) are `--lime` (changed / primary action), `--amber` (control wires) and the `--wire` grays. Interface text and spacing are in `rem`, so the planned A−/A+ control only has to change the root font size. Things drawn on the canvas use `px`, because the canvas scales with its own zoom. Fonts are Inter and DM Mono from Google Fonts, falling back to system fonts offline.
 
 **Themes.** Colors that appear at several opacities are tokens of bare channels (`--ink-rgb`, `--lime-rgb`, `--amber-rgb`, `--shadow-rgb`), used as `rgba(var(--ink-rgb), 0.16)`, so a theme redefines each base color once. The light theme is a `:root[data-theme="light"]` block of overrides. `src/ui/shared/theme.ts` sets the `data-theme` attribute before the first render, remembers the choice in localStorage (falling back to dark if storage is blocked), and gives `useTheme()`, which `Canvas` passes to React Flow's `colorMode`. A new color belongs in a token, or it won't change with the theme.
 
@@ -131,4 +133,4 @@ The tests under `test/ui/` cover the pure logic, in folders that match `src/ui/`
 - `shared/`: `format.test.ts`, `icon.test.ts`
 - `tracing/`: `fieldTrace.test.ts`
 
-The React components themselves are checked by driving the running app in a browser, not by unit tests. See [[Code/Testing|Testing]].
+The React components themselves are checked by driving the running app in a browser, not by unit tests. See [Testing](Testing.md).

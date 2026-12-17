@@ -1,4 +1,6 @@
-# UI core types
+---
+title: "UI core types"
+---
 
 The shapes UI code passes around: the open circuit and its autosave, the simulator view every panel reads, the per-cycle records, and what each canvas node and wire carries. The overview shows the three groups and how they meet; each section below draws one group's types.
 
@@ -45,7 +47,7 @@ classDiagram
   OpenCircuit ..> Template : template index
 ```
 
-- `OpenCircuit` is what's showing and `Store` is what's saved. They meet in [`remember`](../../../../src/ui/autosave.ts#L100) and [`openFrom`](../../../../src/ui/autosave.ts#L79). See [[UML/Sequence/Open and Save|Open and Save]].
+- `OpenCircuit` is what's showing and `Store` is what's saved. They meet in [`remember`](../../../../src/ui/autosave.ts#L100) and [`openFrom`](../../../../src/ui/autosave.ts#L79). See [Open and Save](../Sequence/Open%20and%20Save.md).
 
 ## Simulating
 
@@ -118,4 +120,4 @@ classDiagram
   ComponentData *-- Visual
 ```
 
-- `ComponentData` and `WireData` ([toFlow.ts:8-31](../../../../src/ui/toFlow.ts#L8-L31)) are what each React Flow node and edge carries. `Visual` ([registry.ts:16](../../../../src/ui/registry.ts#L16)) is how a component type is drawn, kept apart from the sim's `ComponentDef`. See [[UML/Sequence/Render and Route|Render and Route]].
+- `ComponentData` and `WireData` ([toFlow.ts:8-31](../../../../src/ui/toFlow.ts#L8-L31)) are what each React Flow node and edge carries. `Visual` ([registry.ts:16](../../../../src/ui/registry.ts#L16)) is how a component type is drawn, kept apart from the sim's `ComponentDef`. See [Render and Route](../Sequence/Render%20and%20Route.md).

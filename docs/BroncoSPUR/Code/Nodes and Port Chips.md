@@ -1,10 +1,12 @@
-# Nodes and Port Chips
+---
+title: "Nodes and Port Chips"
+---
 
-`src/ui/canvas/` (`registry.ts`, `toFlow.ts`, `ComponentNode.tsx`, `nodeLayout.ts`, `WireEdge.tsx`, `portGrid.ts` and `bodies/`) and `src/ui/shared/` (`format.ts`, `measure.ts`, `ValueText.tsx`). How a circuit becomes boxes and wires on the canvas, and how values are shown on them. The rules are in [[Decisions/UI|UI]] ("Canvas", "Wire values" and "Schematic visuals").
+`src/ui/canvas/` (`registry.ts`, `toFlow.ts`, `ComponentNode.tsx`, `nodeLayout.ts`, `WireEdge.tsx`, `portGrid.ts` and `bodies/`) and `src/ui/shared/` (`format.ts`, `measure.ts`, `ValueText.tsx`). How a circuit becomes boxes and wires on the canvas, and how values are shown on them. The rules are in [UI](../Decisions/UI.md) ("Canvas", "Wire values" and "Schematic visuals").
 
 ## The visual registry: `registry.ts`
 
-How each component **type** is drawn lives here, keyed by the sim's type name, not in `ComponentDef`. This keeps the sim free of anything visual ([[Decisions/Datamodel|Datamodel]]).
+How each component **type** is drawn lives here, keyed by the sim's type name, not in `ComponentDef`. This keeps the sim free of anything visual ([Datamodel](../Decisions/Datamodel.md)).
 
 ```ts
 Alu: { title: 'ALU', form: 'card', icon: 'alu', ports: { left: ['a', 'b'], right: ['out', 'zero'], bottom: ['op'] } },
@@ -44,7 +46,7 @@ A port chip is a small tab on the node's edge, sticking out 8px (`OUT`), with th
 - **Output chips** read `name │ value`. Clicking the **name** collapses the value; a collapsed chip keeps a hatched sliver after the divider so it's clear a value is folded away, and clicking the sliver expands it again. Clicking the **value** cycles hex → bin → dec for that port.
 - **Input chips** also have a value, mirrored (`value │ name`) and collapsed by default; clicking the name opens it.
 - **Control chips** (schematic visuals): an input driven by a control source (`Control`, `AluControl`, `SwitchBank`) is the entry point of its broken control wire. Its label is the signal's name, its value is always shown and can't be cycled, and it's amber only while the signal is used and nonzero (see "Schematic visuals" below).
-- Hovering a chip lights up its wires (see [[Code/UI Architecture|UI Architecture]], `hoveredPort`).
+- Hovering a chip lights up its wires (see [UI Architecture](UI%20Architecture.md), `hoveredPort`).
 - A value that changed on the last clock edge is lime, including the hatch of a collapsed chip. In the schematic visuals it flashes lime and fades: the chip is re-created with a React key built from the sim `version`, so the CSS animation replays on every step.
 
 Which ports get a chip (`needsChip` in `chipsFor`): every input; every output on a card; outputs on a pill when there are values to show or more than one output on that side. In practice only a Constant's `out` is drawn as a bare handle.
@@ -73,7 +75,7 @@ These constants must match `src/ui/canvas/canvas.css` (`.port-chip-*` padding an
 
 ## A wire: `WireEdge.tsx`
 
-Each wire is drawn along its route from the router (with wire jumps), or as a plain step edge until routing is ready ([[Code/Wire Routing|Wire Routing]]). On top of the path:
+Each wire is drawn along its route from the router (with wire jumps), or as a plain step edge until routing is ready ([Wire Routing](Wire%20Routing.md)). On top of the path:
 
 - **Data wires** are gray. Hovering or pinning shows a value label at the wire's midpoint; a pinned label has the format button. Lime when the value changed.
 - **Lit wires**, when their output or input chip is hovered, are thicker and brighter, with no label.
@@ -82,7 +84,7 @@ Each wire is drawn along its route from the router (with wire jumps), or as a pl
 
 ## Schematic visuals: `canvas/bodies/`
 
-The schematic look (the rules are in [[Decisions/UI|UI]], "Schematic visuals") is built as **drawn bodies**: a per-type drawing that replaces a node's default body. It started as variant C of three on the `control-visuals` branch; the other variants and the switcher were removed, and that branch keeps the prototype.
+The schematic look (the rules are in [UI](../Decisions/UI.md), "Schematic visuals") is built as **drawn bodies**: a per-type drawing that replaces a node's default body. It started as variant C of three on the `control-visuals` branch; the other variants and the switcher were removed, and that branch keeps the prototype.
 
 | File | Role |
 |---|---|
@@ -111,10 +113,10 @@ Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inpu
 
 `Body` receives `BodyProps`: the input values, port positions (`portY`, `portX`) and the body's box so drawings line up with the handles, the component's state (`sim.inspect`), `isChanged` and `isActive` for coloring, and `version` for replaying animations.
 
-**`activeWires.ts`** has a `RULES` table by type: `clock` lists the inputs consumed on the clock edge (Register's `d`; RegFile's write inputs only while `regWrite` is 1; DataMem's while `memWrite` is 1) and `deps` the inputs an output depends on given this cycle's values (a mux's `sel` and its selected input; an AND with a 0 input needs only that one; AluControl's `funct` only when `ALUOp` is `10`). A type with no `deps` uses every input. `activity()` starts from the clock roots and walks back through drivers, returning the used inputs and live outputs, cached per sim version. A new stateful type needs a rule here; see [[Decisions/UI|UI]], "Arbitrary control sources", item 7.
+**`activeWires.ts`** has a `RULES` table by type: `clock` lists the inputs consumed on the clock edge (Register's `d`; RegFile's write inputs only while `regWrite` is 1; DataMem's while `memWrite` is 1) and `deps` the inputs an output depends on given this cycle's values (a mux's `sel` and its selected input; an AND with a 0 input needs only that one; AluControl's `funct` only when `ALUOp` is `10`). A type with no `deps` uses every input. `activity()` starts from the clock roots and walks back through drivers, returning the used inputs and live outputs, cached per sim version. A new stateful type needs a rule here; see [UI](../Decisions/UI.md), "Arbitrary control sources", item 7.
 
 **Control chip animation.** `ComponentNode` keeps the previous step's control chip states (`lit:value`) with React's "state from previous renders" pattern. Becoming lit or dim is a CSS transition; a new value while lit both before and after re-creates the chip with a `pulse${version}` key so the flare animation plays.
 
 ## Tests
 
-`test/ui/canvas/registry.test.ts`, `test/ui/canvas/toFlow.test.ts`, `test/ui/shared/format.test.ts` and `test/ui/canvas/portGrid.test.ts` cover the pure parts. The rendering was checked in a browser. See [[Code/Testing|Testing]].
+`test/ui/canvas/registry.test.ts`, `test/ui/canvas/toFlow.test.ts`, `test/ui/shared/format.test.ts` and `test/ui/canvas/portGrid.test.ts` cover the pure parts. The rendering was checked in a browser. See [Testing](Testing.md).

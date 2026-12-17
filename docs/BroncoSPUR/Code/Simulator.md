@@ -1,6 +1,8 @@
-# Simulator
+---
+title: "Simulator"
+---
 
-`src/sim/simulator.ts`, owned by Brad. The `Simulator` turns a `Circuit` into something that runs: it builds every component, works out an evaluation order, settles the wire values, and steps the clock with a rewindable history. Its public API is specified in the [[API Contract]]; the rules behind it are in [[Decisions/Simulation Semantics|Simulation Semantics]]. This page explains how it works inside.
+`src/sim/simulator.ts`, owned by Brad. The `Simulator` turns a `Circuit` into something that runs: it builds every component, works out an evaluation order, settles the wire values, and steps the clock with a rewindable history. Its public API is specified in the [API Contract](../API%20Contract.md); the rules behind it are in [Simulation Semantics](../Decisions/Simulation%20Semantics.md). This page explains how it works inside.
 
 ## What it keeps
 
@@ -59,7 +61,7 @@ Before stepping, the current `{ state, values }` is saved into the history buffe
 - `canBack` is `cycle > 0 && historyBalance > 0`.
 - `reset()` restores `initSimState` (state cloned with `structuredClone`, values copied), sets `cycle = 0` and clears the history. It does nothing if there's no history (at cycle 0), and it works however far past the cap you've stepped.
 
-Snapshots store values as well as state. (The original plan in [[Decisions/Simulation Semantics|Simulation Semantics]] said values would be recomputed after restoring; storing them avoids a settle on every `back()`.)
+Snapshots store values as well as state. (The original plan in [Simulation Semantics](../Decisions/Simulation%20Semantics.md) said values would be recomputed after restoring; storing them avoids a settle on every `back()`.)
 
 ## Loading a program
 
@@ -73,7 +75,7 @@ So the program survives `reset()`, and loading again replaces it.
 ## Reading values
 
 - **`get("alu.out")`** returns an output's current value. It throws for an input port (read the output that drives it instead) and for an unknown port.
-- **`inspect<T>("pc")`** returns a `structuredClone` of a component's state, or `undefined` if it's stateless, and throws for an unknown id. Changing the copy can't affect the sim. Shapes per component are in the [[API Contract]].
+- **`inspect<T>("pc")`** returns a `structuredClone` of a component's state, or `undefined` if it's stateless, and throws for an unknown id. Changing the copy can't affect the sim. Shapes per component are in the [API Contract](../API%20Contract.md).
 
 ## Errors
 
@@ -90,4 +92,4 @@ Every error is a plain `Error` with a message naming the culprit, e.g. `wire[pc.
 - **`get`** (unknown and input ports throw), and building a register fed by a later component
 - **`inspect`**: a register's state through steps and backs, `undefined` for stateless components
 
-`load()` and InstrMem are tested in `test/sim/memory.test.ts`. See [[Code/Testing|Testing]].
+`load()` and InstrMem are tested in `test/sim/memory.test.ts`. See [Testing](Testing.md).

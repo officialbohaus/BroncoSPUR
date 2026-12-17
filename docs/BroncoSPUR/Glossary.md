@@ -1,4 +1,6 @@
-# Glossary
+---
+title: "Glossary"
+---
 
 BroncoSPUR is a tool for learning how a processor's datapath works and how to build one: you build circuits from components, then step them cycle by cycle. These are the words the docs, the issues and the UI use. Where several words exist for one idea, the entry picks one and lists the others under *Avoid*.
 
@@ -173,7 +175,7 @@ _Avoid_: properties panel, details
 ## Editing and history
 
 **Simulate mode**:
-The default mode: the circuit is locked, and only Step and Back change what you see. See [[Live Edit]].
+The default mode: the circuit is locked, and only Step and Back change what you see. See [Live Edit](Decisions/Live%20Edit.md).
 _Avoid_: view mode, run mode
 
 **Edit mode**:
@@ -219,7 +221,7 @@ A large piece of work on the [Roadmap](https://github.com/users/officialbohaus/p
 _Avoid_: epic, phase, milestone
 
 **Horizon**:
-Historical: how work was staged before the Roadmap, each stage with its own finish line and GitHub milestone (Horizon 2, "build or change a datapath, and it simulates correctly"; Horizon 3, "understand a program"). Initiatives replace them; see [[History/Overview|History]].
+Historical: how work was staged before the Roadmap, each stage with its own finish line and GitHub milestone (Horizon 2, "build or change a datapath, and it simulates correctly"; Horizon 3, "understand a program"). Initiatives replace them; see [History](History/Overview.md).
 _Avoid_: horizon (for current planning)
 
 **Feature**:

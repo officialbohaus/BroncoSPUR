@@ -1,6 +1,8 @@
-# Scope
+---
+title: "Scope"
+---
 
-Settled 2026-11-27. Decision notes are in [[Decisions/Overview|Decisions]]. The schedule is in [[Checkpoints]].
+Settled 2026-11-27. Decision notes are in [Decisions](../Decisions/Overview.md). The schedule is in [Checkpoints](Checkpoints.md).
 
 ## Where this differs from the proposal
 
@@ -21,13 +23,13 @@ The presentation deadline is **Wed Dec 2**, with refinement possibly continuing 
 
 **In:**
 - Step, Back and Reset (on-screen buttons only, with Step stopping at the end of the program)
-- Wire values on hover, which can be pinned by clicking, with a per-port hex/binary/decimal toggle (format rule in [[Decisions/Simulation Semantics]])
-- Control signals in a separate color (amber), dimmed when unused or 0. *(Changed 2026-12-01: drawn as broken wires whose entry chip names the signal and its value, rather than full wires with labels; see [[Decisions/UI]], "Schematic visuals".)*
+- Wire values on hover, which can be pinned by clicking, with a per-port hex/binary/decimal toggle (format rule in [Decisions/Simulation Semantics](../Decisions/Simulation%20Semantics.md))
+- Control signals in a separate color (amber), dimmed when unused or 0. *(Changed 2026-12-01: drawn as broken wires whose entry chip names the signal and its value, rather than full wires with labels; see [Decisions/UI](../Decisions/UI.md), "Schematic visuals".)*
 - *(Added 2026-11-30)* Components draw what their control signals do (the mux's switch, the ALU's operation, the slice's bit range, the Control node's microcode word), and the wires and ports used this cycle are highlighted
 - *(Added 2026-12-01)* A light theme as the projector fallback, switched from the header
 - A side panel with collapsible sections: an Inspector for the selected node (port values and state), PC and the current (disassembled) instruction, registers, and touched data memory. Changes from the last step are highlighted.
 - A program selector and an interface text-size control (Compact / Default / Projector)
-- Screen layout and visual rules: [[Decisions/UI]]
+- Screen layout and visual rules: [Decisions/UI](../Decisions/UI.md)
 - Instruction subset: `add sub and or slt lw sw beq addi`
 - 1–2 bundled demo programs as hex words, plus the disassembler
 
@@ -64,7 +66,7 @@ Everything in the decision notes, including:
 - JSON export/import plus localStorage autosave
 - CI and GitHub Pages
 - The full usability session
-- Online project docs: publish the API contract and decision notes as shareable web pages (the [[API Contract]] already has a private draft page)
+- Online project docs: publish the API contract and decision notes as shareable web pages (the [API Contract](../API%20Contract.md) already has a private draft page)
 - *(Added 2026-12-09)* Custom instruction sets: define instruction formats (opcode length and fields), instructions, control signals and the decode table, with the assembler and disassembler following the definition (story #46)
 
 **Still deferred:** custom component design, benchmarking, share-by-link, and multi-cycle, pipelined or RISC-V variants.
@@ -79,10 +81,10 @@ For Dec 2, (1) and (2) apply to everything shipped, and (3) is cut down to a sin
 
 ## Ownership
 
-*Changed 2026-12-09:* after the presentation, ownership is no longer split. **Brad owns the whole project and makes all decisions**; contributions are open, and work is tracked as GitHub issues (see [[Checkpoints]]).
+*Changed 2026-12-09:* after the presentation, ownership is no longer split. **Brad owns the whole project and makes all decisions**; contributions are open, and work is tracked as GitHub issues (see [Checkpoints](Checkpoints.md)).
 
 Up to Dec 2 the work was split, and the credit stands:
 - **Brad:** sim core, components, `circuitBuilder`, the preset, assembler/disassembler.
 - **Piper:** built the UI: the canvas, the visual registry, panels and visualization.
 
-The seam between sim and UI is still the `Circuit` JSON (plus `layout`), spelled out in [[API Contract]]. Changes to it are recorded there with a date.
+The seam between sim and UI is still the `Circuit` JSON (plus `layout`), spelled out in [API Contract](../API%20Contract.md). Changes to it are recorded there with a date.

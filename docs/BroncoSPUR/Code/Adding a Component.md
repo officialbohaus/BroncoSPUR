@@ -1,6 +1,8 @@
-# Adding a Component
+---
+title: "Adding a Component"
+---
 
-How to add a component type to the sim, and what happens behind the scenes when you do. The short version: **add one file**, fill in its doc comment, give it a UI registry entry, and the rest is generated. The reasons are in [[Decisions/Component Registration|Component Registration]]; what a component *is* (a factory returning a `ComponentDef`) is in [[Code/Component Library|Component Library]] and [[Concepts/Components|Components]]. Every existing component is listed in the generated [[Code/Component Reference|Component Reference]].
+How to add a component type to the sim, and what happens behind the scenes when you do. The short version: **add one file**, fill in its doc comment, give it a UI registry entry, and the rest is generated. The reasons are in [Component Registration](../Decisions/Component%20Registration.md); what a component *is* (a factory returning a `ComponentDef`) is in [Component Library](Component%20Library.md) and [Components](../Concepts/Components.md). Every existing component is listed in the generated [Component Reference](Component%20Reference.md).
 
 ## The steps
 
@@ -27,7 +29,7 @@ You can also create the file by hand. The rules are the same, and the tests chec
 
 ### 2. Write the factory
 
-It returns a `ComponentDef`: `inputs` and `outputs` (name and width), `combInputs` (the inputs that affect outputs in the same cycle), `evaluate`, and for a component with state `initState` and `clock`. [[Code/Component Library|Component Library]] explains each field. Validate params in the factory and throw a message that names the component, so a bad circuit fails when it's built:
+It returns a `ComponentDef`: `inputs` and `outputs` (name and width), `combInputs` (the inputs that affect outputs in the same cycle), `evaluate`, and for a component with state `initState` and `clock`. [Component Library](Component%20Library.md) explains each field. Validate params in the factory and throw a message that names the component, so a bad circuit fails when it's built:
 
 ```ts
 if (hi < lo) throw new Error(`Slice: need lo <= hi, got [${hi}:${lo}]`)
@@ -68,14 +70,14 @@ export default ({ width = 32, hi = width - 1, lo = 0 } = {}): ComponentDef => { 
 
 ### 4. Tell the UI how to draw it
 
-The sim knows nothing visual ([[Decisions/Datamodel|Datamodel]]), so the UI keeps its own entry per type:
+The sim knows nothing visual ([Datamodel](../Decisions/Datamodel.md)), so the UI keeps its own entry per type:
 
 1. **Required:** an entry in `src/ui/canvas/registry.ts`, with its title, `card` or `pill`, and every port by side. `test/ui/canvas/registry.test.ts` fails until it exists and places exactly the ports the component reports.
 2. **If it keeps state, or an output ignores some inputs depending on their values:** a rule in `RULES` in `src/ui/tracing/activeWires.ts`, so the canvas highlights the right wires and instruction traces stop in the right place.
 3. **If its outputs are control signals:** add its type to `CONTROL_SOURCES` in `src/ui/canvas/registry.ts`.
 4. **Optionally, its own drawing:** a `BodyDef` in `src/ui/canvas/bodies/`, added to `TABLE` in its `index.ts`.
 
-[[Code/UI Overview|UI Overview]] ("Common changes") has the details.
+[UI Overview](UI%20Overview.md) ("Common changes") has the details.
 
 ### 5. Test it and regenerate
 
@@ -83,7 +85,7 @@ The sim knows nothing visual ([[Decisions/Datamodel|Datamodel]]), so the UI keep
 2. **`npm run gen:components`** rewrites the index and the reference sheet.
 3. **`npx vitest run`** runs everything, including the guard tests below.
 
-The [[API Contract]] lists each type's ports for the UI; add a row there too while the contract is being kept by hand.
+The [API Contract](../API%20Contract.md) lists each type's ports for the UI; add a row there too while the contract is being kept by hand.
 
 ## What happens behind the scenes
 

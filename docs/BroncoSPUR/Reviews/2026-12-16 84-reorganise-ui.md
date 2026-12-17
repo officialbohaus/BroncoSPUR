@@ -1,4 +1,6 @@
-# Preflight review: 84-reorganise-ui
+---
+title: "Preflight review: 84-reorganise-ui"
+---
 
 **Range:** `main` 99c329f..28a005d (7 commits), issue #84 "Reorganise the UI code"
 **Diff (code only, docs excluded):** 100 files, +2718 −2229. Most of it is moves: 36 files were renamed into feature folders, and `index.css` was split into seven stylesheets.

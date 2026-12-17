@@ -1,4 +1,6 @@
-# Testing
+---
+title: "Testing"
+---
 
 All tests use **Vitest** and live in `test/`, mirroring `src/`. `npx vitest run` prints how many there are.
 
@@ -29,7 +31,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 | File | Covers |
 |---|---|
-| `simulator.test.ts` | Running small circuits; the two-phase clock; `back`/`canBack`; `reset`; the history cap and ring-buffer wrap-around; `get`; `inspect`. Details in [[Code/Simulator\|Simulator]]. |
+| `simulator.test.ts` | Running small circuits; the two-phase clock; `back`/`canBack`; `reset`; the history cap and ring-buffer wrap-around; `get`; `inspect`. Details in [Simulator](Simulator.md). |
 | `alu.test.ts` | The P&H codes, ports, each operation, wrapping, unsigned results below zero, signed `slt` (also at narrower widths), `zero` as `beq` uses it, unknown codes throwing |
 | `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
 | `memory.test.ts` | `InstrMem` and `load()`: reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, Back across a program, reloading, unsigned words, and circuits with zero or two program-holding components |
@@ -42,7 +44,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 | File | Covers |
 |---|---|
-| `registry.test.ts` | The component folder follows the naming rules, every file default-exports a factory that builds, and the generated index and reference sheet are up to date. See [[Code/Adding a Component\|Adding a Component]]. |
+| `registry.test.ts` | The component folder follows the naming rules, every file default-exports a factory that builds, and the generated index and reference sheet are up to date. See [Adding a Component](Adding%20a%20Component.md). |
 | `docTags.test.ts` | Every component's doc comment is complete: summary, an `@param` per param and `@port` per port (checked against the running factory), an `@example` that builds, `@behavior` when it keeps state, no unknown tags, no `TODO`. Also that the scaffold's template has every tag. |
 | `docs.test.ts` | Reading doc comments: `@param` syntax and defaults, the signature fallback, continuation lines, unknown tags |
 | `scan.test.ts` | Folder rules (loose files, hyphens, PascalCase, duplicate types), nested categories, category order |
@@ -53,7 +55,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 |---|---|
 | `stub.test.ts` | The stub builds, counts by 4 (`sel = 0`) and by 8 (`sel = 1`), and its layout is complete: one entry per component, ids matching keys, no two at the same spot |
 
-`mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. Both template tests also check that every node position is on the 16px grid, so ports line up ([[Decisions/UI|UI]], "Ports on the grid").
+`mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. Both template tests also check that every node position is on the 16px grid, so ports line up ([UI](../Decisions/UI.md), "Ports on the grid").
 
 ### UI (`test/ui/`)
 
@@ -70,8 +72,8 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `session/program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
 | `canvas/portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
 | `files/layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a `wires` block for bend points (in wire order, only when there are some), a real template, and a round trip back to positions and bend points |
-| `canvas/bends.test.ts` | Bend point editing: snapping to the grid, distance along a route, where a new point goes, moving and removing one, merging a point onto its neighbour, and keeping points away from ports. See [[Code/Wire Routing\|Wire Routing]]. |
-| `canvas/routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [[Code/Wire Routing\|Wire Routing]]. |
+| `canvas/bends.test.ts` | Bend point editing: snapping to the grid, distance along a route, where a new point goes, moving and removing one, merging a point onto its neighbour, and keeping points away from ports. See [Wire Routing](Wire%20Routing.md). |
+| `canvas/routing/geometry.test.ts` | Paths, junction dots and wire jumps. See [Wire Routing](Wire%20Routing.md). |
 | `canvas/routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
 | `canvas/nodeLayout.test.ts` | Node size (`layoutNode`): a node with no ports is its form's minimum, rounded up to two grid units; ports down a side, taller (stacked) chips and a row along the top grow it; a drawn body grows it to fit; a fixed height wins |
 | `canvas/dotGrid.test.ts` | Edit mode's dots sit on snap points |

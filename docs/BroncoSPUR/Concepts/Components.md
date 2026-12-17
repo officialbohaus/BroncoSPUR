@@ -1,4 +1,6 @@
-# Components
+---
+title: "Components"
+---
 
 How a component is defined, instantiated and brought to life. This was moved here from the long comment in `src/sim/components/basic.ts`.
 
@@ -81,4 +83,4 @@ Computes the outputs from the current inputs and state. It receives **one object
 
 ### `clock?(inputs, state): S`
 
-What happens on the clock edge. It returns the *next* state, computed from the current inputs and state. Components without it are purely combinational. See [[Decisions/Simulation Semantics|Simulation Semantics]] for how all clocks commit together.
+What happens on the clock edge. It returns the *next* state, computed from the current inputs and state. Components without it are purely combinational. See [Simulation Semantics](../Decisions/Simulation%20Semantics.md) for how all clocks commit together.

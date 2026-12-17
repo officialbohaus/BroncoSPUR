@@ -1,4 +1,6 @@
-# Sim packages
+---
+title: "Sim packages"
+---
 
 Inside `src/sim/`: the simulator, the component library and how it's generated, and the helpers the UI and templates borrow. The overview shows the parts and who uses them; each section below opens one part up.
 
@@ -46,7 +48,7 @@ flowchart LR
 ```
 
 - `library` is the component index as a map from type name to factory ([library.ts:10](../../../../src/sim/library.ts#L10)). `describe` reads a type's ports without building a sim ([library.ts:18](../../../../src/sim/library.ts#L18)).
-- `types.ts` holds the shapes everything shares; see [[UML/Class/Sim Core Types|Sim Core Types]]. How `simulator.ts` uses `library` and `params` is drawn in [[UML/Sequence/Build Simulator|Build Simulator]].
+- `types.ts` holds the shapes everything shares; see [Sim Core Types](../Class/Sim%20Core%20Types.md). How `simulator.ts` uses `library` and `params` is drawn in [Build Simulator](../Sequence/Build%20Simulator.md).
 
 ## Components
 
@@ -79,7 +81,7 @@ flowchart LR
   generate -. writes .-> ref
 ```
 
-- `components/index.ts` is generated: one import per component file ([index.ts:1-3](../../../../src/sim/components/index.ts#L1-L3)). `npm run dev` keeps it current through the Vite plugin ([vite.config.ts:12](../../../../vite.config.ts#L12)), and `npm run gen:components` rewrites it by hand. The same generator writes the Component Reference doc, loading each component file to read its params and ports ([load.ts:6-7](../../../../scripts/components/load.ts#L6-L7)). Adding a type means adding a file and nothing else; see [[Code/Adding a Component|Adding a Component]].
+- `components/index.ts` is generated: one import per component file ([index.ts:1-3](../../../../src/sim/components/index.ts#L1-L3)). `npm run dev` keeps it current through the Vite plugin ([vite.config.ts:12](../../../../vite.config.ts#L12)), and `npm run gen:components` rewrites it by hand. The same generator writes the Component Reference doc, loading each component file to read its params and ports ([load.ts:6-7](../../../../scripts/components/load.ts#L6-L7)). Adding a type means adding a file and nothing else; see [Adding a Component](../../Code/Adding%20a%20Component.md).
 - `shared/` holds tables and helpers that more than one component uses: two-input gates, ALU op codes and MIPS decode tables. The UI's prototype bodies ([controlBody.tsx](../../../../src/ui/prototype/controlBody.tsx), [controlVisuals.tsx](../../../../src/ui/prototype/controlVisuals.tsx)) and the stub template ([stub.ts](../../../../src/templates/stub.ts)) also read them.
 
 ## Tools

@@ -1,4 +1,6 @@
-# Abstraction Level
+---
+title: "Abstraction Level"
+---
 
 Settled 2026-11-27.
 
@@ -16,11 +18,11 @@ The tool works at the **block level**. Users wire together registers, the ALU, m
 | `Alu` | P&H 4-bit ALU-control codes: `0000` and, `0001` or, `0010` add, `0110` sub, `0111` slt. Has a `zero` output. `mod` is removed. |
 | `Constant` | |
 | Gates | Helpers only |
-| `InstrMem`, `DataMem` | See [[Simulation Semantics]] |
-| `RegFile` | See [[Simulation Semantics]] |
+| `InstrMem`, `DataMem` | See [Simulation Semantics](Simulation%20Semantics.md) |
+| `RegFile` | See [Simulation Semantics](Simulation%20Semantics.md) |
 | `SignExtend`, `ShiftLeft2` | |
-| `Slice` (`hi`, `lo`), `Concat` | Bit fields. See [[Datamodel]] |
-| `Control`, `AluControl` | P&H two-level decode, both driven by decode tables. See [[Control Signals]] |
+| `Slice` (`hi`, `lo`), `Concat` | Bit fields. See [Datamodel](Datamodel.md) |
+| `Control`, `AluControl` | P&H two-level decode, both driven by decode tables. See [Control Signals](Control%20Signals.md) |
 
 ## Instruction subset (MIPS single-cycle template)
 

@@ -1,10 +1,12 @@
-# Component Registration
+---
+title: "Component Registration"
+---
 
-Settled 2026-12-09, by grilling. Built on branch `component-registry`; the how-to will be [[Code/Adding a Component|Adding a Component]].
+Settled 2026-12-09, by grilling. Built on branch `component-registry`; the how-to will be [Adding a Component](../Code/Adding%20a%20Component.md).
 
 **Goal:** adding a component type means adding one file. The sim registers it, circuit files are type-checked against it, and a generated reference sheet documents it. Nothing else on the sim side is edited by hand.
 
-**Why:** registering a type used to mean editing `library.ts` by hand, documenting it by hand in [[Code/Component Library|Component Library]]'s table, and remembering the UI's registry entry. The table drifted, and nothing said what a new component's docs had to contain. Writing circuit files also needed a reference to look at: every type's params, defaults and ports.
+**Why:** registering a type used to mean editing `library.ts` by hand, documenting it by hand in [Component Library](../Code/Component%20Library.md)'s table, and remembering the UI's registry entry. The table drifted, and nothing said what a new component's docs had to contain. Writing circuit files also needed a reference to look at: every type's params, defaults and ports.
 
 ## Component files
 
@@ -33,7 +35,7 @@ The reference is **generated from doc comments written in the code**, not inferr
 
 ## Registration: a generated index
 
-- **`src/sim/components/index.ts` is generated and checked in.** It imports every component file and exports a map from type name to factory, `as const`, so each entry keeps its exact type. `library.ts` re-exports it. `library` and `describe()` don't change (`libraryTypes()` was removed in #84; use `Object.keys(library)`), so the UI and the [[API Contract]] are unaffected.
+- **`src/sim/components/index.ts` is generated and checked in.** It imports every component file and exports a map from type name to factory, `as const`, so each entry keeps its exact type. `library.ts` re-exports it. `library` and `describe()` don't change (`libraryTypes()` was removed in #84; use `Object.keys(library)`), so the UI and the [API Contract](../API%20Contract.md) are unaffected.
 - **`scripts/gen-components.ts`** writes the index and the reference sheet (`Code/Component Reference.md`). It runs with `npm run gen:components`, and before `npm run docs:site`. It runs in plain Node, which strips the types itself, so the sim's imports carry their `.ts` extension.
 - **A Vite plugin** regenerates only the index, while the dev server or watch-mode tests run. It writes only when the text changed, so it can't loop on its own output. It's optional: without it, this is the same design with "run the command" as the only way to regenerate.
   - *(Built 2026-12-09)* It reacts to edits as well as to files being added, removed or renamed: the index carries each type's params and doc text for typed entries, so an edit can change it. Since it writes only when the index's text changes, most edits write nothing. The sheet is still regenerated only by the command.
@@ -57,7 +59,7 @@ Rejected:
 
 ## Typed circuit entries
 
-`CircuitFile` component entries are typed per type, built from the map's factory types: type names autocomplete, params are checked, and the factory's doc comment shows on hover. This is a type-level change to the [[Datamodel]] contract only; the JSON shape is unchanged.
+`CircuitFile` component entries are typed per type, built from the map's factory types: type names autocomplete, params are checked, and the factory's doc comment shows on hover. This is a type-level change to the [Datamodel](Datamodel.md) contract only; the JSON shape is unchanged.
 
 *(Built 2026-12-09)* The typed form is a separate type, **`CircuitDesign`**, for circuits written by hand (the templates); `CircuitFile` stays as it was for code that reads circuits. Making `CircuitFile` itself strict would have broken every place the UI reads a component's params generically (`c.params?.init`), and a circuit loaded at runtime can't be typed anyway. A `CircuitDesign` is a `CircuitFile`, so it goes anywhere one is expected. `ComponentEntry` is written into the generated index, so each type and param carries its doc text for hover; a component built by a helper whose signature can't be read (the gates) is typed by its factory's real param type until its `@param` tags exist.
 
@@ -76,7 +78,7 @@ Rejected:
 
 ## The UI side
 
-How a type is drawn stays in `src/ui/`, keyed by type: `registry.ts`, and the activity rules in `tracing/activeWires.ts`. That keeps the [[Datamodel]] rule that the sim knows nothing visual. The guard test makes a missing registry entry impossible to miss.
+How a type is drawn stays in `src/ui/`, keyed by type: `registry.ts`, and the activity rules in `tracing/activeWires.ts`. That keeps the [Datamodel](Datamodel.md) rule that the sim knows nothing visual. The guard test makes a missing registry entry impossible to miss.
 
 ## Current components
 
@@ -90,6 +92,6 @@ How a type is drawn stays in `src/ui/`, keyed by type: `registry.ts`, and the ac
 
 ## Documentation
 
-- [[Code/Adding a Component|Adding a Component]] is the single guide: steps, a reference for each tag, the moving parts, and troubleshooting keyed by the exact error messages.
-- [[Code/Component Library|Component Library]] loses its hand-written component table to the generated reference, and keeps what isn't per-component (what a `ComponentDef` is, the library, bit helpers, types).
+- [Adding a Component](../Code/Adding%20a%20Component.md) is the single guide: steps, a reference for each tag, the moving parts, and troubleshooting keyed by the exact error messages.
+- [Component Library](../Code/Component%20Library.md) loses its hand-written component table to the generated reference, and keeps what isn't per-component (what a `ComponentDef` is, the library, bit helpers, types).
 - Other pages link to the guide rather than repeating it.

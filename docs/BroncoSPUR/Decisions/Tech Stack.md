@@ -1,4 +1,6 @@
-# Tech Stack
+---
+title: "Tech Stack"
+---
 
 Settled 2026-11-27.
 
@@ -7,7 +9,7 @@ Settled 2026-11-27.
 - **Frontend only**, with no backend this semester.
 - **React + TypeScript + Vite + Vitest** (already set up).
 - **React Flow (`@xyflow/react`)** for the canvas. It provides nodes with typed handles (ports), draggable edges, orthogonal "step" edge routing, zoom/pan and snap-to-grid, which covers proposal timeline steps 2–4.
-- How the editor feels (grid size, 90° rotation, auto-generated IDs like `mux2_3`, shortcuts) started from React Flow defaults and is Brad's call from 2026-12-09. It doesn't need decision notes unless it changes the [[Datamodel]].
+- How the editor feels (grid size, 90° rotation, auto-generated IDs like `mux2_3`, shortcuts) started from React Flow defaults and is Brad's call from 2026-12-09. It doesn't need decision notes unless it changes the [Datamodel](Datamodel.md).
 
 ## Workflow
 
@@ -18,7 +20,7 @@ Settled 2026-11-27.
 
 ## Ownership
 
-*Changed 2026-12-09:* Brad owns the whole project and makes all decisions. Up to Dec 2, Brad built the sim core, components, preset and disassembler, and Piper built the UI (canvas, visual registry, panels and visualization). See [[Scope]], "Ownership".
+*Changed 2026-12-09:* Brad owns the whole project and makes all decisions. Up to Dec 2, Brad built the sim core, components, preset and disassembler, and Piper built the UI (canvas, visual registry, panels and visualization). See [Scope](../History/Scope.md), "Ownership".
 
 ## Dec 2 cut
 

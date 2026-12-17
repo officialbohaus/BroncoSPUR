@@ -1,4 +1,6 @@
-# Pressing Step
+---
+title: "Pressing Step"
+---
 
 What happens, in order, from the Step button or → key to the canvas showing the next cycle, including the error path.
 

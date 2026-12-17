@@ -1,4 +1,6 @@
-# Vision
+---
+title: "Vision"
+---
 
 What BroncoSPUR is becoming, who it's for and the ideas that shape it. What's being worked on now, and what comes next, is on the [BroncoSPUR Roadmap](https://github.com/users/officialbohaus/projects/3).
 
@@ -20,7 +22,7 @@ It runs entirely in the browser. There's nothing to install and no account, and 
 
 - **Make what's happening visible.** Values on wires, the control signals for the current instruction, and stepping forward and back are what turn a simulator into a teaching tool.
 - **Control is drawn where it acts.** A control input is shown inside the component it controls, such as the path a mux selects, the operation an ALU performs or the bits a slice takes, not only as a label on a wire.
-- **The simulator and the UI meet at a written contract.** The simulator knows nothing about the screen, and the UI knows nothing about how components compute. They meet at the circuit JSON and the [[API Contract]].
+- **The simulator and the UI meet at a written contract.** The simulator knows nothing about the screen, and the UI knows nothing about how components compute. They meet at the circuit JSON and the [API Contract](API%20Contract.md).
 - **Circuits are plain, versioned data.** Saving, sharing and starter circuits are small features because a whole design serializes cleanly.
 - **The instruction set is pluggable.** Decoding and control are data, so another instruction set or datapath is a contained change.
 - **Frontend only.** It's hosted free on GitHub Pages so anyone can try it from a link.
@@ -37,4 +39,4 @@ These have come up and been set aside. Any of them can come back as an initiativ
 
 ## Where it came from
 
-BroncoSPUR began as a course project, presented on 2026-12-02. The plans and schedule from that time are in [[History/Overview|History]].
+BroncoSPUR began as a course project, presented on 2026-12-02. The plans and schedule from that time are in [History](History/Overview.md).
