@@ -6,23 +6,23 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  // Local-only: .claude holds agent worktrees (project copies that would be linted twice); coverage holds generated report JS.
-  globalIgnores(['dist', 'docs-site', 'coverage', '.claude']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
-    languageOptions: {
-      globals: globals.browser,
+    // Local-only: .claude holds agent worktrees (project copies that would be linted twice); coverage holds generated report JS.
+    globalIgnores(['dist', 'docs-site', 'coverage', '.claude']),
+    {
+        files: ['**/*.{ts,tsx}'],
+        extends: [
+            js.configs.recommended,
+            tseslint.configs.recommended,
+            reactHooks.configs.flat.recommended,
+            reactRefresh.configs.vite,
+        ],
+        languageOptions: {
+            globals: globals.browser,
+        },
+        rules: {
+            "@typescript-eslint/no-explicit-any": "off",
+            // Core max-len is deprecated but kept until ESLint 11; switch to @stylistic/max-len then.
+            "max-len": ["warn", { code: 160, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreUrls: true, ignoreRegExpLiterals: true }]
+        }
     },
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      // Core max-len is deprecated but kept until ESLint 11; switch to @stylistic/max-len then.
-      "max-len": ["warn", { code: 160, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreUrls: true, ignoreRegExpLiterals: true }]
-    }
-  },
 ])
