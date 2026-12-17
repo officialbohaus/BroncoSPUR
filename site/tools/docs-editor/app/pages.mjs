@@ -7,6 +7,8 @@
 // A change on disk (onDisk) reloads a page with nothing unsaved; one with unsaved text is marked
 // with the file's new text in disk, until loadTheirs or keepMine settles it.
 
+import { relinkText } from '../shared/links.mjs'
+
 /** The scratch page: a draft that's never saved, only turned into a new page. */
 export const SCRATCH = 'Scratch.mdx'
 
@@ -123,6 +125,39 @@ export function openPages({ api, storage, key = 'docs-editor' }) {
             const p = pages.get(path)
             if (p && path !== SCRATCH && !unsaved(p) && p.disk === undefined) pages.delete(path)
             changed()
+        },
+
+        /**
+         * A page or folder was renamed on disk: its pages here, their unsaved text, tabs and
+         * the active page move with it.
+         */
+        renamed({ from, to }) {
+            const move = (path) => path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path
+            for (const p of [...pages.values()]) {
+                const next = move(p.path)
+                if (next === p.path) continue
+                pages.delete(p.path)
+                pages.set(next, { ...p, path: next })
+            }
+            tabs = tabs.map(move)
+            active = move(active)
+            changed()
+        },
+
+        /**
+         * Fixes the links a rename broke in the unsaved text of the given pages, which the
+         * server leaves alone on disk. They stay unsaved. Answers the pages it changed.
+         */
+        relinkUnsaved(rename, paths) {
+            const fixed = []
+            for (const path of paths) {
+                const p = pages.get(path)
+                if (!unsaved(p)) continue
+                const next = relinkText(p.text, path, rename)
+                if (next !== p.text) { p.text = next; fixed.push(path) }
+            }
+            if (fixed.length) changed()
+            return fixed
         },
 
         /** Drops a page's unsaved text: it goes back to the file's. */

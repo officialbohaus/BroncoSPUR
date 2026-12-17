@@ -1,7 +1,8 @@
 // The explorer: the docs folders and pages as a tree, with Scratch pinned at the top. Folders
-// open and close (remembered); each page shows a mark: ● unsaved, ▲ changed on disk.
-// Clicking a page calls onOpen(path); right-clicking calls onMenu(event, entry), entry being
-// { kind: 'page' | 'folder' | 'root' | 'scratch', path }.
+// open and close (remembered); each page shows marks: ● unsaved, ▲ changed on disk, ⚠ links
+// to pages that don't exist (hover lists them). Clicking a page calls onOpen(path); clicking
+// its ⚠ calls onOpen(path, line) with the first broken link's line; right-clicking calls
+// onMenu(event, entry), entry being { kind: 'page' | 'folder' | 'root' | 'scratch', path }.
 import { el } from './toolbar.mjs'
 import { SCRATCH } from './pages.mjs'
 
@@ -13,7 +14,7 @@ const OPEN_KEY = 'docs-editor:open-folders'
  */
 export function explorer(container, { pages, onOpen, onMenu }) {
     const openFolders = new Set(JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]'))
-    let tree = { folders: [], pages: [] }
+    let tree = { folders: [], pages: [], broken: {} }
     /** @type {Map<string, HTMLElement>} path → its row */
     const rows = new Map()
 
@@ -22,7 +23,7 @@ export function explorer(container, { pages, onOpen, onMenu }) {
 
     const row = (kind, path, label, depth) => {
         const r = el('div', { className: `row ${kind}`, tabIndex: 0, title: path },
-            el('span', { className: 'twisty' }), el('span', { className: 'name', textContent: label }), el('span', { className: 'mark' }))
+            el('span', { className: 'twisty' }), el('span', { className: 'name', textContent: label }), el('span', { className: 'warn' }), el('span', { className: 'mark' }))
         r.style.paddingLeft = `${8 + depth * 14}px`
         r.dataset.kind = kind
         r.dataset.path = path
@@ -63,6 +64,10 @@ export function explorer(container, { pages, onOpen, onMenu }) {
             r.querySelector('.mark').textContent = mark
             r.querySelector('.mark').title = mark === '▲' ? 'Changed on disk while you had unsaved changes' : mark ? 'Unsaved changes' : ''
             r.classList.toggle('active', path === pages.active)
+            const broken = tree.broken?.[path] ?? []
+            const warn = r.querySelector('.warn')
+            warn.textContent = broken.length ? '⚠' : ''
+            warn.title = broken.length ? `Links to pages that don't exist:\n${broken.map((b) => `line ${b.line}: ${b.target}`).join('\n')}\nClick to go to the first.` : ''
         }
     }
 
@@ -74,6 +79,8 @@ export function explorer(container, { pages, onOpen, onMenu }) {
             openFolders.has(path) ? openFolders.delete(path) : openFolders.add(path)
             localStorage.setItem(OPEN_KEY, JSON.stringify([...openFolders]))
             render()
+        } else if (e.target.closest('.warn') && tree.broken?.[r.dataset.path]) {
+            onOpen(r.dataset.path, tree.broken[r.dataset.path][0].line)
         } else onOpen(r.dataset.path)
     })
     container.addEventListener('keydown', (e) => {

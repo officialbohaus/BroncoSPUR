@@ -18,6 +18,9 @@ import { editorRoutes } from './routes.mjs'
 
 export { DRAFTS_DIR } from './drafts.mjs'
 const TOOL_DIR = fileURLToPath(new URL('..', import.meta.url))
+const REPO_DIR = fileURLToPath(new URL('../../../../', import.meta.url))
+// Files outside the docs whose links into them a rename also fixes.
+const OTHERS = ['README.md', 'CONTRIBUTING.md'].map((path) => ({ path, file: join(REPO_DIR, path) }))
 
 export default function editorServer() {
     const drafts = makeDrafts()
@@ -27,7 +30,7 @@ export default function editorServer() {
             // Each start begins clean: drafts from an earlier run would linger in the preview's sidebar.
             'astro:config:setup': () => drafts.reset(),
             'astro:server:setup': ({ server }) => {
-                const docs = docsFs(DOCS_DIR, { sidebar: sidebarFile() })
+                const docs = docsFs(DOCS_DIR, { sidebar: sidebarFile(), others: OTHERS, docsPrefix: 'site/src/content/docs/' })
                 const events = docsEvents(DOCS_DIR, server.watcher)
                 server.middlewares.use((req, res, next) => {
                     const { pathname } = new URL(req.url, 'http://x')

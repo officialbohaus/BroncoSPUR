@@ -6,7 +6,7 @@ import { editorOn, page } from './harness.ts'
 describe('Explorer', () => {
     test('The explorer shows the docs as a tree', async () => {
         const ed = await editorOn({ 'Vision.md': page('Vision'), 'Code/Testing.md': page('Testing'), 'Code/Guides/': '', 'History/a.png': 'png' })
-        expect(await ed.api.tree()).toEqual({ folders: ['Code', 'Code/Guides', 'History'], pages: ['Code/Testing.md', 'Vision.md'] })
+        expect(await ed.api.tree()).toEqual({ folders: ['Code', 'Code/Guides', 'History'], pages: ['Code/Testing.md', 'Vision.md'], broken: {} })
 
         // A file added on disk appears in it.
         ed.write('Code/Simulator.md', page('Simulator'))

@@ -28,6 +28,8 @@ export function editorApi(http = fetch, base = '/__editor/') {
         create: (path, text) => call('POST', 'page', { path, text }),
         mkdir: (path) => call('POST', 'folder', { path }),
         remove: (path) => call('DELETE', `entry?path=${encodeURIComponent(path)}`),
+        rename: (from, to) => call('POST', 'rename', { from, to }),
+        relink: (from, to, skip) => call('POST', 'relink', { from, to, skip }),
         read: (path) => call('GET', `page?path=${encodeURIComponent(path)}`),
         save: (path, text, base, force = false) => call('PUT', 'page', { path, text, base, force }),
         draft: (path, text) => call('POST', 'draft', { path, text }),

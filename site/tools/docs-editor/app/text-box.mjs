@@ -1,6 +1,6 @@
 // The text editor behind one interface, so the page's script doesn't depend on which one it is:
 //   get text, selection: [start, end], set(text) (a new document, undo cleared),
-//   replace(text, start, end) (an edit, undoable), focus(), onChange(fn)
+//   replace(text, start, end) (an edit, undoable), goTo(line), focus(), onChange(fn)
 // This one is a plain <textarea>.
 
 export function textBox(textarea) {
@@ -33,6 +33,14 @@ export function textBox(textarea) {
                 textarea.dispatchEvent(new Event('input'))
             }
             textarea.setSelectionRange(start, end)
+        },
+        /** Puts the cursor at the start of a line (from 1) and scrolls it into view. */
+        goTo(line) {
+            const at = textarea.value.split('\n').slice(0, line - 1).reduce((n, l) => n + l.length + 1, 0)
+            textarea.focus()
+            textarea.setSelectionRange(at, at)
+            const lineHeight = parseFloat(getComputedStyle(textarea).lineHeight) || 20
+            textarea.scrollTop = Math.max(0, (line - 5) * lineHeight)
         },
         focus: () => textarea.focus(),
         onChange: (fn) => listeners.add(fn),

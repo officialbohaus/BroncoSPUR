@@ -8,6 +8,7 @@ import { textBox } from './text-box.mjs'
 import { explorer } from './explorer.mjs'
 import { showMenu } from './menu.mjs'
 import { tabStrip } from './tabs.mjs'
+import { slugOf } from '../../../src/slug.mjs'
 
 const $ = (id) => document.getElementById(id)
 const status = $('status'), preview = $('preview'), banner = $('banner'), main = document.querySelector('main')
@@ -41,7 +42,7 @@ preview.addEventListener('load', () => {
     win.addEventListener('scroll', () => { scroll = win.scrollY })
 })
 
-const files = explorer($('explorer'), { pages, onOpen: (path) => open(path), onMenu: menuFor })
+const files = explorer($('explorer'), { pages, onOpen: (path, line) => open(path, line), onMenu: menuFor })
 const tabs = tabStrip($('tabs'), { pages, onOpen: (path) => open(path), onClose: closeTab })
 
 /** Shows the active page: its text, the Save buttons, the banner, the format switch, the marks. */
@@ -58,7 +59,7 @@ function show() {
     schedule()
 }
 
-async function open(path) {
+async function open(path, line) {
     try {
         await pages.open(path)
     } catch (err) {
@@ -70,7 +71,7 @@ async function open(path) {
     }
     files.reveal(path)
     show()
-    editor.focus()
+    line ? editor.goTo(line) : editor.focus()
 }
 
 function closeTab(path) {
@@ -153,6 +154,37 @@ async function deleteEntry(kind, path) {
     say(`Deleted ${path}`)
 }
 
+// Rename keeps a page in its folder and its .md or .mdx; then it offers to fix the links to it.
+async function rename(kind, path) {
+    const slash = path.lastIndexOf('/')
+    const folder = path.slice(0, slash + 1)
+    const ext = kind === 'page' ? path.match(/\.mdx?$/)[0] : ''
+    const old = path.slice(slash + 1, path.length - ext.length)
+    const name = prompt(`Rename ${path} to:`, old)?.trim()
+    if (!name || name === old) return
+    if (/[/\\]/.test(name)) return say('A name can\'t contain / or \\.', true)
+    const to = folder + name + ext
+    const address = kind === 'page' ? `Its address on the site becomes /${slugOf(to)}/` : 'The addresses of the pages in it change'
+    if (!confirm(`Rename ${path} to ${to}?\n\n${address}, and links from outside the site to the old address stop working.`)) return
+    let linkers
+    try { ({ linkers } = await api.rename(path, to)) } catch (err) { return report(err) }
+    const move = { from: path, to }
+    pages.renamed(move)
+    await refreshTree()
+    show()
+    if (!linkers.length) return say(`Renamed to ${to}`)
+    if (!confirm(`Renamed to ${to}. These link to the old name:\n\n${linkers.join('\n')}\n\nUpdate their links?`)) {
+        return say(`Renamed to ${to}. Pages with links to the old name are marked ⚠ in the explorer.`, true)
+    }
+    const unsaved = linkers.filter((p) => pages.isUnsaved(p))
+    pages.relinkUnsaved(move, unsaved)
+    try {
+        await api.relink(path, to, unsaved)
+        say(`Renamed to ${to} and updated the links in ${linkers.length} file(s)${unsaved.length ? `, ${unsaved.length} of them in unsaved changes` : ''}.`)
+    } catch (err) { report(err) }
+    await refreshTree()
+    show()
+}
 function menuFor(e, { kind, path }) {
     if (kind === 'scratch') return
     if (kind === 'root') return showMenu(e, [
@@ -163,6 +195,7 @@ function menuFor(e, { kind, path }) {
         { label: 'New page…', run: () => newPage(path) },
         { label: 'New folder…', run: () => newFolder(path) },
         '-',
+        { label: 'Rename…', run: () => rename('folder', path) },
         { label: 'Delete…', run: () => deleteEntry('folder', path) },
     ])
     showMenu(e, [
@@ -172,6 +205,7 @@ function menuFor(e, { kind, path }) {
             show()
             say(`Discarded the changes to ${path}`)
         } }, '-'] : []),
+        { label: 'Rename…', run: () => rename('page', path) },
         { label: 'Delete…', run: () => deleteEntry('page', path) },
     ])
 }

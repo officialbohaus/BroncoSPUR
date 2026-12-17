@@ -5,6 +5,8 @@
 //   POST page {path, text}             creates a page: 409 if it exists, 422 no title
 //   POST folder {path}                 creates a folder (and a sidebar group at the top level)
 //   DELETE entry?path                  deletes a page, or a folder holding no files
+//   POST rename {from, to}             renames a page or folder: { linkers } files linking to it
+//   POST relink {from, to, skip}       fixes those links on disk, but in skip: { updated }
 //   GET  page?path                     a page's text
 //   PUT  page {path, text, base, force} saves it: 200 { base }, 409 { disk } changed on disk, 422 no title
 //   POST draft {path, text}            writes the preview's draft: { url }
@@ -37,6 +39,8 @@ export function editorRoutes({ docs, drafts, events }) {
         'POST page': ({ body }) => docs.create(body.path, body.text),
         'POST folder': ({ body }) => docs.mkdir(body.path),
         'DELETE entry': ({ query }) => docs.remove(query.get('path')),
+        'POST rename': ({ body }) => docs.rename(body.from, body.to),
+        'POST relink': ({ body }) => docs.relink(body.from, body.to, body.skip ?? []),
         'PUT page': ({ body }) => docs.save(body.path, body.text, body.base, { force: body.force }),
         'POST draft': ({ body }) => drafts.write(body.path, body.text),
     }

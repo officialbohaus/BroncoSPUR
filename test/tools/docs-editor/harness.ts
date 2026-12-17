@@ -34,7 +34,10 @@ export async function editorOn(files: Record<string, string>) {
     }
     const sidebarJson = join(tmp, 'sidebar.json')
     writeFileSync(sidebarJson, JSON.stringify(SIDEBAR))
-    const docs = docsFs(root, { sidebar: sidebarFile(sidebarJson) })
+    // A file given as ../NAME sits beside the docs folder, standing in for the repo's README or
+    // CONTRIBUTING, whose links reach the docs through site/src/content/docs/.
+    const others = Object.keys(files).filter((p) => p.startsWith('../')).map((p) => ({ path: p.slice(3), file: join(root, p) }))
+    const docs = docsFs(root, { sidebar: sidebarFile(sidebarJson), others, docsPrefix: 'site/src/content/docs/' })
     const drafts = { write: () => ({ url: '/' }), reset() {} }
     const events = { connect: () => {} }
     const server: Server = createServer(editorRoutes({ docs, drafts, events } as never))
@@ -54,5 +57,6 @@ export async function editorOn(files: Record<string, string>) {
         exists: (path: string) => existsSync(join(root, path)),
         sidebar: () => JSON.parse(readFileSync(sidebarJson, 'utf8')) as { label: string, directory: string }[],
         write: (path: string, text: string) => writeFileSync(join(root, path), text),
+        docs,
     }
 }
