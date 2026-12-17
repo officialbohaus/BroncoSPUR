@@ -14,7 +14,7 @@ const $ = (id) => document.getElementById(id)
 const status = $('status'), preview = $('preview'), banner = $('banner'), main = document.querySelector('main')
 const api = editorApi()
 const pages = openPages({ api, storage: localStorage })
-const editor = textBox($('text'))
+const editor = textBox($('text'), { hint: 'Write Markdown here, or pick a feature from the toolbar.' })
 
 const say = (msg, error = false) => { status.textContent = msg; status.classList.toggle('error', error) }
 const report = (err) => say(String(err?.message ?? err), true)

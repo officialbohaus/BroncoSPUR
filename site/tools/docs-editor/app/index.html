@@ -54,7 +54,7 @@
     .tab .mark:empty { display: none; }
     .tab .close { border: 0; padding: 0 5px; background: none; opacity: 0.5; line-height: 1; }
     .tab .close:hover { opacity: 1; }
-    textarea { flex: 1; resize: none; border: 0; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; tab-size: 4; background: var(--soft); color: CanvasText; outline: none; }
+    #text { flex: 1; min-height: 0; overflow: hidden; }
     .divider { width: 5px; flex: none; cursor: col-resize; background: var(--line); }
     iframe { flex: 1; min-width: 0; border: 0; background: Canvas; }
     main.dragging iframe { pointer-events: none; }
@@ -92,7 +92,7 @@
     <div class="divider" id="divider-explorer" data-var="--explorer" title="Drag to resize"></div>
     <section id="editor-pane">
         <div id="tabs" role="tablist" aria-label="Open pages"></div>
-        <textarea id="text" spellcheck="false" placeholder="Write Markdown here, or pick a feature from the toolbar."></textarea>
+        <div id="text"></div>
     </section>
     <div class="divider" id="divider-editor" data-var="--editor" title="Drag to resize"></div>
     <iframe id="preview" title="Preview"></iframe>

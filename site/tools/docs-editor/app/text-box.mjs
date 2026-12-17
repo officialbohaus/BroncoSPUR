@@ -1,48 +1,87 @@
 // The text editor behind one interface, so the page's script doesn't depend on which one it is:
 //   get text, selection: [start, end], set(text) (a new document, undo cleared),
 //   replace(text, start, end) (an edit, undoable), goTo(line), focus(), onChange(fn)
-// This one is a plain <textarea>.
+// This one is CodeMirror 6: Markdown with each code block highlighted in its own language,
+// line numbers, find and replace (⌘F), wrapped lines, and the system's light or dark look.
+import { EditorView, basicSetup } from 'codemirror'
+import { Compartment, EditorState } from '@codemirror/state'
+import { keymap, placeholder } from '@codemirror/view'
+import { indentUnit } from '@codemirror/language'
+import { markdown } from '@codemirror/lang-markdown'
+import { languages } from '@codemirror/language-data'
+import { oneDark } from '@codemirror/theme-one-dark'
 
-export function textBox(textarea) {
+const FOUR = '    '
+
+// The editor fills its pane and uses the page's monospace font; one-dark brings its own colours.
+const base = EditorView.theme({
+    '&': { height: '100%', fontSize: '13px' },
+    '.cm-scroller': { fontFamily: 'ui-monospace, Menlo, monospace', lineHeight: '1.5' },
+    '.cm-content': { padding: '12px 0' },
+    '&.cm-focused': { outline: 'none' },
+})
+const light = EditorView.theme({ '&': { backgroundColor: 'var(--soft)' }, '.cm-gutters': { backgroundColor: 'var(--soft)' } })
+
+/**
+ * @param {HTMLElement} parent Where the editor goes.
+ * @param {{ hint?: string }} [options] hint: the placeholder shown while it's empty.
+ */
+export function textBox(parent, { hint = '' } = {}) {
     const listeners = new Set()
-    textarea.addEventListener('input', () => { for (const fn of listeners) fn(textarea.value) })
-    textarea.addEventListener('keydown', (e) => {
-        if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return
-        e.preventDefault()
-        document.execCommand('insertText', false, '    ')
-    })
+    const look = new Compartment()
+    const dark = matchMedia('(prefers-color-scheme: dark)')
+    const theme = () => dark.matches ? oneDark : light
+
+    const extensions = () => [
+        basicSetup,
+        markdown({ codeLanguages: languages }),
+        EditorView.lineWrapping,
+        indentUnit.of(FOUR),
+        EditorState.tabSize.of(4),
+        // Tab types four spaces, as the docs indent; Esc then Tab still moves focus on.
+        keymap.of([{ key: 'Tab', run: (v) => { v.dispatch(v.state.replaceSelection(FOUR), { scrollIntoView: true, userEvent: 'input' }); return true } }]),
+        placeholder(hint),
+        base,
+        look.of(theme()),
+        EditorView.updateListener.of((u) => {
+            if (!u.docChanged) return
+            const text = u.state.doc.toString()
+            for (const fn of listeners) fn(text)
+        }),
+    ]
+    const view = new EditorView({ parent, state: EditorState.create({ extensions: extensions() }) })
+    dark.addEventListener('change', () => view.dispatch({ effects: look.reconfigure(theme()) }))
+
     return {
-        get text() { return textarea.value },
-        get selection() { return [textarea.selectionStart, textarea.selectionEnd] },
+        get text() { return view.state.doc.toString() },
+        get selection() { const r = view.state.selection.main; return [r.from, r.to] },
+        // A new state, so Undo can't step back into the previous page.
         set(text) {
-            textarea.value = text
-            textarea.setSelectionRange(0, 0)
-            textarea.scrollTop = 0
+            view.setState(EditorState.create({ doc: text, extensions: extensions() }))
+            view.scrollDOM.scrollTop = 0
         },
-        // Changes only the part that differs, through the browser's editing, so Undo still works.
+        // Changes only the part that differs, so Undo takes back just the insert.
         replace(next, start, end) {
-            const old = textarea.value
+            const old = view.state.doc.toString()
             let a = 0
             while (a < old.length && a < next.length && old[a] === next[a]) a++
             let b = 0
             while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++
-            textarea.focus()
-            textarea.setSelectionRange(a, old.length - b)
-            if (!document.execCommand('insertText', false, next.slice(a, next.length - b))) {
-                textarea.value = next
-                textarea.dispatchEvent(new Event('input'))
-            }
-            textarea.setSelectionRange(start, end)
+            view.dispatch({
+                changes: { from: a, to: old.length - b, insert: next.slice(a, next.length - b) },
+                selection: { anchor: start, head: end },
+                scrollIntoView: true,
+                userEvent: 'input',
+            })
+            view.focus()
         },
         /** Puts the cursor at the start of a line (from 1) and scrolls it into view. */
         goTo(line) {
-            const at = textarea.value.split('\n').slice(0, line - 1).reduce((n, l) => n + l.length + 1, 0)
-            textarea.focus()
-            textarea.setSelectionRange(at, at)
-            const lineHeight = parseFloat(getComputedStyle(textarea).lineHeight) || 20
-            textarea.scrollTop = Math.max(0, (line - 5) * lineHeight)
+            const at = view.state.doc.line(Math.min(Math.max(line, 1), view.state.doc.lines)).from
+            view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }) })
+            view.focus()
         },
-        focus: () => textarea.focus(),
+        focus: () => view.focus(),
         onChange: (fn) => listeners.add(fn),
     }
 }

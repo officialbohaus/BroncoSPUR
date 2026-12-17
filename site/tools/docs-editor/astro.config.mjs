@@ -8,6 +8,8 @@ import editorServer, { DRAFTS_DIR } from './server/index.mjs'
 
 export default defineConfig({
     server: { port: 4330 },
+    // CodeMirror is bundled up front: found on first load, Vite would reload the page to add it.
+    vite: { optimizeDeps: { include: ['codemirror', '@codemirror/state', '@codemirror/view', '@codemirror/language', '@codemirror/lang-markdown', '@codemirror/language-data', '@codemirror/theme-one-dark'] } },
     devToolbar: { enabled: false },
     // Links in a draft point at the published site: the other pages aren't served here.
     markdown: docsMarkdown({ base: SITE + BASE, pagesDir: DRAFTS_DIR }),
