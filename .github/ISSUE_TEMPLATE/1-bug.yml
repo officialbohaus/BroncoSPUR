@@ -1,0 +1,68 @@
+name: Bug
+description: Something does the wrong thing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting it. [CONTRIBUTING](https://github.com/officialbohaus/BroncoSPUR/blob/main/CONTRIBUTING.md#bugs) explains how bugs are tracked.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      description: The part of the project it touches. The maintainer copies this into the Roadmap's Track.
+      options:
+        - Sim (the simulator and components)
+        - UI (the app)
+        - Docs
+        - Infra (CI, tooling, the repo)
+        - ISA (instruction sets, assembler, disassembler)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What goes wrong
+      description: As a scenario. Say what should happen, then what happens instead.
+      value: |
+        Given …
+        When …
+        Then it should …
+        But it …
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The steps, from opening the app. Attach a circuit file or a screenshot if it helps.
+      placeholder: |
+        1. Open the MIPS template
+        2. …
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: Confirmed or Plausible?
+      options:
+        - Confirmed (I reproduced it, or traced it through the code)
+        - Plausible (it depends on something I couldn't check)
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How bad is it?
+      description: Your best guess. The maintainer sets the severity label.
+      options:
+        - P0, data loss, corruption or a crash on a common path
+        - P1, a wrong result on a common path
+        - P2, a wrong result or data loss in an uncommon but realistic situation
+        - P3, an unlikely edge case or minor misbehaviour
+        - Not sure
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 140 on macOS

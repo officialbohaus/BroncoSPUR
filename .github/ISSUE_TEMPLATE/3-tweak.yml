@@ -1,0 +1,31 @@
+name: Tweak
+description: A small change, with one line that says when it's done.
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      description: The part of the project it touches. The maintainer copies this into the Roadmap's Track.
+      options:
+        - Sim (the simulator and components)
+        - UI (the app)
+        - Docs
+        - Infra (CI, tooling, the repo)
+        - ISA (instruction sets, assembler, disassembler)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What to change
+      description: What to change, and why if it isn't obvious.
+    validations:
+      required: true
+  - type: input
+    id: done
+    attributes:
+      label: Done when
+      placeholder: The Inspector shows the width of the selected wire.
+    validations:
+      required: true
