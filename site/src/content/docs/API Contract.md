@@ -14,22 +14,23 @@ The interface between the sim and the UI. Changes to it are made by pull request
 
 ## Data types (`#sim/types`)
 
-```ts
+```ts id="types"
 type Port = { name: string; width: number }
 
 type ComponentInstance = { id: string; type: string; params?: Record<string, any> }
-type Wire = { from: string; to: string }            // "id.port" → "id.port", output → input, widths must match
+// [!ref] `"id.port"` → `"id.port"`: an output to an input. The two ports' widths must match.
+type Wire = { from: string; to: string }
 
 type Circuit = { version: 1; components: ComponentInstance[]; wires: Wire[] }
 
 type ComponentPos = { id: string; x: number; y: number; rotation?: 0 | 90 | 180 | 270 }
 type WirePoint = { x: number; y: number }
 type Layout = {
-    nodes: Record<string, ComponentPos>             // keyed by component id
-    wires?: Record<string, WirePoint[]>             // bend points, keyed by the wire's `to` port
+    nodes: Record<string, ComponentPos> // [!ref] Keyed by component id.
+    wires?: Record<string, WirePoint[]> // [!ref] Bend points, keyed by the wire's `to` port.
 }
 
-type CircuitFile = Circuit & { layout: Layout }     // what a template exports
+type CircuitFile = Circuit & { layout: Layout } // [!ref] What a template exports.
 ```
 
 | Type | Notes |

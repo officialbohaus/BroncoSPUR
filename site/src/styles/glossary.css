@@ -1,0 +1,41 @@
+/* The Glossary page's term cards (glossary.mjs) and the hover card on links to a term (glossary-hover.js). */
+
+.glossary-term {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--sl-color-gray-7, var(--sl-color-black));
+    /* Clear of the sticky header when a link jumps to the term. */
+    scroll-margin-top: calc(var(--sl-nav-height) + 2rem);
+}
+.sl-markdown-content .glossary-term > p { margin: 0; }
+.sl-markdown-content .glossary-term + .glossary-term { margin-top: 0.75rem; }
+.glossary-term-name {
+    font-size: var(--sl-text-lg);
+    font-weight: 600;
+    color: var(--sl-color-white);
+}
+.sl-markdown-content .glossary-term-definition { margin-top: 0.25rem; }
+.sl-markdown-content .glossary-term-avoid {
+    margin-top: 0.4rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+}
+/* A term reached by a link stands out, as Starlight's own targets don't. */
+.glossary-term:target { border-color: var(--sl-color-accent); box-shadow: 0 0 0 1px var(--sl-color-accent); }
+
+.glossary-link { text-decoration-style: dotted; }
+.glossary-pop {
+    position: absolute;
+    z-index: 100;
+    max-width: min(22rem, calc(100vw - 2rem));
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg-nav);
+    box-shadow: var(--sl-shadow-md);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+    color: var(--sl-color-gray-2);
+}
+.glossary-pop strong { display: block; color: var(--sl-color-white); }

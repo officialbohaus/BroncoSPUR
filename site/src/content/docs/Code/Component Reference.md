@@ -43,6 +43,7 @@ In MIPS: the PC + 4 adder and the branch-target adder.
 **Example**
 
 ```ts
+// [!link /'Adder'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Arithmetic/Adder.ts] The Adder component's source
 { id: 'pcAdd', type: 'Adder' }
 ```
 
@@ -72,6 +73,7 @@ result is 0. The op codes are P&H's 4-bit ALU control codes.
 **Example**
 
 ```ts
+// [!link /'Alu'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Arithmetic/Alu.ts] The Alu component's source
 { id: 'alu', type: 'Alu' }
 ```
 
@@ -104,6 +106,7 @@ into the ALU's 4-bit op code. The second level of P&H's two-level decode.
 **Example**
 
 ```ts
+// [!link /'AluControl'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Control/AluControl.ts] The AluControl component's source
 { id: 'aluControl', type: 'AluControl' }
 ```
 
@@ -146,6 +149,7 @@ plus `addi`), from a decode table stored as data.
 **Example**
 
 ```ts
+// [!link /'Control'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Control/Control.ts] The Control component's source
 { id: 'control', type: 'Control' }
 ```
 
@@ -186,6 +190,7 @@ Its state is each signal's value. `Simulator.set(id, name, value)` changes one
 **Example**
 
 ```ts
+// [!link /'SwitchBank'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Control/SwitchBank.ts] The SwitchBank component's source
 { id: 'control', type: 'SwitchBank', params: { signals: { sel: 1, ALUOp: 2 } } }
 ```
 
@@ -222,6 +227,7 @@ for building datapaths out of gates.
 **Example**
 
 ```ts
+// [!link /'And'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/And.ts] The And component's source
 { id: 'branchAnd', type: 'And', params: { width: 1 } }
 ```
 
@@ -249,12 +255,14 @@ A two-input multiplexer: passes `b` through when `sel` is 1, and `a` when it's 0
 **Example**
 
 ```ts
+// [!link /'Mux2'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/Mux2.ts] The Mux2 component's source
 { id: 'aluSrcMux', type: 'Mux2' }
 ```
 
 **Example**
 
 ```ts
+// [!link /'Mux2'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/Mux2.ts] The Mux2 component's source
 { id: 'regDstMux', type: 'Mux2', params: { width: 5 } }
 ```
 
@@ -284,6 +292,7 @@ not for building datapaths out of gates.
 **Example**
 
 ```ts
+// [!link /'Nand'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/Nand.ts] The Nand component's source
 { id: 'nand1', type: 'Nand', params: { width: 1 } }
 ```
 
@@ -318,6 +327,7 @@ for building datapaths out of gates.
 **Example**
 
 ```ts
+// [!link /'Nor'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/Nor.ts] The Nor component's source
 { id: 'nor1', type: 'Nor', params: { width: 1 } }
 ```
 
@@ -348,6 +358,7 @@ A bitwise NOT: inverts every bit of `a`, within its width.
 **Example**
 
 ```ts
+// [!link /'Not'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/Not.ts] The Not component's source
 { id: 'not1', type: 'Not', params: { width: 1 } }
 ```
 
@@ -377,6 +388,7 @@ for building datapaths out of gates.
 **Example**
 
 ```ts
+// [!link /'Or'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/Or.ts] The Or component's source
 { id: 'or1', type: 'Or', params: { width: 1 } }
 ```
 
@@ -406,6 +418,7 @@ not for building datapaths out of gates.
 **Example**
 
 ```ts
+// [!link /'Xnor'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/Xnor.ts] The Xnor component's source
 { id: 'xnor1', type: 'Xnor', params: { width: 1 } }
 ```
 
@@ -440,6 +453,7 @@ for building datapaths out of gates.
 **Example**
 
 ```ts
+// [!link /'Xor'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Logic/Xor.ts] The Xor component's source
 { id: 'xor1', type: 'Xor', params: { width: 1 } }
 ```
 
@@ -479,6 +493,7 @@ Reads are combinational and only happen while `memRead` is 1. On the clock
 **Example**
 
 ```ts
+// [!link /'DataMem'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/State/DataMem.ts] The DataMem component's source
 { id: 'dmem', type: 'DataMem', params: { init: { 0x0: 8 } } }
 ```
 
@@ -508,6 +523,7 @@ Its state is a sparse map of byte address → word, empty until
 **Example**
 
 ```ts
+// [!link /'InstrMem'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/State/InstrMem.ts] The InstrMem component's source
 { id: 'imem', type: 'InstrMem' }
 ```
 
@@ -549,6 +565,7 @@ Reads are combinational. On the clock edge, if `regWrite` is 1, register
 **Example**
 
 ```ts
+// [!link /'RegFile'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/State/RegFile.ts] The RegFile component's source
 { id: 'regs', type: 'RegFile', params: { init: { 8: 5, 9: 7 } } }
 ```
 
@@ -582,6 +599,7 @@ On every clock edge the stored value becomes `d`; there's no write enable. `q`
 **Example**
 
 ```ts
+// [!link /'Register'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/State/Register.ts] The Register component's source
 { id: 'pc', type: 'Register' }
 ```
 
@@ -610,6 +628,7 @@ the PC.
 **Example**
 
 ```ts
+// [!link /'Constant'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Wiring/Constant.ts] The Constant component's source
 { id: 'four', type: 'Constant', params: { value: 4 } }
 ```
 
@@ -640,6 +659,7 @@ turns the branch offset, counted in words, into bytes for the branch adder.
 **Example**
 
 ```ts
+// [!link /'ShiftLeft2'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Wiring/ShiftLeft2.ts] The ShiftLeft2 component's source
 { id: 'shl2', type: 'ShiftLeft2' }
 ```
 
@@ -667,6 +687,7 @@ upper bits. In MIPS, the 16-bit immediate to 32 bits.
 **Example**
 
 ```ts
+// [!link /'SignExtend'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Wiring/SignExtend.ts] The SignExtend component's source
 { id: 'signExt', type: 'SignExtend' }
 ```
 
@@ -695,6 +716,7 @@ A bit-field tap: passes bits `hi` down to `lo` of its input through, shifted dow
 **Example**
 
 ```ts
+// [!link /'Slice'/ https://github.com/officialbohaus/BroncoSPUR/blob/main/src/sim/components/Wiring/Slice.ts] The Slice component's source
 { id: 'rs', type: 'Slice', params: { hi: 25, lo: 21 } }
 ```
 

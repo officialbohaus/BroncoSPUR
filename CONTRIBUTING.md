@@ -39,7 +39,7 @@ npm run dev        # the app at http://localhost:5173
 Then read these, in this order:
 
 1. [Vision](site/src/content/docs/Vision.md): what BroncoSPUR is becoming and the ideas that shape it.
-2. [Code overview](site/src/content/docs/Code/Overview.md): how the code is organized and where to start reading.
+2. [Code overview](site/src/content/docs/Code/Overview.mdx): how the code is organized and where to start reading.
 3. [Glossary](site/src/content/docs/Glossary.md): the project's words. Code, docs and issues use these names, so use them too.
 
 ## How work is tracked
@@ -160,6 +160,7 @@ flowchart LR
     Simulator scenarios are Vitest tests today. UI scenarios will be browser tests once Playwright is set up (#43); until then, cover what you can in Vitest and say in the PR how you checked the rest.
   - **A tweak or bug fix** gets a test that would have failed before the change, where that's practical.
 - **Update the docs the change makes untrue.** If you change how something works, fix the page in `site/src/content/docs/Code/` or `Concepts/` that describes it. If no page describes it, suggest a new page by adding it in the commit and calling it out in the PR. If the change is small enough to be documented in-line, simply state "no docs needed".
+  - **Link a Glossary term** where a reader may not know it, with an ordinary link to its entry: `[clock edge](../Glossary.md#clock-edge)`. The anchor is the term as GitHub would make a heading anchor of it: lowercase, spaces become hyphens, punctuation is dropped (`Step / Back` is `#step--back`). On the docs site the link shows the term's definition on hover, and the build fails if no such term exists. Link a term once per section, not every time it appears.
 - **Run the checks before you push:**
 
   ```sh

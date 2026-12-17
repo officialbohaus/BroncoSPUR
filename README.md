@@ -59,7 +59,7 @@ scripts/          component index generator, new-component command, wikilink con
 The project docs live in [`site/src/content/docs`](site/src/content/docs). Good places to start:
 
 - [Vision](site/src/content/docs/Vision.md): what BroncoSPUR is becoming, who it's for and the ideas behind it
-- [Code overview](site/src/content/docs/Code/Overview.md): how the code is organized and where to start reading
+- [Code overview](site/src/content/docs/Code/Overview.mdx): how the code is organized and where to start reading
 - [API Contract](site/src/content/docs/API%20Contract.md): the interface between the simulator and the UI
 - [Decisions](site/src/content/docs/Decisions/Overview.md): the settled design decisions, with the reasoning behind each
 - [Glossary](site/src/content/docs/Glossary.md): terms with a specific meaning in BroncoSPUR, such as revision and live edit

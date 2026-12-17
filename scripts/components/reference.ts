@@ -5,12 +5,27 @@ import { slug } from 'github-slugger'
 import type { ComponentDoc } from './docs.ts'
 import type { ComponentRuntime } from './load.ts'
 import { sortCategories, type ComponentFile } from './scan.ts'
+import { REPO_URL } from './paths.ts'
 
 /** Everything the sheet shows about one component. */
 type ReferenceEntry = ComponentFile & { doc: ComponentDoc; runtime: ComponentRuntime }
 
 /** Text for a Markdown table cell: one line, pipes escaped. */
 const cell = (text: string) => text.replace(/\s*\n\s*/g, ' ').replaceAll('|', '\\|') || '—'
+
+/**
+ * An example's lines, with the docs site's code link (starlight-codeblocks) from the component's
+ * type name to its file on GitHub, above the line that names it. An example of another type gets none.
+ */
+function sourceLinked(example: string, e: ReferenceEntry): string[] {
+    const lines = example.split('\n')
+    const at = lines.findIndex(l => l.includes(`'${e.type}'`))
+    if (at >= 0) {
+        const indent = lines[at].match(/^\s*/)![0]
+        lines.splice(at, 0, `${indent}// [!link /'${e.type}'/ ${REPO_URL}/blob/main/src/sim/components/${encodeURI(e.path)}] The ${e.type} component's source`)
+    }
+    return lines
+}
 
 /** One component's section. */
 function section(e: ReferenceEntry): string {
@@ -45,7 +60,7 @@ function section(e: ReferenceEntry): string {
     }
 
     if (doc.behavior.length) out.push('**Behavior**', '', ...doc.behavior.flatMap(b => [b, '']))
-    for (const ex of doc.examples) out.push('**Example**', '', '```ts', ex, '```', '')
+    for (const ex of doc.examples) out.push('**Example**', '', '```ts', ...sourceLinked(ex, e), '```', '')
     if (doc.notes.length) out.push('**Notes**', '', ...doc.notes.map(n => `- ${n.replace(/\n/g, '\n  ')}`), '')
     return out.join('\n')
 }

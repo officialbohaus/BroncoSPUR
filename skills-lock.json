@@ -155,6 +155,13 @@
       "skillPath": "skills/in-progress/setup-ts-deep-modules/SKILL.md",
       "computedHash": "8a3136caaea8fa439521917a624496769eba40cf8c59f62b4113a0dc916288a3"
     },
+    "starlight-codeblocks": {
+      "source": "ewels/starlight-codeblocks",
+      "commit": "570171b07e76a04d74cc2a01fb1ea64ac7761ba0",
+      "sourceType": "github",
+      "skillPath": "skills/starlight-codeblocks/SKILL.md",
+      "computedHash": "1997bb60625f6549445ed35b68a1b84abf70604fc73545c5f2ae2bb332470b2b"
+    },
     "tdd": {
       "source": "mattpocock/skills",
       "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",

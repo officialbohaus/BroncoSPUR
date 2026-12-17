@@ -4,7 +4,7 @@ title: "Testing"
 
 All tests use **Vitest** and live in `test/`, mirroring `src/`. `npx vitest run` prints how many there are.
 
-```sh
+```sh title="Run the tests"
 npx vitest run                          # everything, once
 npx vitest                              # watch mode (npm test)
 npx vitest run test/sim                 # one folder
@@ -17,7 +17,7 @@ Vitest skips `.claude/` (`vite.config.ts`), so the copies of `test/` inside loca
 
 ## Coverage and CI
 
-```sh
+```sh title="Measure coverage"
 npm run coverage    # vitest run --coverage: a summary in the terminal, LCOV in coverage/lcov.info
 ```
 

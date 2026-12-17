@@ -4,7 +4,7 @@ sidebar:
   order: 0
 ---
 
-BroncoSPUR began as a computer architecture course project, presented on 2026-12-02. These pages are kept as they were, for anyone curious about where the project came from. They describe plans and schedules from that time, not the code as it is now: for that, start with [Vision](../Vision.md) and the [Code overview](../Code/Overview.md).
+BroncoSPUR began as a computer architecture course project, presented on 2026-12-02. These pages are kept as they were, for anyone curious about where the project came from. They describe plans and schedules from that time, not the code as it is now: for that, start with [Vision](../Vision.md) and the [Code overview](../Code/Overview.mdx).
 
 - [Scope](Scope.md): what the course demo included, how it differed from the proposal, and the two horizons planned around Dec 2.
 - [Checkpoints](Checkpoints.md): the day-by-day schedule up to the presentation.
