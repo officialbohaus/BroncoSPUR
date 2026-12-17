@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.docusaurus/
+starlight/src/content/docs/
+starlight/public/assets/
+docusaurus/docs/
+docusaurus/static/assets/

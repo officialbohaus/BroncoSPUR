@@ -1,0 +1,19 @@
+{
+  "name": "docs-prototype-starlight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prep": "node ../prep.mjs starlight && cp ../extra/live-alu.mdx src/content/docs/live-alu.mdx",
+    "build": "npm run prep && astro build",
+    "dev": "npm run prep && astro dev"
+  },
+  "dependencies": {
+    "@astrojs/react": "7.1.10",
+    "@astrojs/starlight": "0.43.3",
+    "astro": "7.5.2",
+    "astro-mermaid": "2.2.2",
+    "mermaid": "^11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

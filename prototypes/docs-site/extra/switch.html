@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE (#114): the same docs on two generators. ?gen=starlight|docusaurus&page=<slug> -->
+<html lang="en"><head><meta charset="utf-8"><title>Docs generator prototype</title>
+<style>
+  body{margin:0;font:14px system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}
+  header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #ccc;background:#f6f6f6}
+  header a{padding:5px 12px;border-radius:6px;border:1px solid #bbb;text-decoration:none;color:#222}
+  header a.on{background:#3b82f6;border-color:#3b82f6;color:#fff}
+  header span{color:#666;margin-left:auto}
+  iframe{flex:1;border:0;width:100%}
+</style></head>
+<body><header><b>Docs generator:</b><a id="starlight">A · Starlight</a><a id="docusaurus">B · Docusaurus</a><span id="hint"></span></header>
+<iframe id="f"></iframe>
+<script>
+  const q = new URLSearchParams(location.search)
+  const gen = q.get('gen') === 'docusaurus' ? 'docusaurus' : 'starlight'
+  const page = (q.get('page') || 'vision').replace(/^\/|\/$/g, '')
+  for (const g of ['starlight', 'docusaurus']) {
+    const a = document.getElementById(g)
+    a.href = `?gen=${g}&page=${page}`
+    if (g === gen) a.classList.add('on')
+  }
+  const f = document.getElementById('f')
+  f.src = `/${gen}/${page}${gen === 'starlight' ? '/' : ''}`
+  // Keep the page when switching, so the same page can be compared on both.
+  f.addEventListener('load', () => {
+    try {
+      const p = f.contentWindow.location.pathname.replace(`/${gen}/`, '').replace(/\/$/, '') || 'vision'
+      history.replaceState(null, '', `?gen=${gen}&page=${p}`)
+      for (const g of ['starlight', 'docusaurus']) document.getElementById(g).href = `?gen=${g}&page=${p}`
+      document.getElementById('hint').textContent = p
+    } catch {}
+  })
+</script></body></html>

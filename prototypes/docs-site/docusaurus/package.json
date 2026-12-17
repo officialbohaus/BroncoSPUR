@@ -1,0 +1,21 @@
+{
+  "name": "docs-prototype-docusaurus",
+  "private": true,
+  "scripts": {
+    "prep": "node ../prep.mjs docusaurus && cp ../extra/live-alu.docusaurus.mdx docs/live-alu.mdx",
+    "build": "npm run prep && docusaurus build --out-dir ../dist/docusaurus",
+    "start": "npm run prep && docusaurus start"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@docusaurus/theme-mermaid": "3.10.2",
+    "@easyops-cn/docusaurus-search-local": "0.55.3",
+    "@mdx-js/react": "^3.0.0",
+    "@mermaid-js/layout-elk": "^0.1.9",
+    "clsx": "^2.0.0",
+    "prism-react-renderer": "^2.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

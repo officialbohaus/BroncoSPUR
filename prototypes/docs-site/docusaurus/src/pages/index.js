@@ -1,0 +1,4 @@
+// The docs start at Vision, as the current site does.
+import { Redirect } from '@docusaurus/router'
+import useBaseUrl from '@docusaurus/useBaseUrl'
+export default function Home() { return <Redirect to={useBaseUrl('/vision')} /> }

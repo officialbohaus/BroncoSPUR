@@ -1,0 +1,11 @@
+---
+title: Live ALU (prototype)
+slug: live-alu
+sidebar:
+  order: 3
+---
+import AluDemo from '../../../../shared/AluDemo.tsx'
+
+This box runs the app's own ALU code (`src/sim/components/Arithmetic/Alu.ts`), not a copy. Change `a`, `b` or the operation: `out` and `zero` are what the simulator would put on the ALU's outputs. Try `sub` with equal operands to see `zero` go to 1, which is how `beq` tests equality.
+
+<AluDemo client:load />
