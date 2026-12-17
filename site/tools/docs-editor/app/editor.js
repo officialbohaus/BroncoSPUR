@@ -1,13 +1,15 @@
-// The editor page's script: wires the open pages (pages.mjs), the text editor, the toolbar,
-// the preview and the dev server's live notices together.
+// The editor page's script: wires the open pages (pages.mjs), the explorer, the text editor,
+// the toolbar, the preview and the dev server's live notices together.
 import { editorApi } from './api.mjs'
 import { openPages, SCRATCH } from './pages.mjs'
 import { smartInsert } from './insert.mjs'
 import { buildToolbar } from './toolbar.mjs'
 import { textBox } from './text-box.mjs'
+import { explorer } from './explorer.mjs'
+import { showMenu } from './menu.mjs'
 
 const $ = (id) => document.getElementById(id)
-const status = $('status'), preview = $('preview'), pagePicker = $('page'), banner = $('banner')
+const status = $('status'), preview = $('preview'), banner = $('banner'), main = document.querySelector('main')
 const api = editorApi()
 const pages = openPages({ api, storage: localStorage })
 const editor = textBox($('text'))
@@ -38,7 +40,9 @@ preview.addEventListener('load', () => {
     win.addEventListener('scroll', () => { scroll = win.scrollY })
 })
 
-/** Shows the active page: its text, the Save button, the banner, the format switch. */
+const files = explorer($('explorer'), { pages, onOpen: (path) => open(path), onMenu: menuFor })
+
+/** Shows the active page: its text, the Save buttons, the banner, the format switch, the marks. */
 function show() {
     const p = pages.get(pages.active)
     if (editor.text !== p.text) editor.set(p.text)
@@ -47,22 +51,16 @@ function show() {
     $('format').hidden = p.path !== SCRATCH
     $('format').value = scratchFormat
     banner.hidden = p.disk === undefined
-    refreshPicker()
+    files.marks()
     schedule()
 }
 
-// The page picker marks unsaved pages (●) and pages changed on disk (▲).
-function refreshPicker() {
-    for (const o of pagePicker.options) {
-        const p = pages.get(o.value)
-        const mark = p?.disk !== undefined ? '▲ ' : pages.isUnsaved(o.value) ? '● ' : ''
-        o.textContent = mark + (o.value === SCRATCH ? 'Scratch page' : o.value)
-    }
-    pagePicker.value = pages.active
+async function open(path) {
+    try { await pages.open(path); files.reveal(path); show(); editor.focus() } catch (err) { report(err) }
 }
 
-async function open(path) {
-    try { await pages.open(path); show(); editor.focus() } catch (err) { report(err) }
+async function refreshTree() {
+    try { files.set(await api.tree()) } catch (err) { report(err) }
 }
 
 async function save(path = pages.active) {
@@ -80,6 +78,76 @@ async function saveAll() {
         say(skipped.length ? `Saved ${saved.length}; skipped ${skipped.join(', ')}: changed on disk.` : `Saved ${saved.length} page(s).`, skipped.length > 0)
     } catch (err) { report(err) }
     show()
+}
+
+// New page: the dialog asks for a title and format; the file is named after the title.
+function newPage(folder) {
+    const dialog = $('new-page'), title = $('new-page-title'), error = $('new-page-error'), fromScratch = $('new-page-scratch')
+    $('new-page-folder').textContent = folder || 'the docs folder'
+    title.value = ''
+    error.textContent = ''
+    fromScratch.checked = pages.active === SCRATCH && pages.get(SCRATCH).text.trim() !== ''
+    fromScratch.disabled = pages.get(SCRATCH).text.trim() === ''
+    dialog.showModal()
+    dialog.querySelector('form').onsubmit = async (e) => {
+        e.preventDefault()
+        const name = title.value.trim()
+        if (!name) { error.textContent = 'Give the page a title.'; return }
+        if (/[/\\]/.test(name)) { error.textContent = 'A title can\'t contain / or \\.'; return }
+        const path = `${folder ? `${folder}/` : ''}${name}${$('new-page-format').value}`
+        try {
+            await pages.create(path, name, { fromScratch: fromScratch.checked })
+            dialog.close()
+            await refreshTree()
+            files.reveal(path)
+            show()
+            say(`Created ${path}`)
+        } catch (err) { error.textContent = err.message }
+    }
+    $('new-page-cancel').onclick = () => dialog.close()
+    title.oninput = () => { error.textContent = '' }
+}
+
+async function newFolder(parent) {
+    const name = prompt(`New folder in ${parent || 'the docs folder'}:`)?.trim()
+    if (!name) return
+    const path = parent ? `${parent}/${name}` : name
+    try {
+        await api.mkdir(path)
+        await refreshTree()
+        say(parent ? `Created ${path}` : `Created ${path}, with a sidebar group in site/src/sidebar.json`)
+    } catch (err) { report(err) }
+}
+
+async function deleteEntry(kind, path) {
+    if (kind === 'page') {
+        const unsaved = pages.isUnsaved(path) ? ' Its unsaved changes are lost too.' : ''
+        if (!confirm(`Delete ${path}?${unsaved} (git can bring the file back.)`)) return
+        try { await pages.remove(path) } catch (err) { return report(err) }
+    } else {
+        if (!confirm(`Delete the empty folder ${path}?`)) return
+        try { await api.remove(path) } catch (err) { return report(err) }
+    }
+    await refreshTree()
+    show()
+    say(`Deleted ${path}`)
+}
+
+function menuFor(e, { kind, path }) {
+    if (kind === 'scratch') return
+    if (kind === 'root') return showMenu(e, [
+        { label: 'New page…', run: () => newPage('') },
+        { label: 'New folder…', run: () => newFolder('') },
+    ])
+    if (kind === 'folder') return showMenu(e, [
+        { label: 'New page…', run: () => newPage(path) },
+        { label: 'New folder…', run: () => newFolder(path) },
+        '-',
+        { label: 'Delete…', run: () => deleteEntry('folder', path) },
+    ])
+    showMenu(e, [
+        { label: 'Delete…', run: () => deleteEntry('page', path) },
+    ])
 }
 
 editor.onChange((text) => { pages.edit(pages.active, text); show() })
@@ -104,37 +172,59 @@ $('format').addEventListener('change', (e) => {
     localStorage.setItem('docs-editor:scratch-format', scratchFormat)
     schedule()
 })
-pagePicker.addEventListener('change', () => open(pagePicker.value))
+const toggleExplorer = () => {
+    main.classList.toggle('no-explorer')
+    localStorage.setItem('docs-editor:explorer-hidden', main.classList.contains('no-explorer') ? '1' : '')
+}
+if (localStorage.getItem('docs-editor:explorer-hidden')) main.classList.add('no-explorer')
+$('toggle-explorer').addEventListener('click', toggleExplorer)
 addEventListener('keydown', (e) => {
-    if (e.key === 's' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.shiftKey ? saveAll() : save() }
+    if (!(e.metaKey || e.ctrlKey)) return
+    if (e.key === 's') { e.preventDefault(); e.shiftKey ? saveAll() : save() }
+    if (e.key === 'b') { e.preventDefault(); toggleExplorer() }
 })
 // The browser's own Leave dialog: unsaved pages are kept in storage anyway.
 addEventListener('beforeunload', (e) => { if (pages.unsavedPaths().length) e.preventDefault() })
 
-// Live notices: a changed page that's open takes the file's text, or is marked if it has unsaved text.
+// Live notices: the tree follows files added and removed; a changed page that's open takes the
+// file's text, or is marked if it has unsaved text; a page removed on disk is forgotten unless unsaved.
+let treeTimer = 0
 new EventSource('/__editor/events').addEventListener('message', async (e) => {
     const { kind, path } = JSON.parse(e.data)
-    if (kind !== 'change' && kind !== 'add') return
+    if (kind !== 'change') { clearTimeout(treeTimer); treeTimer = setTimeout(refreshTree, 150) }
     if (!pages.get(path) || path === SCRATCH) return
+    if (kind === 'remove') {
+        if (!pages.isUnsaved(path)) { pages.forget(path); show() }
+        return
+    }
     const result = pages.onDisk(path, await api.read(path))
     if (result === 'reloaded' && path === pages.active) say(`${path} changed on disk: reloaded.`)
     if (result === 'conflict') say(`${path} changed on disk while you had unsaved changes.`, true)
     if (result !== 'ignored') show()
 })
 
-// The divider sets the editor's width, as a share of the window.
-const main = document.querySelector('main')
-$('divider').addEventListener('pointerdown', (e) => {
-    main.classList.add('dragging')
-    const move = (ev) => main.style.setProperty('--split', `${Math.min(85, Math.max(15, (ev.clientX / innerWidth) * 100))}%`)
-    const up = () => { main.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up) }
-    addEventListener('pointermove', move)
-    addEventListener('pointerup', up)
-    e.preventDefault()
-})
+// The dividers set the explorer's width in pixels and the editor's as a share of the window.
+for (const divider of document.querySelectorAll('.divider')) {
+    divider.addEventListener('pointerdown', (e) => {
+        const target = divider.previousElementSibling
+        const left = target.getBoundingClientRect().left
+        main.classList.add('dragging')
+        const move = (ev) => {
+            const width = Math.max(120, ev.clientX - left)
+            main.style.setProperty(divider.dataset.var, divider.dataset.var === '--explorer' ? `${Math.min(width, 480)}px` : `${Math.min(80, (width / innerWidth) * 100)}%`)
+        }
+        const up = () => { main.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up) }
+        addEventListener('pointermove', move)
+        addEventListener('pointerup', up)
+        e.preventDefault()
+    })
+}
 
-for (const p of await api.pages()) pagePicker.add(new Option(p, p))
-// Pages kept from an earlier visit may have changed on disk since.
-for (const p of pages.list()) if (p.path !== SCRATCH) pages.onDisk(p.path, await api.read(p.path).catch(() => p.base))
+await refreshTree()
+// Pages kept from an earlier visit may have changed on disk since, or gone.
+for (const p of pages.list()) {
+    if (p.path === SCRATCH) continue
+    try { pages.onDisk(p.path, await api.read(p.path)) } catch { if (!pages.isUnsaved(p.path)) pages.forget(p.path) }
+}
 await open(pages.active)
 say('Ready')

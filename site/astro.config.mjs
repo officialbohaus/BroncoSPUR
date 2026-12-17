@@ -4,11 +4,14 @@ import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
 import starlightLinksValidator from 'starlight-links-validator'
 import { linksValidatorExclude } from 'starlight-codeblocks'
+import { readFileSync } from 'node:fs'
 import { BASE, REPO_URL, SITE, docsIntegrations, docsMarkdown, docsStarlight } from './src/docs-pipeline.mjs'
 
 // Starlight matches directory against the page's file path, case and all, so it's the folder's name.
 const group = (label, directory, collapsed = false) => ({ label, collapsed, items: [{ autogenerate: { directory } }] })
 const look = docsStarlight()
+// The top-level folders' sidebar groups, in order; the docs editor adds and renames them.
+const groups = JSON.parse(readFileSync(new URL('./src/sidebar.json', import.meta.url), 'utf8'))
 
 export default defineConfig({
     site: SITE,
@@ -27,8 +30,7 @@ export default defineConfig({
             head: look.head,
             sidebar: [
                 { label: 'Project', items: ['vision', 'api-contract', 'glossary'] },
-                group('Decisions', 'Decisions'), group('Concepts', 'Concepts'), group('Code', 'Code'),
-                group('UML', 'UML'), group('History', 'History'), group('Reviews', 'Reviews', true),
+                ...groups.map((g) => group(g.label, g.directory, g.collapsed)),
             ],
             // The validator comes after codeblocks() and must skip the links it adds.
             plugins: [...look.plugins, starlightLinksValidator({ errorOnInvalidHashes: true, exclude: linksValidatorExclude })],

@@ -13,6 +13,7 @@ import { DOCS_DIR } from '../../../src/docs-pipeline.mjs'
 import { docsFs } from './docs-fs.mjs'
 import { drafts as makeDrafts } from './drafts.mjs'
 import { docsEvents } from './events.mjs'
+import { sidebarFile } from './sidebar.mjs'
 import { editorRoutes } from './routes.mjs'
 
 export { DRAFTS_DIR } from './drafts.mjs'
@@ -26,7 +27,7 @@ export default function editorServer() {
             // Each start begins clean: drafts from an earlier run would linger in the preview's sidebar.
             'astro:config:setup': () => drafts.reset(),
             'astro:server:setup': ({ server }) => {
-                const docs = docsFs(DOCS_DIR)
+                const docs = docsFs(DOCS_DIR, { sidebar: sidebarFile() })
                 const events = docsEvents(DOCS_DIR, server.watcher)
                 server.middlewares.use((req, res, next) => {
                     const { pathname } = new URL(req.url, 'http://x')

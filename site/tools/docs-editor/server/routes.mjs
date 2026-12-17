@@ -1,6 +1,10 @@
 // The editor's HTTP routes under /__editor/, a thin layer over docs-fs and drafts:
 //
 //   GET  pages                         every docs page's path
+//   GET  tree                          { folders, pages }: the explorer's tree
+//   POST page {path, text}             creates a page: 409 if it exists, 422 no title
+//   POST folder {path}                 creates a folder (and a sidebar group at the top level)
+//   DELETE entry?path                  deletes a page, or a folder holding no files
 //   GET  page?path                     a page's text
 //   PUT  page {path, text, base, force} saves it: 200 { base }, 409 { disk } changed on disk, 422 no title
 //   POST draft {path, text}            writes the preview's draft: { url }
@@ -28,7 +32,11 @@ const send = (res, status, body) => {
 export function editorRoutes({ docs, drafts, events }) {
     const routes = {
         'GET pages': () => docs.pages(),
+        'GET tree': () => docs.tree(),
         'GET page': ({ query }) => docs.read(query.get('path')),
+        'POST page': ({ body }) => docs.create(body.path, body.text),
+        'POST folder': ({ body }) => docs.mkdir(body.path),
+        'DELETE entry': ({ query }) => docs.remove(query.get('path')),
         'PUT page': ({ body }) => docs.save(body.path, body.text, body.base, { force: body.force }),
         'POST draft': ({ body }) => drafts.write(body.path, body.text),
     }

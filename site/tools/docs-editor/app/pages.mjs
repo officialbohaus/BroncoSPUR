@@ -9,9 +9,21 @@
 export const SCRATCH = 'Scratch.mdx'
 
 /**
+ * A new page's text: the body with title set in its frontmatter (added if it has none).
+ * Quotes keep a title with a colon or # valid YAML.
+ */
+export function newPageText(title, body = '') {
+    const line = `title: ${JSON.stringify(title)}`
+    const m = body.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/)
+    if (!m) return `---\n${line}\n---\n\n${body}`
+    const fields = /^title:.*$/m.test(m[1]) ? m[1].replace(/^title:.*$/m, line) : `${line}\n${m[1]}`
+    return `---\n${fields}\n---${m[2]}${body.slice(m[0].length)}`
+}
+
+/**
  * @typedef {{ path: string, text: string, base: string, disk?: string }} Page
  *   disk: the file's text, when it changed on disk while the page had unsaved text
- * @typedef {{ read(path: string): Promise<string>, save(path: string, text: string, base: string, force?: boolean): Promise<{ base: string }> }} Api
+ * @typedef {{ read(path: string): Promise<string>, save(path: string, text: string, base: string, force?: boolean): Promise<{ base: string }>, create(path: string, text: string): Promise<{ base: string }>, remove(path: string): Promise<unknown> }} Api
  */
 
 /**
@@ -58,6 +70,34 @@ export function openPages({ api, storage, key = 'docs-editor' }) {
             active = path
             changed()
             return page(path)
+        },
+
+        /**
+         * Creates a page on disk and opens it. From the scratch page, its text becomes the
+         * page's body and the scratch page empties.
+         */
+        async create(path, title, { fromScratch = false } = {}) {
+            const scratch = page(SCRATCH)
+            const text = newPageText(title, fromScratch ? scratch.text : '')
+            const { base } = await api.create(path, text)
+            pages.set(path, { path, text: base, base })
+            if (fromScratch) scratch.text = scratch.base = ''
+            active = path
+            changed()
+            return page(path)
+        },
+
+        /** Deletes a page on disk, and forgets it here, unsaved text and all. */
+        async remove(path) {
+            await api.remove(path)
+            this.forget(path)
+        },
+
+        /** Forgets a page that's gone (deleted here or on disk); the scratch page becomes active if it was. */
+        forget(path) {
+            if (!pages.delete(path)) return
+            if (active === path) active = SCRATCH
+            changed()
         },
 
         edit(path, text) {
