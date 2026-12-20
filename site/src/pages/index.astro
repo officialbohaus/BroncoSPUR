@@ -1,5 +1,5 @@
 ---
-// The docs start at Vision. The old single-page site addressed pages by hash
+// The docs start at Start here. The old single-page site addressed pages by hash
 // (/BroncoSPUR/docs/#decisions-live-edit); this sends those links to the page's new address.
 import { getCollection } from 'astro:content'
 import { oldSlugOf } from '../slug.mjs'
@@ -9,7 +9,7 @@ const pages = await getCollection('docs')
 const moved = Object.fromEntries(pages.map((p) => [oldSlugOf(p.filePath.replace(/^.*?src\/content\/docs\//, '')), `${base}/${p.id}/`]))
 // The old site's generated gallery page, now History/Mockups.
 moved.mockups = `${base}/history/mockups/`
-const start = `${base}/vision/`
+const start = `${base}/start-here/`
 ---
 <!doctype html>
 <html lang="en">

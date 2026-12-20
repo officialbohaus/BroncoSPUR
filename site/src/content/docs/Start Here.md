@@ -94,14 +94,13 @@ Add an entry for `Increment` to `registry` in `src/ui/canvas/registry.ts`: its t
 
 #### 4. Test it
 
-Write `test/sim/increment.test.ts`. Check that it adds one, that it wraps at the width (the 32-bit maximum gives 0, and a 4-bit `Increment` turns 15 into 0), that `describe()` reports its ports at the width it was given, and that it works inside a real `Simulator`. ([Test it and regenerate](Code/Adding%20a%20Component.md#5-test-it-and-regenerate))
+Write `test/sim/increment.test.ts`. Check that it adds one, that it wraps at the width (the 32-bit maximum gives 0, and a 4-bit `Increment` turns 15 into 0), and that it works inside a real `Simulator`. ([Test it and regenerate](Code/Adding%20a%20Component.md#5-test-it-and-regenerate))
 
 <details>
 <summary>Show the answer</summary>
 
 ```ts title="test/sim/increment.test.ts"
 import { describe, expect, test } from 'vitest'
-import { describe as describePorts } from '#src/sim/library.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import increment from '#src/sim/components/Arithmetic/Increment.ts'
 
@@ -113,13 +112,6 @@ describe('Increment', () => {
     test('wraps around at the width', () => {
         expect(increment().evaluate({ in: 0xFFFFFFFF }, undefined)).toEqual({ out: 0 })
         expect(increment({ width: 4 }).evaluate({ in: 15 }, undefined)).toEqual({ out: 0 })
-    })
-
-    test('reports its ports at the width it was given', () => {
-        expect(describePorts('Increment', { width: 8 })).toEqual({
-            inputs: [{ name: 'in', width: 8 }],
-            outputs: [{ name: 'out', width: 8 }],
-        })
     })
 
     test('counts a register up by one each clock edge', () => {
@@ -144,11 +136,11 @@ npm run gen:components
 npx vitest run
 ```
 
-The first command rewrites the component index and the [Component Reference](Code/Component%20Reference.md). Run `npm run docs:dev` and you'll find `Increment` under Arithmetic, written from your doc comment. Every test should now pass.
+The first command rewrites the component index and the [Component Reference](Code/Component%20Reference.md). Run `npm install --prefix site` once (the docs site has its own packages), then `npm run docs:dev`, and you'll find `Increment` under Arithmetic, written from your doc comment. Every test should now pass.
 
 #### 6. See it on the canvas
 
-The app can't place components from a menu yet, so add `Increment` to the PC incrementer's code in `src/templates/stub.ts`. You need three things: a component with an id, a wire from `pc.q` into its input, and a position in `layout.nodes`. Then run `npm run dev`, open the PC incrementer and step: your component shows the PC plus one.
+The app can't place components from a menu yet, so add `Increment` to the PC incrementer's code in `src/templates/stub.ts`. This step gets simpler once components can be placed from the library ([#4](https://github.com/officialbohaus/BroncoSPUR/issues/4), [#31](https://github.com/officialbohaus/BroncoSPUR/issues/31)). You need three things: a component with an id, a wire from `pc.q` into its input, and a position in `layout.nodes`. Then run `npm run dev`, open the PC incrementer and step: your component shows the PC plus one.
 
 <details>
 <summary>Show the answer</summary>
@@ -166,9 +158,11 @@ The app can't place components from a menu yet, so add `Increment` to the PC inc
 
 ## What next
 
-Throw the practice away:
+Throw the practice away. Commit it first: uncommitted changes would follow you to `main`.
 
 ```sh
+git add -A
+git commit -m "Practice: Increment"
 git switch main
 git branch -D practice-increment
 ```

@@ -58,7 +58,7 @@ export const comp = ({ width = 32, initial = 0 } = {}): ComponentDef<number> => 
 
 ### `inputs` / `outputs`
 
-The names and bit [widths](../Glossary.md#width) of the component's ports. Any destructured param can be used here, so a component can have ports of different widths:
+The names and bit [widths](../Glossary.md#width) of the component's ports. Any destructured [param](../Glossary.md#param) can be used here, so a component can have ports of different widths:
 
 ```ts
 const comp = ({ w1 = 32, w2 = 16 } = {}) => ({
