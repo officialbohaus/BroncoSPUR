@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, test } from 'vitest'
-import { describe as describePorts } from '#src/sim/library.ts'
+import { describe as describePorts, library } from '#src/sim/library.ts'
 import type { ComponentDef } from '#src/sim/types.ts'
 import { stub } from '#src/templates/stub.ts'
 import { portsOf, type Visual } from '#src/ui/canvas/registry.ts'
@@ -41,6 +41,7 @@ const literal = (line: string): any => new Function(`return (${line.trim().repla
 const withoutDocComment = (src: string) => src.split('\n').filter((l) => l.trim() && !/^\s*(\/\*\*|\*)/.test(l))
 
 const INCREMENT = 'src/sim/components/Arithmetic/Increment.ts'
+const INCREMENT_TEST = 'test/sim/increment.test.ts'
 
 // A temp folder inside the repo (node_modules is ignored), so the answer's #src imports resolve.
 const CACHE = fileURLToPath(new URL('../../node_modules/.cache/start-here/', import.meta.url))
@@ -49,14 +50,25 @@ afterAll(() => {
     for (const dir of made) rmSync(dir, { recursive: true })
 })
 
-async function incrementAnswer(): Promise<(params?: { width?: number }) => ComponentDef> {
-    mkdirSync(CACHE, { recursive: true })
-    const dir = mkdtempSync(CACHE)
-    made.push(dir)
-    const file = join(dir, 'Increment.ts')
-    writeFileSync(file, answer(INCREMENT))
-    return (await import(/* @vite-ignore */ file)).default
-}
+const importLine = `from '#src/${INCREMENT.replace(/^src\//, '')}'`
+if (!answer(INCREMENT_TEST).includes(importLine))
+    throw new Error(`Start here's ${INCREMENT_TEST} answer has no import ${importLine} to point at the saved Increment`)
+// The page's Increment and its test answer, saved side by side so the test imports this Increment.
+mkdirSync(CACHE, { recursive: true })
+const dir = mkdtempSync(CACHE)
+made.push(dir)
+writeFileSync(join(dir, 'Increment.ts'), answer(INCREMENT))
+writeFileSync(join(dir, 'increment.test.ts'), answer(INCREMENT_TEST).replace(importLine, `from './Increment.ts'`))
+const increment: (params?: { width?: number }) => ComponentDef = (await import(/* @vite-ignore */ join(dir, 'Increment.ts'))).default
+
+// A reader who did the exercise already has the real Increment in the library; leave theirs alone.
+const registered = !('Increment' in library)
+if (registered) library.Increment = increment
+afterAll(() => {
+    if (registered) delete library.Increment
+})
+// Runs the page's test answer as part of this file: its Simulator case needs Increment in the library.
+await import(/* @vite-ignore */ join(dir, 'increment.test.ts'))
 
 describe('Start here: a first-hour path for new contributors', () => {
     test('Reading order', () => {
@@ -74,7 +86,6 @@ describe('Start here: a first-hour path for new contributors', () => {
 
     test('Practice component', async () => {
         // The answer does what the page says: adds one, kept to width bits.
-        const increment = await incrementAnswer()
         const def = increment()
         expect(def.evaluate({ in: 0 }, undefined)).toEqual({ out: 1 })
         expect(def.evaluate({ in: 0xffffffff }, undefined)).toEqual({ out: 0 })
