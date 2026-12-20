@@ -2,15 +2,15 @@
 title: "Components"
 ---
 
-How a component is defined, instantiated and brought to life. This was moved here from the long comment in `src/sim/components/basic.ts`.
+How a [component](../Glossary.md#component) is defined, instantiated and brought to life. This was moved here from the long comment in `src/sim/components/basic.ts`.
 
 ## Four pieces
 
 | Piece | What it is | Holds state? |
 |---|---|---|
-| `ComponentDef` | The internal logic of a component type: its ports, `evaluate`, and optionally `clock` / `initState`. Comparable to a class in Java. | No |
+| `ComponentDef` | The internal logic of a [component type](../Glossary.md#component-type): its [ports](../Glossary.md#port), `evaluate`, and optionally `clock` / `initState`. Comparable to a class in Java. | No |
 | Factory (`adder`, `register`, …) | A function that takes a `params` object and returns a `ComponentDef`. Comparable to a constructor. | No |
-| `ComponentInstance` | A JSON object `{ id, type, params? }` that puts one specific component in a circuit. | No |
+| `ComponentInstance` | A JSON object `{ id, type, params? }` that puts one specific component in a [circuit](../Glossary.md#circuit). | No |
 | `Simulator` | Takes a `Circuit` (`ComponentInstance[]` + `Wire[]`), looks up each `type` in `library`, calls the factory with `params`, and keeps every instance's state and port values in its own Maps. | **Yes** |
 
 Why have instances at all? Picture two registers in one circuit. Their logic is identical (the same `ComponentDef`), but they are different parts of the circuit. If they shared state, there would be no point in having two. A `ComponentInstance` wraps the logic in a unique `id`, and that id names its ports (`pc.q`, `add.a`).
@@ -58,7 +58,7 @@ export const comp = ({ width = 32, initial = 0 } = {}): ComponentDef<number> => 
 
 ### `inputs` / `outputs`
 
-The names and bit widths of the component's ports. Any destructured param can be used here, so a component can have ports of different widths:
+The names and bit [widths](../Glossary.md#width) of the component's ports. Any destructured [param](../Glossary.md#param) can be used here, so a component can have ports of different widths:
 
 ```ts
 const comp = ({ w1 = 32, w2 = 16 } = {}) => ({
@@ -67,11 +67,11 @@ const comp = ({ w1 = 32, w2 = 16 } = {}) => ({
 })
 ```
 
-A wire's two ends must have exactly the same width.
+A [wire](../Glossary.md#wire)'s two ends must have exactly the same width.
 
 ### `combInputs`
 
-The inputs that affect the outputs *within the same cycle* (combinational paths). The simulator uses them to topologically sort components, so that each component is evaluated after the components feeding it. A register lists none, because its output depends only on its stored state. That's why loops through a register are allowed, while a loop made purely of combinational paths is an error.
+The inputs that affect the outputs *within the same [cycle](../Glossary.md#cycle)* (combinational paths). The simulator uses them to topologically sort components, so that each component is evaluated after the components feeding it. A register lists none, because its output depends only on its stored state. That's why loops through a register are allowed, while a loop made purely of combinational paths is an error.
 
 ### `initState?: () => S`
 
@@ -83,4 +83,4 @@ Computes the outputs from the current inputs and state. It receives **one object
 
 ### `clock?(inputs, state): S`
 
-What happens on the clock edge. It returns the *next* state, computed from the current inputs and state. Components without it are purely combinational. See [Simulation Semantics](../Decisions/Simulation%20Semantics.md) for how all clocks commit together.
+What happens on the [clock edge](../Glossary.md#clock-edge). It returns the *next* state, computed from the current inputs and state. Components without it are purely combinational. See [Simulation Semantics](../Decisions/Simulation%20Semantics.md) for how all clocks commit together.
