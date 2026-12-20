@@ -2,7 +2,7 @@
 title: "Adding a Component"
 ---
 
-How to add a component type to the sim, and what happens behind the scenes when you do. The short version: **add one file**, fill in its doc comment, give it a UI registry entry, and the rest is generated. The reasons are in [Component Registration](../Decisions/Component%20Registration.md); what a component *is* (a factory returning a `ComponentDef`) is in [Component Library](Component%20Library.md) and [Components](../Concepts/Components.md). Every existing component is listed in the generated [Component Reference](Component%20Reference.md).
+How to add a component type to the sim, and what happens behind the scenes when you do. The short version: **add one file**, fill in its doc comment, give it a UI registry entry, and the rest is generated. The reasons are in [Component Registration](../Decisions/Component%20Registration.md); what a component *is* (a factory returning a `ComponentDef`) is in [Component Library](Component%20Library.md) and [Components](../Concepts/Components.mdx). Every existing component is listed in the generated [Component Reference](Component%20Reference.md).
 
 ## The steps
 
