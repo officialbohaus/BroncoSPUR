@@ -12,8 +12,8 @@ How the code is organized, how data flows through it, and where to start reading
 
 BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has two halves that only meet at a small, written contract:
 
-- **The simulator** (`src/sim/`) knows nothing about React or the screen. It turns circuit JSON into a running `Simulator` you can step, rewind and query.
-- **The UI** (`src/ui/` and `src/App.tsx`) knows nothing about how components compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [API Contract](../API%20Contract.md).
+- **The simulator** (`src/sim/`) knows nothing about React or the screen. It turns [circuit](../Glossary.md#circuit) JSON into a running `Simulator` you can [step, rewind](../Glossary.md#step--back) and query.
+- **The UI** (`src/ui/` and `src/App.tsx`) knows nothing about how [components](../Glossary.md#component) compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [API Contract](../API%20Contract.md).
 
 The seam is the circuit file: `{ version, components, wires, layout }`. The simulator reads `components` and `wires` and ignores `layout`; the UI reads all of it.
 
@@ -134,6 +134,7 @@ flowchart TB
   - index.css theme tokens, page layout, header and errors; each ui/ folder has its own .css, loaded in main.tsx's order
 - test/ mirrors src/ (test/sim, test/ui, test/templates)
   - tools/docs-editor/ the docs editor's tests, on a temporary docs folder
+  - docs/ tests that keep a docs page true to the code (Start here's answers)
 - site/ the docs site (Starlight): these pages are in site/src/content/docs/
   - astro.config.mjs the site's config: its sidebar comes from src/sidebar.json
   - src/
@@ -166,8 +167,8 @@ flowchart TB
 ## Conventions
 
 - **Imports** use the `#src/*` alias (defined under `imports` in `package.json`), with the `.ts` extension: `import { Simulator } from '#src/sim/simulator.ts'`. The [API Contract](../API%20Contract.md) also mentions `#sim/*`.
-- **Values are unsigned numbers**, already truncated to their port's width. Anything signed (decimal display, `slt`) converts explicitly with `toSigned(v, width)`.
-- **Ports are named `"componentId.portName"`** everywhere: wires, `get()`, the UI's format and change maps, and React Flow handles (handle id = port name). Component ids can't contain `.`.
+- **Values are unsigned numbers**, already truncated to their [port](../Glossary.md#port)'s [width](../Glossary.md#width). Anything signed (decimal display, `slt`) converts explicitly with `toSigned(v, width)`.
+- **Ports are named `"componentId.portName"`** everywhere: [wires](../Glossary.md#wire), `get()`, the UI's format and change maps, and React Flow handles (handle id = port name). Component ids can't contain `.`.
 - **The UI never mutates the sim's objects.** It calls `step`/`back`/`reset`/`load`, and reads through `get` and `inspect` (which returns copies).
 - **Tests mirror `src/`**, one file per module, run with Vitest. See [Testing](Testing.md).
 - **Decisions get written down.** When code settles something non-obvious (a libavoid option, a UI rule), the matching note under Decisions is updated in the same change.

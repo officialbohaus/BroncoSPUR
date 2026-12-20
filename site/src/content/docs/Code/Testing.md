@@ -2,7 +2,7 @@
 title: "Testing"
 ---
 
-All tests use **Vitest** and live in `test/`, mirroring `src/` (and `site/tools/` in `test/tools/`). `npx vitest run` prints how many there are.
+All tests use **Vitest** and live in `test/`, mirroring `src/` (and `site/tools/` in `test/tools/`, docs pages in `test/docs/`). `npx vitest run` prints how many there are.
 
 ```sh title="Run the tests"
 npx vitest run                          # everything, once
@@ -96,6 +96,14 @@ The [Docs Editor](Docs%20Editor.md)'s tests. `harness.ts` runs the editor's real
 | `links.test.ts` | Finding links (not in code), fences, resolving a link from its page, `moved`, `relinkText`, `brokenLinks` |
 | `paths.test.ts` | The browser-safe path helpers: `dirname`, `basename`, `normalize`, `join`, `relative` |
 | `insert.test.ts` | Smart insert: finding the code block, comment syntax per language, fence and comment features, examples outside a block, `.mdx`-only features refused on `.md` |
+
+### Docs pages (`test/docs/`)
+
+Tests that keep a docs page true to the code. Each scenario is a test of the same name.
+
+| File | Covers |
+|---|---|
+| `startHere.test.ts` | [Start here](../Start%20Here.md): the reading order (three pages, each with a reason, after trying the PC incrementer); the practice answers agree with the code: `Increment` adds one and wraps at its width, it differs from the `new:component` template only in its doc comment, `evaluate` and imports, its registry entry places exactly its ports, and its stub wire joins real ports |
 
 ## Guard tests
 

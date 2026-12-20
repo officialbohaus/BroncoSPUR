@@ -29,7 +29,7 @@ export default defineConfig({
             customCss: docsStarlightOptions.customCss,
             head: docsStarlightOptions.head,
             sidebar: [
-                { label: 'Project', items: ['vision', 'api-contract', 'glossary'] },
+                { label: 'Project', items: ['start-here', 'vision', 'api-contract', 'glossary'] },
                 ...groups.map((g) => group(g.label, g.directory, g.collapsed)),
             ],
             // The validator comes after codeblocks() and must skip the links it adds.

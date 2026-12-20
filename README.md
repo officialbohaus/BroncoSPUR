@@ -15,6 +15,8 @@ npm install
 npm run dev        # start the app at http://localhost:5173
 ```
 
+New to the code? [Start here](site/src/content/docs/Start%20Here.md) takes you from a fresh clone to your first issue in about an hour.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the dev server with hot reload |
@@ -58,6 +60,7 @@ scripts/          component index generator, new-component command, wikilink con
 
 The project docs live in [`site/src/content/docs`](site/src/content/docs). Good places to start:
 
+- [Start here](site/src/content/docs/Start%20Here.md): your first hour, from running the app to building a practice component
 - [Vision](site/src/content/docs/Vision.md): what BroncoSPUR is becoming, who it's for and the ideas behind it
 - [Code overview](site/src/content/docs/Code/Overview.mdx): how the code is organized and where to start reading
 - [API Contract](site/src/content/docs/API%20Contract.md): the interface between the simulator and the UI

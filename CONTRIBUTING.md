@@ -1,6 +1,6 @@
 # Contributing to BroncoSPUR
 
-Thanks for helping. This page takes you from "I'd like to help" to a pull request that's ready to merge. It assumes you know the single-cycle MIPS datapath from a computer architecture course, but not this codebase.
+Thanks for helping. This page takes you from "I'd like to help" to a pull request that's ready to merge. It assumes you know the single-cycle MIPS datapath from a computer architecture course, but not this codebase. If this is your first time here, set up the repo with [Before you start](#before-you-start), then work through [Start here](site/src/content/docs/Start%20Here.md) before you pick an issue.
 
 If something here is unclear or doesn't work, ask in [Discussions › Q&A](https://github.com/officialbohaus/BroncoSPUR/discussions/categories/q-a). Your question will probably help the next person too.
 
@@ -37,11 +37,7 @@ npm run dev        # the app at http://localhost:5173
 | `npm run docs:build` | Builds the docs site, failing on a broken link between pages; run `npm install --prefix site` once first |
 | `npm run docs:editor` | The recommended way to write docs pages: opens the docs editor at http://localhost:4330/editor/, with Markdown on the left, the page as the docs site renders it on the right, and a toolbar for the starlight-codeblocks features ([Docs Editor](site/src/content/docs/Code/Docs%20Editor.md)); run `npm install --prefix site` once first |
 
-Then read these, in this order:
-
-1. [Vision](site/src/content/docs/Vision.md): what BroncoSPUR is becoming and the ideas that shape it.
-2. [Code overview](site/src/content/docs/Code/Overview.mdx): how the code is organized and where to start reading.
-3. [Glossary](site/src/content/docs/Glossary.md): the project's words. Code, docs and issues use these names, so use them too.
+Then follow [Start here](site/src/content/docs/Start%20Here.md): what to read first, and a practice component to build before your first real change.
 
 ## How work is tracked
 
