@@ -103,7 +103,7 @@ Tests that keep a docs page true to the code. Each scenario is a test of the sam
 
 | File | Covers |
 |---|---|
-| `startHere.test.ts` | [Start here](../Start%20Here.md): the reading order (three pages, each with a reason, after trying the PC incrementer); the practice answers agree with the code: `Increment` adds one and wraps at its width, it differs from the `new:component` template only in its doc comment, `evaluate` and imports, its registry entry places exactly its ports, and its stub wire joins real ports |
+| `startHere.test.ts` | [Start here](../Start%20Here.md): the reading order (three pages, each with a reason, after trying the PC incrementer); the practice answers agree with the code: `Increment` adds one and wraps at its width, it differs from the `new:component` template only in its doc comment, `evaluate` and imports, its registry entry places exactly its ports, its stub wire joins real ports, and the page's own test answer runs and passes |
 
 ## Guard tests
 
