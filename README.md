@@ -63,7 +63,7 @@ The project docs live in [`site/src/content/docs`](site/src/content/docs). Good 
 - [API Contract](site/src/content/docs/API%20Contract.md): the interface between the simulator and the UI
 - [Decisions](site/src/content/docs/Decisions/Overview.md): the settled design decisions, with the reasoning behind each
 - [Glossary](site/src/content/docs/Glossary.md): terms with a specific meaning in BroncoSPUR, such as revision and live edit
-- [Components](site/src/content/docs/Concepts/Components.md): how a component is defined and simulated
+- [Components](site/src/content/docs/Concepts/Components.mdx): how a component is defined and simulated
 
 The pages are plain Markdown, and they're published as the [docs site](https://officialbohaus.github.io/BroncoSPUR/docs/), built with [Starlight](https://starlight.astro.build/).
 

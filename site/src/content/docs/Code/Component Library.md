@@ -2,7 +2,7 @@
 title: "Component Library"
 ---
 
-`src/sim/components/`, `src/sim/shared/`, `src/sim/library.ts`, `src/sim/params.ts`, `src/sim/bits.ts`, `src/sim/types.ts`, owned by Brad. What a component is, how the library exposes them, the bit helpers and the types. The components themselves are listed in the generated [Component Reference](Component%20Reference.md). For *why* components are factories returning a `ComponentDef`, read [Components](../Concepts/Components.md) first.
+`src/sim/components/`, `src/sim/shared/`, `src/sim/library.ts`, `src/sim/params.ts`, `src/sim/bits.ts`, `src/sim/types.ts`, owned by Brad. What a component is, how the library exposes them, the bit helpers and the types. The components themselves are listed in the generated [Component Reference](Component%20Reference.md). For *why* components are factories returning a `ComponentDef`, read [Components](../Concepts/Components.mdx) first.
 
 ## A component in one paragraph
 
