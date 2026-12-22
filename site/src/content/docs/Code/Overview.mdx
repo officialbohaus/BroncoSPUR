@@ -83,7 +83,7 @@ flowchart TB
   - session/
     - session.ts the Session: owns the Simulator, the document and the list of cycles; step/back/reset/set/edit
     - document.ts the circuit document: the open circuit, its layout and its program
-    - edits.ts the edits: move, bend, setLayout, loadProgram
+    - edits.ts the edits: move, bend, setLayout, rename, loadProgram
     - layout.ts a layout matched to the circuit it belongs to
     - perCycle.ts works something out once per cycle
     - changes.ts what changed on the last clock edge
@@ -129,7 +129,7 @@ flowchart TB
       - StatePanel.tsx panel sections: Registers, Data memory
       - registers.ts which registers the Registers panel lists in full
     - files/
-      - autosave.ts opens a circuit, and saves it after each edit
+      - autosave.ts opens a circuit, and saves it after each edit to its circuit or layout
       - FileMenu.tsx Import and Export
       - fileNames.ts names for downloaded and imported files
       - layoutSource.ts Copy layout: positions → template source code

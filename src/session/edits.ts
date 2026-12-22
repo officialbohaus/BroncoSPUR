@@ -47,6 +47,20 @@ export const bend = (to: string, points: readonly WirePoint[]): Edit => document
 export const setLayout = (layout: Layout): Edit => document =>
     document.layout === layout ? document : { ...document, layout }
 
+/**
+ * Names component `id`, for the screen to show instead of its id. A blank name takes the name
+ * away. Its wires, place and state stay, since they go by the id. Ignored when there's no such component.
+ */
+export const rename = (id: string, name: string): Edit => document => {
+    const next = name.trim() || undefined
+    const old = document.circuit.components.find(c => c.id === id)
+    if (!old || old.name === next) return document
+    const { type, params } = old
+    const renamed = { id, type, ...(next && { name: next }), ...(params && { params }) }
+    const components = document.circuit.components.map(c => c === old ? renamed : c)
+    return { ...document, circuit: { ...document.circuit, components } }
+}
+
 /** Loads `program`: the Session goes back to cycle 0 with it. */
 export const loadProgram = (program: LoadedProgram): Edit => document =>
     document.program === program ? document : { ...document, program }

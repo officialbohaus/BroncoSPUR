@@ -1,4 +1,4 @@
-import type { Circuit, PortType, Values } from './types.ts'
+import type { Circuit, Layout, PortType, Values } from './types.ts'
 
 /** A component's state as the outside sees it: arrays and Maps lose the methods that change them. */
 export type ReadonlyState<T> =
@@ -12,6 +12,9 @@ type DeepReadonly<T> = unknown extends T ? T : { readonly [K in keyof T]: DeepRe
 
 /** The circuit as a cycle gives it: the one the Simulator was built from, not a copy. */
 export type ReadonlyCircuit = DeepReadonly<Circuit>
+
+/** A `CircuitFile` that's only read: a circuit and its layout. */
+export type ReadonlyCircuitFile = ReadonlyCircuit & { readonly layout: Layout }
 
 /** How a circuit's ports connect, shared by every cycle of the Simulator that built it. */
 export type Wiring = {

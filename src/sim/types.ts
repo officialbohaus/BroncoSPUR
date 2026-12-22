@@ -32,7 +32,11 @@ export interface ComponentDef<S = any> {
     set?(state: S, key: string, value: number): S;
 }
 
-export type ComponentInstance = { id: string; type: string; params?: Record<string, any> };
+/**
+ * One component of a circuit. Wires, the layout and carried-over state use its `id`, which never
+ * changes. `name` is only what the screen shows instead of the id, so two may share one.
+ */
+export type ComponentInstance = { id: string; type: string; name?: string; params?: Record<string, any> };
 export type Wire = { from: string; to: string };
 export type Circuit = { version: 1; components: ComponentInstance[]; wires: Wire[]; };
 export type CircuitFile = Circuit & { layout: Layout; }; // eqv. to Circuit, but also holds layout data

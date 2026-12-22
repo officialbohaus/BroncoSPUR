@@ -40,7 +40,7 @@ Both call `analyze`, which works in this order:
 4. **`findLoops`**: if some components couldn't be ordered, finds the loops among them.
 5. **`unconnectedInputs`**: a warning for each input with nothing wired to it.
 
-**A mistake is reported once, at its cause.** Wires on an unreadable component are skipped (they only count towards an input having more than one wire), and an input whose wire is at fault isn't also called unconnected. So a misspelled type gives one problem, not one for each of its wires.
+**A mistake is reported once, at its cause.** A wire's end on an unreadable component isn't checked, since nobody knows its ports. The wire is listed only if its other end is wrong, and it still counts towards an input having more than one wire. And an input whose wire is at fault isn't also called unconnected. So a misspelled type gives one problem, not one for each of its wires.
 
 Nothing has run yet. **`start(words?, base = 0)`** makes cycle 0: every component's `initState()`, settled once. A fault that only shows in the values, such as a misaligned address, throws here.
 

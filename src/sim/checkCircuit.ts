@@ -48,9 +48,9 @@ export class CircuitError extends Error {
  * Everything wrong with a circuit, or an empty list. It never runs the circuit, so a fault
  * that depends on values (a misaligned address) shows only in `Simulator.start` or `step`.
  *
- * A mistake is reported once, at its cause: wires on a component that couldn't be read
- * aren't checked, since its ports aren't known. They still count towards an input having
- * more than one wire.
+ * A mistake is reported once, at its cause: a wire's end on a component that couldn't be read
+ * isn't checked, since its ports aren't known. The wire's other end still is, and the wire
+ * still counts towards an input having more than one.
  * @throws a plain `Error` if a component's own file is wrong (its `combInputs` names something
  * that isn't an input): that's a mistake in the code, not in the circuit.
  */
@@ -202,19 +202,21 @@ function checkWires(wires: readonly Wire[], ports: ReadonlyMap<string, PortInfo>
             if (into) into.push(wire)
             else intoInput.set(to, [wire])
         }
-        if (onUnreadable(from) || onUnreadable(to)) continue
 
-        if (!source || !dest) {
-            const missing = [source ? null : from, dest ? null : to].filter(ref => ref !== null)
+        // An end on an unreadable component isn't called missing: its ports aren't known.
+        const missing = [source || onUnreadable(from) ? null : from, dest || onUnreadable(to) ? null : to].filter(ref => ref !== null)
+        if (missing.length > 0) {
             report('missing-port', `${name} has nowhere to connect: there's no port ${missing.map(ref => `"${ref}"`).join(' or ')}.`)
             continue
         }
-        if (source.type === 'input' && dest.type === 'output') {
+        if (source?.type === 'input' && dest?.type === 'output') {
             report('wrong-direction', `${name} runs backwards: a wire goes from an output to an input.`)
             continue
         }
-        if (source.type === 'input') { report('wrong-direction', `${name} can't start at "${from}", which is an input.`); continue }
-        if (dest.type === 'output') { report('wrong-direction', `${name} can't end at "${to}", which is an output.`); continue }
+        if (source?.type === 'input') { report('wrong-direction', `${name} can't start at "${from}", which is an input.`); continue }
+        if (dest?.type === 'output') { report('wrong-direction', `${name} can't end at "${to}", which is an output.`); continue }
+        // One end is on an unreadable component, and the other is fine.
+        if (!source || !dest) continue
 
         joining.push(wire)
         const [out, into] = [source.port.width, dest.port.width]

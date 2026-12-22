@@ -13,7 +13,7 @@ type PortSides = Partial<Record<Side, string[]>>
 
 /** How one component type is drawn on the canvas. */
 export type Visual = {
-    /** The type's display name, e.g. "Mux", shown as the node's subtitle. The title is always the component id. */
+    /** The type's display name, e.g. "Mux", shown as the node's subtitle. The title is always the component's name, or its id. */
     title: string
     /** Major units are full cards with an icon; everything else is a compact pill. */
     form: 'card' | 'pill'

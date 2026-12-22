@@ -1,7 +1,8 @@
 // The open circuit, and the autosave that brings it back after a reload
 // (Decisions/Sharing.md). What's open is either a template from the header's picker or a
 // circuit imported from a file. Once it's open, the Session holds it as its document, and each
-// edit to that is written here (`onEdit`, `remember`).
+// edit to its circuit or layout is written here (`onEdit`, `remember`). The program isn't saved,
+// so picking one writes nothing.
 //
 // The autosave is one localStorage entry, an AutosaveEntry. It keeps a whole layout for
 // every template whose layout you've edited, so each keeps its own when you switch away
@@ -30,6 +31,8 @@ export type OpenCircuit = {
     home: CircuitFile
     /** The programs available to load into `Instruction Memory` components. */
     programs: Program[]
+    /** Why the imported circuit couldn't be opened, when this template opened in its place. */
+    importProblem?: string
 }
 
 /** Everything the autosave keeps: one localStorage entry. */
@@ -76,20 +79,22 @@ function opened(name: string, imported: boolean, home: CircuitFile, programs: Pr
 /**
  * The circuit `autosave` says is open. Falls back to the template `fallback`
  * when the autosave names a template that no longer exists, or the imported circuit is
- * missing or its text isn't a circuit file. One with errors in it (say, a component type
- * was renamed) opens as it is. Never throws.
+ * missing or its text can't be read as a circuit; `importProblem` then says why it can't. The
+ * autosave still has that text, since nothing here changes it. An imported circuit with errors
+ * in it (say, a component type was renamed) opens as it is. Never throws.
  */
 export function openFrom(autosave: AutosaveEntry, templates: Template[], fallback: Template): OpenCircuit {
     const { open, imported, layouts } = autosave
+    let importProblem: string | undefined
     if (open === null && imported) {
         try {
             return openImported(imported.name, parseCircuit(imported.file), imported.layout)
-        } catch {
-            // fall through to the fallback
+        } catch (e) {
+            importProblem = e instanceof Error ? e.message : String(e)
         }
     }
     const template = templates.find(t => t.name === open) ?? fallback
-    return openTemplate(template, layouts[template.name])
+    return { ...openTemplate(template, layouts[template.name]), importProblem }
 }
 
 /** `autosave` with a newly imported circuit in it, as the open one. It's kept whole, since it exists nowhere else. */
@@ -101,24 +106,33 @@ export function withImported(autosave: AutosaveEntry, name: string, circuit: Cir
  * `autosave` after an edit to the open circuit, which was opened as `open` and is now `document`.
  * A template's layout is kept unless it's the one in its code (never edited, or Reset layout),
  * so it goes on following its code, even when the layout there improves. An imported circuit is
- * kept whole: the file as imported, and its layout now.
+ * kept whole: the file as imported but with its components' names now, and its layout now.
  */
 export function remember(autosave: AutosaveEntry, open: OpenCircuit, document: CircuitDocument): AutosaveEntry {
     const { name, home } = open
-    if (open.imported) return { ...autosave, open: null, imported: { name, file: circuitJson(home), layout: document.layout } }
+    if (open.imported) {
+        // The file keeps the layout it came with, for Reset layout.
+        const file = circuitJson({ ...document.circuit, layout: home.layout })
+        return { ...autosave, open: null, imported: { name, file, layout: document.layout } }
+    }
     const layouts = { ...autosave.layouts, [name]: document.layout }
     // The same object, not an equal one: a layout dragged back to where it was is still yours.
     if (document.layout === home.layout) delete layouts[name]
     return { ...autosave, open: name, layouts }
 }
 
-/** Calls `save` with the document after each edit to it, and not after a Step; returns the function that stops it. */
+/**
+ * Calls `save` with the document after each edit to its circuit or layout; returns the function
+ * that stops it. Not after a Step or another program: neither is saved, and writing the entry
+ * anyway would replace what another tab has saved since.
+ */
 export function onEdit(session: Session, save: (document: CircuitDocument) => void): () => void {
     let last = session.document
     return session.subscribe(() => {
-        if (session.document === last) return
-        last = session.document
-        save(last)
+        const { document } = session
+        if (document.circuit === last.circuit && document.layout === last.layout) return
+        last = document
+        save(document)
     })
 }
 

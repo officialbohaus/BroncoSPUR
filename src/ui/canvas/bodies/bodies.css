@@ -76,6 +76,7 @@
 .body-s-tick.body-s-1 { fill: var(--s-tick-1); }
 .body-s-tick.body-s-in { fill: var(--s-accent-soft); }
 .body-s-tick.body-s-in.body-s-1 { fill: var(--s-accent); }
+.body-s-line { stroke: var(--s-tick-1); stroke-width: 1; }
 .body-s-funnel { fill: none; stroke: var(--s-accent); stroke-width: 0.75; stroke-linejoin: miter; stroke-miterlimit: 10; }
 .body-s-box { fill: rgba(var(--ink-rgb), 0.05); }
 .body-s-digit { font-family: var(--mono); font-size: 9.5px; fill: var(--s-accent); }

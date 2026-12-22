@@ -4,6 +4,7 @@ import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import { stateKey } from '#src/session/changes.ts'
 import { formatAddress, formatRegNumber, formatValue, formatWord, NO_VALUE, nextPanelFormat, panelFormatLabel, type PanelFormat } from '../shared/format.ts'
 import { Icon } from '../shared/Icon.tsx'
+import { nameOf } from '#src/session/document.ts'
 import { dataMemId, regFileId, touchesMemory } from '#src/session/program.ts'
 import { circuitRegisters, hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
 import { useCycle, useCircuit } from '../workbench/SessionContext.ts'
@@ -72,8 +73,8 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
 
 /**
  * The registers: first every Register component in the circuit (the PC), always listed,
- * as a chip named by its id with its width beneath and its value in short hex (`0x04`); then, in its own subsection headed
- * with the component's id, the register file's, if there is one. Of those, listed in full: the special registers, any whose value isn't its
+ * as a chip with its name and its width beneath and its value in short hex (`0x04`); then, in its own subsection headed
+ * with the component's name, the register file's, if there is one. Of those, listed in full: the special registers, any whose value isn't its
  * starting value, and any written so far (registers.ts), as a two-column grid of chips
  * like the canvas's port chips: the name (`$t0`) with its number in decimal and hex
  * beneath (`8 · 0x08`), then the value in signed decimal, which shows the full hex word
@@ -110,11 +111,11 @@ export function RegistersSection() {
                     const full = v === undefined ? NO_VALUE : formatValue(v, width, 'hex')
                     return (
                         <div key={reg} className={cx('reg-chip', changed.has(`${reg}.q`) && 'changed')}>
-                            <span className="reg-chip-name reg-chip-fixed" title={`${reg}: a ${width}-bit Register component`}>
-                                <span className="reg-chip-reg">{reg}</span>
+                            <span className="reg-chip-name reg-chip-fixed" title={`${nameOf(circuit, reg)}: a ${width}-bit Register component`}>
+                                <span className="reg-chip-reg">{nameOf(circuit, reg)}</span>
                                 <span className="reg-chip-num">{width}-bit</span>
                             </span>
-                            <span className="reg-chip-value" tabIndex={0} aria-label={`${reg} = ${short}, ${full}`}>
+                            <span className="reg-chip-value" tabIndex={0} aria-label={`${nameOf(circuit, reg)} = ${short}, ${full}`}>
                                 {short}
                                 <span className="reg-chip-hex" aria-hidden>{full}</span>
                             </span>
@@ -123,7 +124,7 @@ export function RegistersSection() {
                 })}
             </div>}
             {id && <div className="reg-file">
-                <div className="reg-subhead">Register file <span className="reg-subhead-id">{id}</span></div>
+                <div className="reg-subhead">Register file <span className="reg-subhead-id">{nameOf(circuit, id)}</span></div>
                 {!cycle && <NoValues />}
                 <div className="reg-grid">
                     {listed.map(r => {

@@ -59,10 +59,10 @@ function regRows({ id, hasValues, state, input, isActive }: Pick<BodyProps, 'id'
 /** RegFile: the registers on its read and write ports, the write row amber with its incoming value. */
 export const regFileBody: BodyDef = {
     size: { w: 214, h: TITLE_H + REG_PORTS.length * ROW_H },
-    Body({ id, hasValues, state, input, isChanged, isActive, version }) {
+    Body({ id, name, hasValues, state, input, isChanged, isActive, version }) {
         return (
             <span className="body-stack">
-                <Title title="Registers" id={id} />
+                <Title title="Registers" name={name} />
                 <span className="body-rows">
                     {regRows({ id, hasValues, state, input, isActive }).map(row => (
                         <span key={row.tag} className={cx('body-row', (row.mark === 'idle' || row.mark === 'unused') && 'body-row-idle')}>
@@ -96,13 +96,13 @@ const DRUM_OPACITY = [1, 0.55, 0.22]
 /** InstrMem: a drum of instructions around the PC, the current one's tokens linked to the datapath. */
 export const instrMemBody: BodyDef = {
     size: { w: 236, h: TITLE_H + (2 * DRUM_REACH + 1) * ROW_H },
-    Body({ id, hasValues, state, input, isChanged, version }) {
+    Body({ id, name, hasValues, state, input, isChanged, version }) {
         const mem = (state as Map<number, number> | undefined) ?? new Map<number, number>()
         const pc = input('addr') ?? 0
         const slots = Array.from({ length: 2 * DRUM_REACH + 1 }, (_, i) => pc + 4 * (i - DRUM_REACH))
         return (
             <span className="body-stack">
-                <Title title="Instruction memory" id={id} />
+                <Title title="Instruction memory" name={name} />
                 <span className="body-drum" style={{ height: (2 * DRUM_REACH + 1) * ROW_H }}>
                     {slots.map((a, i) => {
                         const d = Math.abs(i - DRUM_REACH)
@@ -153,10 +153,10 @@ function dataRows({ state, input }: Pick<SizeContext, 'state' | 'input'>): Row[]
 /** DataMem: its stored words, the one being read or written marked amber. Grows with the number of words. */
 export const dataMemBody: BodyDef = {
     size: ctx => ({ w: 196, h: TITLE_H + Math.max(1, dataRows(ctx).length) * ROW_H }),
-    Body({ id, hasValues, state, input, isChanged, version }) {
+    Body({ id, name, hasValues, state, input, isChanged, version }) {
         return (
             <span className="body-stack">
-                <Title title="Data memory" id={id} />
+                <Title title="Data memory" name={name} />
                 <Rows id={id} rows={dataRows({ state, input })} isChanged={isChanged} version={version} empty={hasValues ? 'empty' : NO_VALUE} />
             </span>
         )

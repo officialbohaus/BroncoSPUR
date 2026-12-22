@@ -75,6 +75,13 @@ describe('circuitJson and parseCircuit', () => {
         expect(parseCircuit(edited(o => { o.wires = [] })).wires).toEqual([])
     })
 
+    test('keeps a component’s name, drops a blank one, and rejects one that is not text', () => {
+        const named = parseCircuit(edited(o => { o.components[0].name = ' step '; o.components[1].name = '  ' }))
+        expect(named.components).toEqual([{ ...tiny.components[0], name: 'step' }, tiny.components[1]])
+        expect(parseCircuit(circuitJson(named))).toEqual(named)
+        expect(() => parseCircuit(edited(o => { o.components[1].name = 7 }))).toThrow(/"pc": "name" should be text/)
+    })
+
     test('a missing layout is empty, and stray or mislabelled entries are tidied', () => {
         expect(parseCircuit(edited(o => { delete o.layout })).layout).toEqual({ nodes: {} })
         const tidied = parseCircuit(edited(o => {

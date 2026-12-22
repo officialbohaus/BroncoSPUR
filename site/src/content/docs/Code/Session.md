@@ -25,7 +25,7 @@ title: "Session"
 | `layout` | Where the components and bend points are |
 | `program` | The loaded program's name and words, or `null` |
 
-A document is read-only, like a cycle. An edit makes a new one and leaves the old one as it was. It replaces only the parts it changes, so **a part that is still the same object hasn't changed**. `documentOf(file, program)` makes a document from a circuit file, and `fileOf(document)` gives the file's shape back.
+A document is read-only, like a cycle. An edit makes a new one and leaves the old one as it was. It replaces only the parts it changes, so **a part that is still the same object hasn't changed**. `documentOf(file, program)` makes a document from a circuit file, and `fileOf(document)` gives the file's shape back. `nameOf(circuit, id)` is what the screen calls a component: its name, or its id.
 
 ## Changing it: `edits.ts`
 
@@ -36,11 +36,12 @@ A document is read-only, like a cycle. An edit makes a new one and leaves the ol
 | `move({ alu: { x, y } })` | Moves components | Kept |
 | `bend('alu.a', points)` | Sets a wire's bend points; an empty list takes them away | Kept |
 | `setLayout(layout)` | Replaces the whole layout, for Reset layout | Kept |
+| `rename('pc', 'counter')` | Names a component; a blank name takes it away | Kept |
 | `loadProgram(program)` | Loads another program | Starts again at cycle 0 |
 
 - An edit that changes nothing returns the document it was given, and nobody is told.
-- After a layout edit `session.view` is the same object as before, so nothing that reads the cycle is drawn again.
-- No edit changes the components or wires yet. `edit` throws if one does, since the simulator can't be rebuilt mid-run until #7.
+- After a layout edit or a rename `session.view` is the same object as before, so nothing that reads the cycle is drawn again.
+- No edit changes how the circuit behaves yet. `edit` throws if one does (`sameBehaviour` compares the wires, and the components apart from their names), since the simulator can't be rebuilt mid-run until #7.
 
 ## The list of cycles: `session.ts`
 
@@ -50,7 +51,7 @@ The `Simulator` turns one read-only `Cycle` into the next, but doesn't know whic
 - **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
 - **`dismissError()`** clears the error and calls the subscribers. The list of cycles and `version` stay as they are.
 - **`subscribe(listener)`** calls `listener` after every change, edits included, and returns the function that stops it.
-- **A circuit that can't run** has no cycles. The constructor checks it with `checkCircuit` and, if it has an error, makes no `Simulator`. If it can be built but cycle 0 throws (a misaligned address), that becomes a `cannot-start` problem. Either way it's open: edits work, and the other actions do nothing. Loading another program can clear a `cannot-start`.
+- **A circuit that can't run** has no cycles. The constructor checks it with `checkCircuit` and, if it has an error, makes no `Simulator`. If it can be built but cycle 0 throws (a misaligned address), that becomes a `cannot-start` problem. Either way it's open: edits work, and the other actions do nothing. Loading another program tries again: if it starts, the `cannot-start` goes, and if not, the program is still loaded and the problem gives the new reason. A circuit that is running refuses a program it can't start with: `edit` throws, and the document and the run stay as they were.
 - **`epoch`** goes up on `reset()` and when a program is loaded, so a reader can clear what belonged to the old run.
 
 Its user sends it actions and edits, and reads `session.view` and `session.document`. It should keep no copy of what the `Session` holds.

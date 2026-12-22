@@ -99,9 +99,8 @@ export function positionsOf(circuit: ReadonlyCircuit, layout: Layout): Record<st
  * input has one driver; when a faulty circuit has more, the later ones get `#2`, `#3`….
  *
  * A wire with an end that isn't there, or that doesn't run from an output to an input, can't be
- * drawn, so it's left out: the list of problems has it. One on a component that can't be read is
- * drawn, because the list has that component and not its wires. (If its other end isn't there
- * either, it shows up in the list once the component is fixed.)
+ * drawn, so it's left out: the list of problems has every one of these. An end on a component
+ * that can't be read counts as there, so the wire is drawn if its other end is right.
  */
 export function toEdges(circuit: ReadonlyCircuit): WireEdge[] {
     const typeOf = new Map(circuit.components.map(c => [c.id, c.type]))

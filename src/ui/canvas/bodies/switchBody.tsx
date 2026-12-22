@@ -19,13 +19,13 @@ export const switchBankBody: BodyDef = {
     size: ({ params }) => ({ w: 136, h: HEAD + Object.keys(signalsOf(params)).length * ROW }),
     bareSides: ['right'],
     className: 'body-switches',
-    Body({ id, params, hasValues, state, portY, isActive }) {
+    Body({ id, name: title, params, hasValues, state, portY, isActive }) {
         const { set } = useSession()
         const values = (state ?? {}) as Record<string, number>
         return (
             <>
                 <span className="body-switches-head">
-                    <span className="node-title">{id}</span> <span className="body-muted">Manual control</span>
+                    <span className="node-title">{title}</span> <span className="body-muted">Manual control</span>
                 </span>
                 {Object.entries(signalsOf(params)).map(([name, width]) => {
                     const value = values[name] ?? 0
