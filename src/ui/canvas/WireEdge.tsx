@@ -123,6 +123,15 @@ function BendHandles({ id, route }: { id: string; route: Pt[] | undefined }) {
     // The point being dragged, if any.
     const dragging = useRef<number | null>(null)
     const at = (e: React.PointerEvent): Pt => snap(screenToFlowPosition({ x: e.clientX, y: e.clientY }))
+    // Saves point `i` where it is. A cancelled drag (the browser takes over a touch) does this
+    // too, or the canvas would go on showing a place that was never saved.
+    const letGo = (e: React.PointerEvent, i: number) => {
+        if (dragging.current !== i) return
+        dragging.current = null
+        // Checked first, because releasing throws when a cancel has already ended the pointer.
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
+        change(id, points, true)
+    }
 
     return (
         <EdgeLabelRenderer>
@@ -141,12 +150,8 @@ function BendHandles({ id, route }: { id: string; route: Pt[] | undefined }) {
                         const q = at(e)
                         if ((q.x !== p.x || q.y !== p.y) && !nearPort(route ?? [], q)) change(id, moveBend(points, i, q), false)
                     }}
-                    onPointerUp={e => {
-                        if (dragging.current !== i) return
-                        dragging.current = null
-                        e.currentTarget.releasePointerCapture(e.pointerId)
-                        change(id, points, true)
-                    }}
+                    onPointerUp={e => letGo(e, i)}
+                    onPointerCancel={e => letGo(e, i)}
                     onClick={e => e.stopPropagation()}
                     onDoubleClick={e => { e.stopPropagation(); change(id, removeBend(points, i), true) }} />
             ))}

@@ -115,6 +115,17 @@ describe('openFrom', () => {
         expect(openFrom({ ...EMPTY_AUTOSAVE, imported: { name: 'x', file: '{}' } }, templates, STUB).name).toBe(STUB_NAME)
     })
 
+    // #54: the default template used to open with nothing said.
+    test('an imported text that can’t be read gives the reason, and stays in the autosave', () => {
+        const autosave: AutosaveEntry = { ...EMPTY_AUTOSAVE, imported: { name: 'mine', file: '{oops' } }
+        const open = openFrom(autosave, templates, STUB)
+        expect(open.importProblem).toBe('This file isn’t valid JSON.')
+        expect(edited(autosave, open, move({ pc: { x: 1, y: 1 } })).imported).toEqual({ name: 'mine', file: '{oops' })
+        // a template that was asked for, or that replaced one that's gone, has nothing to explain
+        expect(openFrom({ ...autosave, open: MIPS_NAME }, templates, STUB).importProblem).toBeUndefined()
+        expect(openFrom({ ...EMPTY_AUTOSAVE, open: 'Gone' }, templates, STUB).importProblem).toBeUndefined()
+    })
+
     test('the fallback opens with its saved layout too', () => {
         const open = openFrom({ ...EMPTY_AUTOSAVE, open: 'Gone', layouts: { [STUB_NAME]: pcAt(7, 9) } }, templates, STUB)
         expect(open.document.layout.nodes.pc).toMatchObject({ x: 7, y: 9 })
@@ -202,6 +213,19 @@ describe('onEdit', () => {
         session.edit(move({ pc: { x: 2, y: 2 } }))
         expect(saved).toHaveLength(1)
     })
+
+    // Saving there wrote this tab's whole entry over what another tab had saved.
+    test('doesn’t save after picking a program, but does after the next edit to the layout or a name', () => {
+        const session = new Session(openTemplate(MIPS).document)
+        const saved: unknown[] = []
+        onEdit(session, d => saved.push(d))
+        session.edit(loadProgram(sumLoop))
+        expect(session.document.program).toBe(sumLoop)
+        expect(saved).toEqual([])
+        session.edit(move({ pc: { x: 1, y: 1 } }))
+        session.edit(rename('pc', 'counter'))
+        expect(saved).toHaveLength(2)
+    })
 })
 
 describe('openImported', () => {
@@ -253,7 +277,13 @@ describe('One circuit document', () => {
         const before = edited(EMPTY_AUTOSAVE, openTemplate(MIPS), move({ alu: { x: 320, y: 160 } }), bend('alu.a', [{ x: 16, y: 16 }]))
         // Reset in a later visit, so the layout being reset is one that was saved.
         const open = reopen(reload(before))
-        const after = reload(edited(before, open, setLayout(open.home.layout)))
+        const session = new Session(open.document)
+        let autosave = before
+        onEdit(session, d => { autosave = remember(autosave, open, d) })
+        session.edit(setLayout(open.home.layout))
+        expect(session.document.layout).toBe(mips.layout)
+        expect(parseCircuit(circuitJson(fileOf(session.document))).layout).toEqual(mips.layout)
+        const after = reload(autosave)
         expect(after.layouts).toEqual({})
         expect(reopen(after).document.layout).toBe(mips.layout)
     })

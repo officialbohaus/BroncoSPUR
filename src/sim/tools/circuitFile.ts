@@ -5,11 +5,11 @@
 // and so does its autosave (src/ui/files/autosave.ts), so a file and a saved circuit are read by
 // the same checks.
 import { checkCircuit } from '#src/sim/checkCircuit.ts'
-import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
+import type { ReadonlyCircuitFile } from '#src/sim/cycle.ts'
 import type { CircuitFile, ComponentInstance, ComponentPos, Layout, Wire, WirePoint } from '#src/sim/types.ts'
 
 /** The circuit as the text of a `.json` file: pretty-printed, ending in a newline. */
-export function circuitJson(circuit: ReadonlyCircuit & { readonly layout: Layout }): string {
+export function circuitJson(circuit: ReadonlyCircuitFile): string {
     const { version, components, wires, layout } = circuit
     return JSON.stringify({ version, components, wires, layout }, null, 2) + '\n'
 }

@@ -100,8 +100,8 @@ describe('rename', () => {
     })
 })
 
-describe('Session.edit', () => {
-    // Story #140.
+// Story #140. Its other scenarios are in test/ui/files/autosave.test.ts.
+describe('One circuit document', () => {
     test('Renaming a component', () => {
         const s = new Session(documentOf(stub))
         for (let i = 0; i < 5; i++) s.step()
@@ -119,7 +119,6 @@ describe('Session.edit', () => {
         expect(nameOf(s.document.circuit, 'pc')).toBe('counter')
     })
 
-    // Story #140.
     test('A layout edit keeps the run', () => {
         const s = new Session(document)
         for (let i = 0; i < 5; i++) s.step()
@@ -133,7 +132,9 @@ describe('Session.edit', () => {
         expect(s.view.cycle.number).toBe(4)
         expect(s.document.layout.nodes.alu).toMatchObject({ x: 320, y: 160 })
     })
+})
 
+describe('Session.edit', () => {
     test('tells subscribers once, and not at all when nothing changed', () => {
         const s = new Session(document)
         let heard = 0

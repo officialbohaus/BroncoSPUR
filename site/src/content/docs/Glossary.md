@@ -181,7 +181,7 @@ A card in the program strip showing one cycle's instruction and its effect; the 
 _Avoid_: trace row
 
 **Inspector**:
-The panel showing the selected component's ID, port values and state.
+The panel showing the selected component's name (or its ID when it has none), type, port values and state.
 _Avoid_: properties panel, details
 
 ## Editing and history

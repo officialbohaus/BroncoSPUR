@@ -1,4 +1,4 @@
-import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
+import type { ReadonlyCircuit, ReadonlyCircuitFile } from '#src/sim/cycle.ts'
 import type { CircuitFile, Layout } from '#src/sim/types.ts'
 
 /** A program to run: instruction words for the InstrMem, and what it's called. */
@@ -42,4 +42,4 @@ export const sameBehaviour = (a: ReadonlyCircuit, b: ReadonlyCircuit): boolean =
     })
 
 /** The document as a circuit file has it. The program isn't in the file format yet (Decisions/Circuit Document.md). */
-export const fileOf = ({ circuit, layout }: CircuitDocument): ReadonlyCircuit & { readonly layout: Layout } => ({ ...circuit, layout })
+export const fileOf = ({ circuit, layout }: CircuitDocument): ReadonlyCircuitFile => ({ ...circuit, layout })

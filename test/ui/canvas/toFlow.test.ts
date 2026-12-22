@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { stub } from '#src/templates/stub.ts'
+import { checkCircuit } from '#src/sim/checkCircuit.ts'
 import type { Circuit } from '#src/sim/types.ts'
 import { toEdges, toNodes } from '#src/ui/canvas/toFlow.ts'
 import { isControlSource } from '#src/ui/canvas/registry.ts'
@@ -73,5 +74,14 @@ describe('a circuit with errors', () => {
             { from: 'pc', to: 'add.a' }, { from: 'add.a', to: 'pc.q' }, { from: 'pc.q', to: 'add.sum' },
         ]
         expect(toEdges({ ...broken, wires })).toEqual([])
+    })
+
+    test('every wire is drawn or in the list of problems, whatever its ends are', () => {
+        const ends = ['pc.q', 'pc.d', 'pc.nope', 'zz.any', 'cut.in', 'gone.x', 'pc']
+        for (const from of ends) for (const to of ends) {
+            const circuit = { ...broken, wires: [{ from, to }] }
+            const listed = checkCircuit(circuit).some(p => p.wires.length > 0)
+            expect(toEdges(circuit).length === 1 || listed, `${from} -> ${to}`).toBe(true)
+        }
     })
 })

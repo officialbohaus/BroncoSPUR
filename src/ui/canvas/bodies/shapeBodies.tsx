@@ -101,7 +101,7 @@ export const aluBody: BodyDef = {
 // is one SVG laid out in fixed px, so nothing can be clipped:
 //   row 1  the field name
 //   row 2  a strip of every input bit, spanning the body (one tick per bit, 1s
-//          brighter, the sliced range in lime)
+//          brighter, the sliced range in lime), or a plain line when there are no values
 //   lens + leaders  a magnification drawing: an outline around the range on the
 //          strip, and lines from its corners to...
 //   row 3  a translucent box holding the sliced bits written out (zoomed in, you see
@@ -191,10 +191,11 @@ export const sliceBody: BodyDef = {
                     role="img" aria-label={`${name} = bits ${L.hi} to ${L.lo} = ${hasValues ? picked.map(b => b.bit).join('') : NO_VALUE}`}>
                     <title>{`${name} = bits [${L.hi}:${L.lo}] of the instruction`}</title>
                     <text x={0} y={NAME_BASELINE} className="body-s-name">{name}</text>
-                    {bits.map(({ index, bit }) => (
+                    {/* Without values, a line in place of the ticks: dark ticks would read as zeros. */}
+                    {hasValues ? bits.map(({ index, bit }) => (
                         <rect key={index} x={L.tickX(index)} y={STRIP_Y} width={L.tickW} height={STRIP_H}
                             className={cx('body-s-tick', bit === 1 && 'body-s-1', inRange(index) && 'body-s-in')} />
-                    ))}
+                    )) : <line x1={0} y1={STRIP_Y + STRIP_H / 2} x2={L.W} y2={STRIP_Y + STRIP_H / 2} className="body-s-line" />}
                     {/* The lens on the strip, the leaders and the magnified box. The outline is one
                         closed path with mitred joins, so no line ends show where a leader meets a
                         corner; the lens's bottom and the box's top are drawn separately and end

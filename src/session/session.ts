@@ -159,9 +159,12 @@ export class Session {
     /**
      * Changes the open circuit, e.g. `edit(move({ alu: { x: 160, y: 80 } }))` (edits.ts). The only
      * way the document changes. A new layout or name leaves the run as it is; a new program starts again
-     * at cycle 0, with no earlier cycles and the error cleared. A circuit that can't be built
-     * takes a program without checking it.
-     * @throws if the circuit can't hold the program (see Simulator.start); the document is then unchanged
+     * at cycle 0, with no earlier cycles and the error cleared.
+     *
+     * A circuit that can't run takes any program: one that can't be built doesn't check it, and one
+     * that couldn't start tries again, listing a new `cannot-start` problem if it still can't.
+     * @throws if the circuit is running and can't start with the program (see Simulator.start);
+     * the document and the run are then unchanged
      */
     edit = (change: Edit): void => {
         const before = this.doc
@@ -175,9 +178,16 @@ export class Session {
             return
         }
         if (this.sim) {
-            this.first = this.sim.start(after.program?.words)
-            // It started, so whatever kept the last program from starting is gone.
-            this.problems = this.problems.filter(p => p.code !== 'cannot-start')
+            // What kept the last program from starting may not apply to this one.
+            const problems = this.problems.filter(p => p.code !== 'cannot-start')
+            try {
+                this.first = this.sim.start(after.program?.words)
+            } catch (e) {
+                // Only a circuit that's running has a run to protect by refusing the program.
+                if (this.now) throw e
+                problems.push(cannotStart(e))
+            }
+            this.problems = problems
         }
         this.doc = after
         this.restart(this.first)

@@ -58,7 +58,7 @@ At cycle 0 of the first revision, Back is disabled.
 
 ## Invalid circuits
 
-An edit is allowed even when it leaves the circuit invalid, and is flagged like any construction error ([Simulation Semantics](Simulation%20Semantics.md), "Halting and errors"): the culprit is highlighted with a plain-words explanation, and **Step is disabled until it's fixed**. Because only a Step seals a revision, an invalid circuit is never sealed into history. It can be fixed with more actions, with action undo, or by revision undo.
+An edit is allowed even when it leaves the circuit invalid, and is flagged like any construction error ([Simulation Semantics](Simulation%20Semantics.md), "Halting and errors"): the culprit is highlighted with a plain-words explanation, and **Step is disabled until it's fixed**. (The highlighting is #34 and isn't built yet. Until then the list of problems describes the culprit in words.) Because only a Step seals a revision, an invalid circuit is never sealed into history. It can be fixed with more actions, with action undo, or by revision undo.
 
 This includes a param change that the carried state no longer fits, for example narrowing a register that holds a 32-bit value to 16 bits. The fix is a Slice or Shift in the datapath, so the conversion is visible, not a silent truncation.
 

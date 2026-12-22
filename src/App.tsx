@@ -33,8 +33,8 @@ type OpenAnother = (change: (autosave: AutosaveEntry) => AutosaveEntry) => void
  * The root: holds the autosave, which says which circuit is open, and renders a Workbench for
  * it. The layout of the screen is in Workbench; how it works is in
  * site/src/content/docs/Code/UI Overview.md. While a circuit is open the Workbench's Session
- * holds it, and each edit is written back to the autosave, so it reopens on the next visit;
- * each template keeps its own layout (autosave.ts).
+ * holds it, and each edit to its circuit or layout is written back to the autosave, so it reopens
+ * on the next visit; each template keeps its own layout (autosave.ts).
  */
 function App() {
     const [autosave, setAutosave] = useState<AutosaveEntry>(() => loadAutosave(templates))
@@ -68,7 +68,7 @@ const DOCS_URL = import.meta.env.DEV ? import.meta.env.PUBLISHED_DOCS_URL : `${i
  * Everything for one circuit: the header, the side panel, the canvas and the strip under it.
  * @param autosave says which circuit to open. Read once, when this Workbench is made: from then
  * on the Session has the circuit, and the autosave follows it
- * @param onAutosave changes the autosave after an edit
+ * @param onAutosave changes the autosave after an edit to the circuit or layout
  * @param onOpen opens another circuit
  */
 function Workbench({ autosave, onAutosave, onOpen, mode, onMode }: {
@@ -80,6 +80,8 @@ function Workbench({ autosave, onAutosave, onOpen, mode, onMode }: {
     const [session] = useState(() => new Session(open.document))
     const [selected, setSelected] = useState<string | null>(null)
     const [importError, setImportError] = useState<string | null>(null)
+    // Apart from importError, because here another circuit did open, so the notice says something else.
+    const [openError, setOpenError] = useState(open.importProblem)
 
     useClockKeys(session, mode)
 
@@ -141,6 +143,14 @@ function Workbench({ autosave, onAutosave, onOpen, mode, onMode }: {
                     </ReactFlowProvider>
                     <div className="notices">
                         <ActionError />
+                        {openError && (
+                            <div className="notice sim-error" role="alert">
+                                <strong>Your imported circuit couldn’t be opened</strong>
+                                <span>{openError}</span>
+                                <span className="muted">{open.name} is open in its place.</span>
+                                <button className="sim-error-close" onClick={() => setOpenError(undefined)} title="Dismiss">×</button>
+                            </div>
+                        )}
                         {importError && (
                             <div className="notice sim-error" role="alert">
                                 <strong>Couldn’t import that file</strong>

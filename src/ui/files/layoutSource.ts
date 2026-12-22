@@ -1,5 +1,5 @@
-import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
-import type { ComponentPos, Layout } from '#src/sim/types.ts'
+import type { ReadonlyCircuitFile } from '#src/sim/cycle.ts'
+import type { ComponentPos } from '#src/sim/types.ts'
 import type { Bends } from '#src/session/layout.ts'
 
 /**
@@ -17,7 +17,7 @@ import type { Bends } from '#src/session/layout.ts'
  * circuit layout's own
  */
 export function layoutSource(
-    circuit: ReadonlyCircuit & { readonly layout: Layout },
+    circuit: ReadonlyCircuitFile,
     positions: Record<string, { x: number; y: number }>,
     bends: Bends = circuit.layout.wires ?? {},
 ): string {

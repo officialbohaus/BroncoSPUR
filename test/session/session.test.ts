@@ -122,6 +122,45 @@ describe('a Session on a circuit that can’t run', () => {
         expect(s.view.problems).toEqual([expect.objectContaining({ severity: 'error', code: 'cannot-start', message: expect.stringMatching(/can’t start.*aligned/) })])
     })
 
+    test('takes another program that can’t start either, and lists the new reason', () => {
+        // The instruction at address 0 is itself used as a memory address.
+        const s = new Session(documentOf({
+            version: 1,
+            components: [
+                { id: 'zero', type: 'Constant', params: { value: 0 } }, { id: 'one', type: 'Constant', params: { value: 1, width: 1 } },
+                { id: 'imem', type: 'InstrMem' }, { id: 'dmem', type: 'DataMem' },
+            ],
+            wires: [{ from: 'zero.out', to: 'imem.addr' }, { from: 'imem.instr', to: 'dmem.addr' }, { from: 'one.out', to: 'dmem.memRead' }],
+            layout: { nodes: {} },
+        }, { name: 'One', words: [1] }))
+        const reasons = () => s.view.problems.filter(p => p.severity === 'error').map(p => [p.code, p.message])
+        expect(reasons()).toEqual([['cannot-start', expect.stringMatching(/0x1$/)]])
+
+        const two = { name: 'Two', words: [2] }
+        s.edit(loadProgram(two))
+        expect(s.document.program).toBe(two)
+        expect(s.view.cycle).toBeNull()
+        expect(reasons()).toEqual([['cannot-start', expect.stringMatching(/0x2$/)]])
+
+        // one that starts clears the problem, and from then on one that can't is refused
+        const four = { name: 'Four', words: [4] }
+        s.edit(loadProgram(four))
+        expect(reasons()).toEqual([])
+        const { view } = s
+        expect(view.cycle.number).toBe(0)
+        expect(() => s.edit(loadProgram(two))).toThrow(/misaligned/)
+        expect(s.document.program).toBe(four)
+        expect(s.view).toBe(view)
+    })
+
+    test('a misaligned InstrMem takes another program, with the problem still listed', () => {
+        const s = new Session(documentOf(misaligned, demo))
+        s.edit(loadProgram(sumLoop))
+        expect(s.document.program).toBe(sumLoop)
+        expect(s.view.cycle).toBeNull()
+        expect(s.view.problems.map(p => p.code)).toEqual(['cannot-start'])
+    })
+
     test('a circuit with only warnings runs, with the warnings listed', () => {
         const s = new Session(documentOf({ ...misaligned, wires: [] }))
         expect(s.view.cycle.number).toBe(0)

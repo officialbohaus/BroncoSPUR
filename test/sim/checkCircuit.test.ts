@@ -118,7 +118,18 @@ describe('wires', () => {
 })
 
 describe('knock-on problems are left out', () => {
-    test('wires on a component that could not be read are not checked, and its neighbours are not called unconnected', () => {
+    test('a wire on a component that could not be read is still listed when its other end is wrong', () => {
+        const found = (text: string) => errors(circuit({ u: 'Flux', r: 'Register' }, [text])).slice(1)
+        expect(found('u.x -> gone.d').map(facts)).toEqual([{ code: 'missing-port', components: [], wires: [wire('u.x -> gone.d')] }])
+        // only the end that's missing is named
+        expect(found('u.x -> gone.d')[0].message).toMatch(/there's no port "gone\.d"\.$/)
+        expect(found('r.nope -> u.x')[0].message).toMatch(/there's no port "r\.nope"\.$/)
+        expect(found('u.x -> r.q').map(p => [p.code, p.message])).toEqual([['wrong-direction', expect.stringMatching(/can't end at "r.q"/)]])
+        expect(found('r.d -> u.x').map(p => [p.code, p.message])).toEqual([['wrong-direction', expect.stringMatching(/can't start at "r.d"/)]])
+        expect(found('u.x -> u.y')).toEqual([])
+    })
+
+    test('good wires on a component that could not be read are not listed, and its neighbours are not called unconnected', () => {
         const c = circuit({ a: 'Flux', r: 'Register', s: 'Register' }, ['a.x -> r.d', 'a.y -> s.d', 's.q -> a.z'])
         expect(checkCircuit(c).map(p => p.code)).toEqual(['unknown-type'])
     })

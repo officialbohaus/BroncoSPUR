@@ -97,7 +97,7 @@ class CircuitError extends Error { problems: readonly Problem[] }   // what new 
 | `unconnected-input` | **Warning.** Nothing is wired to an input, so it reads 0 | the component, and `port` |
 | `cannot-start` | The circuit can be built, but cycle 0 throws. Added by the `Session` when `start` throws, never by `checkCircuit` | nothing |
 
-`checkCircuit` never runs the circuit, so a fault that depends on values, such as a misaligned address, is thrown by `start` or `step` instead. A mistake is listed once, at its cause: wires on a component whose type or params are wrong aren't checked until that is fixed. They still count towards `driven-twice`.
+`checkCircuit` never runs the circuit, so a fault that depends on values, such as a misaligned address, is thrown by `start` or `step` instead. A mistake is listed once, at its cause: a wire's end on a component whose type or params are wrong isn't checked until that is fixed. The wire's other end still is (`missing-port`, `wrong-direction`), and the wire still counts towards `driven-twice`.
 
 `tryDescribe(component)` gives a component's ports as [`describe`](#component-descriptions-simlibrary) does, or `null` when it has a wrong type or params, by the same test as `checkCircuit`. Use it for a circuit that may have errors.
 
@@ -232,3 +232,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-22: The circuit document (#140). `Layout` is typed read-only. `new Simulator()`, `checkCircuit`, `circuitJson` and `start(words)` also accept read-only arguments. Nothing that worked before changes.
 - 2026-12-22: Broken circuits open (#140). `parseCircuit` returns a circuit with errors instead of throwing, except for unusable ids. `tryDescribe` and the problem code `cannot-start` are added.
 - 2026-12-22: `ComponentInstance` gets an optional `name` (#140). `parseCircuit` keeps it, trimmed, drops a blank one and throws on one that isn't text.
+- 2026-12-22: `checkCircuit` also lists a wire on a component that can't be read when its other end is missing or runs the wrong way (#140). Such a wire used to be skipped.

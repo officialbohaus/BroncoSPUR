@@ -38,7 +38,7 @@ Also here: `isControlSource(type)` (true for `Control`, `AluControl` and `Switch
 
 ## A node: `ComponentNode.tsx`
 
-Each node renders its title, id and summary, an icon for cards, and one **port chip** per port. The arithmetic is worked out before render in `nodeLayout.ts`, which is pure and has no React: `chipsFor` decides the chips from the current cycle (read through a `ChipReads` of small functions: `inputOf` for an input's value, `valueOf` for an output's, and `driverOf` for the output an input takes its format, changed state and control status from), and `layoutNode` turns them into the node's size, padding and every port's place. `ComponentNode` holds the hooks and the markup. The size rules are tested in `test/ui/canvas/nodeLayout.test.ts`.
+Each node renders its name (or its id when it has none), type and summary, an icon for cards, and one **port chip** per port. The arithmetic is worked out before render in `nodeLayout.ts`, which is pure and has no React: `chipsFor` decides the chips from the current cycle (read through a `ChipReads` of small functions: `inputOf` for an input's value, `valueOf` for an output's, and `driverOf` for the output an input takes its format, changed state and control status from), and `layoutNode` turns them into the node's size, padding and every port's place. `ComponentNode` holds the hooks and the markup. The size rules are tested in `test/ui/canvas/nodeLayout.test.ts`.
 
 ### Port chips
 
@@ -94,7 +94,7 @@ The schematic look (the rules are in [UI](../Decisions/UI.md), "Schematic visual
 | `memoryBodies.tsx` | RegFile, InstrMem and DataMem contents |
 | `controlBody.tsx` | Control as a microcode word over its bottom ports |
 | `switchBody.tsx` | SwitchBank as a row of switches beside its output ports; clicking one calls the Session's `set()` (`useSession()`) |
-| `parts.tsx` | Small components the bodies share (cell values, titles, rows, the id label) |
+| `parts.tsx` | Small components the bodies share (cell values, titles, rows, the component's name) |
 | `bodies.css` | All `body-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks; `main.tsx` loads it last, after the other sheets |
 
 Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inputs are used this cycle, backwards from the clock edge, and `canvas/ControlBreak.tsx` draws a control wire as two stubs with break marks.

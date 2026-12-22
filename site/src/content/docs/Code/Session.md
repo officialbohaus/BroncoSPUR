@@ -51,7 +51,7 @@ The `Simulator` turns one read-only `Cycle` into the next, but doesn't know whic
 - **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
 - **`dismissError()`** clears the error and calls the subscribers. The list of cycles and `version` stay as they are.
 - **`subscribe(listener)`** calls `listener` after every change, edits included, and returns the function that stops it.
-- **A circuit that can't run** has no cycles. The constructor checks it with `checkCircuit` and, if it has an error, makes no `Simulator`. If it can be built but cycle 0 throws (a misaligned address), that becomes a `cannot-start` problem. Either way it's open: edits work, and the other actions do nothing. Loading another program can clear a `cannot-start`.
+- **A circuit that can't run** has no cycles. The constructor checks it with `checkCircuit` and, if it has an error, makes no `Simulator`. If it can be built but cycle 0 throws (a misaligned address), that becomes a `cannot-start` problem. Either way it's open: edits work, and the other actions do nothing. Loading another program tries again: if it starts, the `cannot-start` goes, and if not, the program is still loaded and the problem gives the new reason. A circuit that is running refuses a program it can't start with: `edit` throws, and the document and the run stay as they were.
 - **`epoch`** goes up on `reset()` and when a program is loaded, so a reader can clear what belonged to the old run.
 
 Its user sends it actions and edits, and reads `session.view` and `session.document`. It should keep no copy of what the `Session` holds.
