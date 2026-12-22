@@ -4,14 +4,13 @@ import { Simulator } from '#src/sim/simulator.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import { stub } from '#src/templates/stub.ts'
-import type { Circuit } from '#src/sim/types.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
 import { sliceFor, traceFields, type FieldTrace, type TraceGroup } from '#src/ui/tracing/fieldTrace.ts'
 
 // The app always asks for traces together (traceFields); one trace as sets reads more clearly in these tests.
 /** One trace on its own (a mnemonic is opcode, plus funct for R-type), as sets. */
-function fieldTrace(circuit: Circuit, cycle: Cycle, fields: readonly Field[]): FieldTrace {
-    const t = traceFields(circuit, cycle, [{ key: fields[0], fields }])
+function fieldTrace(cycle: Cycle, fields: readonly Field[]): FieldTrace {
+    const t = traceFields(cycle, [{ key: fields[0], fields }])
     return { slices: new Set(t.slices.keys()), wires: new Set(t.wires.keys()), ports: new Set(t.ports.keys()), ends: new Set(t.ends.keys()) }
 }
 
@@ -26,12 +25,12 @@ function demoAt(n: number): Cycle {
 // Demo: 0 addi, 2 add, 3 lw, 4 beq (taken), 7 sw.
 function at(cycle: number) {
     const now = demoAt(cycle)
-    return (...fields: Field[]) => fieldTrace(mips, now, fields)
+    return (...fields: Field[]) => fieldTrace(now, fields)
 }
 
 function groupsAt(cycle: number) {
     const now = demoAt(cycle)
-    return (...groups: TraceGroup[]) => traceFields(mips, now, groups)
+    return (...groups: TraceGroup[]) => traceFields(now, groups)
 }
 const g = (key: Field, ...more: Field[]): TraceGroup => ({ key, fields: [key, ...more] })
 const sorted = (s: ReadonlySet<string>) => [...s].sort()
@@ -92,6 +91,14 @@ describe('fieldTrace', () => {
 })
 
 describe('traceFields: several traces together', () => {
+    test('are kept with their cycle: asking about another cycle first makes no difference', () => {
+        const a = demoAt(2), b = demoAt(3)
+        const first = traceFields(a, [g('rs')])
+        traceFields(b, [g('rs')])
+        expect(traceFields(a, [g('rs')])).toBe(first)
+        expect(traceFields(a, [g('rt')])).not.toBe(first)
+    })
+
     test('add: rs and rt meet at the ALU and go on together to the register write', () => {
         const t = groupsAt(2)(g('rs'), g('rt'))
         expect(t.wires.get('alu.a')).toEqual(['rs'])

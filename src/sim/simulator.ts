@@ -1,8 +1,8 @@
 import { trunc } from "./bits.ts";
-import { Cycle, type Wiring } from "./cycle.ts";
+import { Cycle, readInputs, type Wiring } from "./cycle.ts";
 import { library } from "./library.ts";
 import { checkParams } from "./params.ts";
-import type { Circuit, ComponentDef, Port, PortType, Values, Wire } from "./types.ts";
+import type { Circuit, ComponentDef, Port, PortType, Wire } from "./types.ts";
 
 /**
  * The machine that runs one circuit: it checks and orders the circuit once, then turns one
@@ -48,6 +48,7 @@ export class Simulator {
     private readonly wiring: Wiring = {
         typeOf: port => this.ports.get(port)?.type,
         driverOf: input => this.driver.get(input),
+        inputsOf: id => this.defs.get(id)?.inputs.map(p => p.name),
     }
 
     /**
@@ -219,24 +220,6 @@ export class Simulator {
     }
 
     /**
-     * The values on a component's inputs.
-     * @param id the component `id` whose inputs to read.
-     * @param values the outputs' values to read them from.
-     * @returns each input port's name, as the component's `evaluate` reads it, mapped to the
-     *   value on the wire that drives it, or 0 when nothing drives it.
-     */
-    private readInputs(id: string, values: ReadonlyMap<string, number>): Values {
-        const vals: Values = {}
-        for (const p of this.defs.get(id)!.inputs) {
-            const src = this.driver.get(refStr(id, p))
-            // read values directly: while settling, a non-combinational input (e.g. a
-            // register's d) can be read before its driver has run, which isn't an error
-            vals[p.name] = src ? (values.get(src) ?? 0) : 0
-        }
-        return vals
-    }
-
-    /**
      * Makes the cycle that has these component states: evaluates each component in
      * topological order, so its inputs are ready when it runs.
      */
@@ -244,7 +227,7 @@ export class Simulator {
         const values = new Map<string, number>()
         for (const id of this.order) {
             const def = this.defs.get(id)!
-            const out = def.evaluate(this.readInputs(id, values), states.get(id))
+            const out = def.evaluate(readInputs(this.wiring, id, values), states.get(id))
             for (const p of def.outputs)
                 values.set(refStr(id, p), trunc(out[p.name] ?? 0, p.width))
         }
@@ -279,7 +262,7 @@ export class Simulator {
     step(cycle: Cycle): Cycle {
         const states = new Map(cycle.states)
         for (const [id, def] of this.defs)
-            if (def.clock) states.set(id, def.clock(this.readInputs(id, cycle.values), cycle.states.get(id)))
+            if (def.clock) states.set(id, def.clock(readInputs(this.wiring, id, cycle.values), cycle.states.get(id)))
         return this.settle(cycle.number + 1, states)
     }
 

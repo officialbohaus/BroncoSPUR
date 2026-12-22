@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
+import type { Circuit } from '#src/sim/types.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo, sumLoop } from '#src/templates/programs.ts'
 import { stub } from '#src/templates/stub.ts'
@@ -40,6 +41,17 @@ describe('cycleRecord', () => {
     test('a branch that is not taken, then one that is', () => {
         const beqs = run(sumLoop.words).filter(r => r.tokens?.[0].text === 'beq').slice(0, 2)
         expect(beqs.map(effect)).toEqual(['not taken', 'taken → 0x8'])
+    })
+
+    test('a beq has no effect when a Constant addresses the InstrMem, since nothing can branch', () => {
+        const fixed: Circuit = {
+            version: 1,
+            components: [{ id: 'k', type: 'Constant', params: { value: 0 } }, { id: 'imem', type: 'InstrMem' }],
+            wires: [{ from: 'k.out', to: 'imem.addr' }],
+        }
+        const row = cycleRecord(fixed, new Simulator(fixed).start([0x11000003]))!
+        expect(text(row)).toBe('beq $t0, $zero, 3')
+        expect(row.effect).toBeNull()
     })
 
     test('nothing to trace without an InstrMem', () => {

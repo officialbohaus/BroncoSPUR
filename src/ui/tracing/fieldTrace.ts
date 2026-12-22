@@ -17,10 +17,10 @@
 // Control to its signals and stops at the ports they drive. Where a key stops is an end
 // for that key.
 import { describe } from '#src/sim/library.ts'
-import type { Cycle } from '#src/sim/cycle.ts'
+import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
-import type { Circuit } from '#src/sim/types.ts'
 import { activity, dependencies } from './activeWires.ts'
+import { perCycle } from '../session/perCycle.ts'
 import { pcPort } from '../session/program.ts'
 import { isControlSource } from '../canvas/registry.ts'
 
@@ -65,7 +65,7 @@ export type FieldTrace = {
  * The Slice that cuts `field` out of the instruction: fed by the InstrMem's output, with
  * the field's bit range. Found by its bits, not its id.
  */
-export function sliceFor(circuit: Circuit, field: Field): string | undefined {
+export function sliceFor(circuit: ReadonlyCircuit, field: Field): string | undefined {
     const imem = pcPort(circuit)?.imem
     if (!imem) return undefined
     const [hi, lo] = FIELD_BITS[field]
@@ -83,15 +83,16 @@ const ordered = <K extends TraceKey>(keys: Iterable<K>): K[] => {
     return KEY_ORDER.filter(k => set.has(k)) as K[]
 }
 
-// Traces for the current cycle, shared by every wire and node that asks.
-let cache: { cycle: Cycle; traces: Map<string, Traces> } | undefined
+// The traces worked out for each cycle so far, by the groups asked for. A map per cycle,
+// because the answer depends on the groups as well as on the cycle.
+const tracesOf = perCycle(() => new Map<string, Traces>())
 
-/** Several traces together, combining where they meet. Cached for the current cycle. */
-export function traceFields(circuit: Circuit, cycle: Cycle, groups: readonly TraceGroup[]): Traces {
-    if (cache?.cycle !== cycle) cache = { cycle, traces: new Map() }
+/** Several traces together, combining where they meet. Worked out once per cycle and groups, and shared by every wire and node. */
+export function traceFields(cycle: Cycle, groups: readonly TraceGroup[]): Traces {
+    const traces = tracesOf(cycle)
     const key = groups.map(g => `${g.key}:${g.fields.join('+')}`).join(',')
-    let t = cache.traces.get(key)
-    if (!t) cache.traces.set(key, t = compute(circuit, cycle, groups))
+    let t = traces.get(key)
+    if (!t) traces.set(key, t = compute(cycle, groups))
     return t
 }
 
@@ -100,8 +101,9 @@ export function traceFields(circuit: Circuit, cycle: Cycle, groups: readonly Tra
  * worklist of ports whose keys changed, re-evaluating a component's outputs whenever
  * one of its inputs changes, until nothing does. Then finds the ends.
  */
-function compute(circuit: Circuit, cycle: Cycle, groups: readonly TraceGroup[]): Traces {
-    const act = activity(circuit, cycle)
+function compute(cycle: Cycle, groups: readonly TraceGroup[]): Traces {
+    const { circuit } = cycle
+    const act = activity(cycle)
     const comps = new Map(circuit.components.map(c => [c.id, c]))
     const driver = new Map(circuit.wires.map(w => [w.to, w.from]))
     const consumers = new Map<string, string[]>()
@@ -114,7 +116,7 @@ function compute(circuit: Circuit, cycle: Cycle, groups: readonly TraceGroup[]):
         const c = comps.get(id)!
         return describe(c.type, c.params).outputs.map(p => `${id}.${p.name}`)
     }
-    const depsOf = (out: string) => dependencies(circuit, cycle, idOf(out), nameOf(out)).map(d => `${idOf(out)}.${d}`)
+    const depsOf = (out: string) => dependencies(cycle, idOf(out), nameOf(out)).map(d => `${idOf(out)}.${d}`)
 
     // Keys per port, recomputed from a component's inputs whenever they change rather
     // than only added to, so a combination that completes later (rt reaching the ALU

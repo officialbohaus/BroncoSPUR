@@ -142,4 +142,4 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Tests
 
-The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `session/` (`session`, `changes`, `cycleRecord`, `program`, `mode`), `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/fieldTrace`, and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).
+The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `session/` (`session`, `changes`, `cycleRecord`, `program`, `mode`), `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/` (`activeWires`, `fieldTrace`), and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).

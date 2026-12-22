@@ -11,9 +11,9 @@
 //
 // Production version: this belongs on ComponentDef (e.g. `uses(inputs)`), next to
 // `evaluate`, so each component states its own dependencies.
-import { describe } from '#src/sim/library.ts'
 import type { Cycle } from '#src/sim/cycle.ts'
-import type { Circuit, Values } from '#src/sim/types.ts'
+import type { Values } from '#src/sim/types.ts'
+import { perCycle } from '../session/perCycle.ts'
 
 /** How one component type uses its inputs. */
 type Uses = {
@@ -45,6 +45,10 @@ const RULES: Record<string, Uses> = {
     AluControl: { deps: (_, v) => v.ALUOp === 0b10 ? ['ALUOp', 'funct'] : ['ALUOp'] },
 }
 
+/** The inputs one of a component's outputs depends on, given its inputs' values. */
+const inputsBehind = (type: string, output: string, inputs: Values): string[] =>
+    RULES[type]?.deps?.(output, inputs) ?? Object.keys(inputs)
+
 /** What's in use this cycle. */
 type Activity = {
     /** Input ports ("id.port") used this cycle. */
@@ -54,17 +58,10 @@ type Activity = {
 }
 
 /** Marks the clock-edge inputs used, then walks back through drivers and their dependencies. */
-function compute(circuit: Circuit, cycle: Cycle): Activity {
-    const driver = new Map(circuit.wires.map(w => [w.to, w.from]))
-    const comps = new Map(circuit.components.map(c => [c.id, { ...c, ports: describe(c.type, c.params) }]))
-    const valuesOf = (id: string): Values => {
-        const v: Values = {}
-        for (const p of comps.get(id)!.ports.inputs) {
-            const src = driver.get(`${id}.${p.name}`)
-            v[p.name] = src === undefined ? 0 : cycle.get(src)
-        }
-        return v
-    }
+function compute(cycle: Cycle): Activity {
+    const { components, wires } = cycle.circuit
+    const driver = new Map(wires.map(w => [w.to, w.from]))
+    const componentType = new Map(components.map(c => [c.id, c.type]))
 
     const used = new Set<string>()
     const liveOutputs = new Set<string>()
@@ -79,15 +76,13 @@ function compute(circuit: Circuit, cycle: Cycle): Activity {
         }
     }
 
-    for (const [id, c] of comps) {
-        const clock = RULES[c.type]?.clock
-        if (clock) markUsed(id, clock(valuesOf(id)))
+    for (const [id, type] of componentType) {
+        const clock = RULES[type]?.clock
+        if (clock) markUsed(id, clock(cycle.inputs(id)))
     }
     while (work.length) {
         const [id, output] = work.pop()!.split('.')
-        const c = comps.get(id)!
-        const deps = RULES[c.type]?.deps
-        markUsed(id, deps ? deps(output, valuesOf(id)) : c.ports.inputs.map(p => p.name))
+        markUsed(id, inputsBehind(componentType.get(id)!, output, cycle.inputs(id)))
     }
     return { used, live: liveOutputs }
 }
@@ -97,31 +92,16 @@ function compute(circuit: Circuit, cycle: Cycle): Activity {
  * as above: a mux only its `sel` and selected input, and so on). Field tracing
  * (fieldTrace.ts) uses it to follow a value forward.
  */
-export function dependencies(circuit: Circuit, cycle: Cycle, id: string, output: string): string[] {
-    const c = circuit.components.find(c => c.id === id)
-    if (!c) return []
-    const inputs = describe(c.type, c.params).inputs.map(p => p.name)
-    const deps = RULES[c.type]?.deps
-    if (!deps) return inputs
-    const v: Values = {}
-    for (const name of inputs) {
-        const src = circuit.wires.find(w => w.to === `${id}.${name}`)?.from
-        v[name] = src === undefined ? 0 : cycle.get(src)
-    }
-    return deps(output, v)
+export function dependencies(cycle: Cycle, id: string, output: string): string[] {
+    const c = cycle.circuit.components.find(c => c.id === id)
+    return c ? inputsBehind(c.type, output, cycle.inputs(id)) : []
 }
 
-// One computation per cycle, shared by every wire and node.
-let cache: { cycle: Cycle; activity: Activity } | undefined
-
-/** The used inputs and live outputs this cycle. Computed once per cycle and shared. */
-export function activity(circuit: Circuit, cycle: Cycle): Activity {
-    if (cache?.cycle !== cycle) cache = { cycle, activity: compute(circuit, cycle) }
-    return cache.activity
-}
+/** The used inputs and live outputs of a cycle. Worked out once per cycle and shared by every wire and node. */
+export const activity = perCycle(compute)
 
 /** Every input port ("id.port") that is used this cycle. */
-export const activeInputs = (circuit: Circuit, cycle: Cycle) => activity(circuit, cycle).used
+export const activeInputs = (cycle: Cycle) => activity(cycle).used
 
 /** Whether a port is active: an input that is used, or an output that something uses. */
 export const isActivePort = (a: Activity, port: string) => a.used.has(port) || a.live.has(port)

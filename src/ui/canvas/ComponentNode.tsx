@@ -39,7 +39,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const bodyDef = bodyFor(type)
     const node = { ...data, body: bodyDef }
     // Active data (used this cycle) is white, inactive gray, changed lime.
-    const act = activity(circuit, cycle)
+    const act = activity(cycle)
     const isActive = (port: string) => isActivePort(act, port)
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
     const toggle = (name: string) => setCollapsed(c => {
@@ -55,6 +55,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
             return comp !== undefined && isControlSource(comp.type)
         },
         valueOf: port => cycle.get(port),
+        inputOf: port => cycle.input(port),
         formatOf, isActive,
         tracedAt: port => shown?.ports.get(port) ?? [],
         changed,
@@ -65,7 +66,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     // re-created); a new value while staying used pulses: a strong amber glow that settles.
     // The previous step's state is kept with the "state from previous renders" pattern.
     const controlNow = Object.fromEntries(Object.values(chips).flat()
-        .filter(c => c.control).map(c => [c.port, `${c.active ? 1 : 0}:${cycle.get(c.source)}`]))
+        .filter(c => c.control).map(c => [c.port, `${c.active ? 1 : 0}:${cycle.input(c.port)}`]))
     const controlKey = JSON.stringify(controlNow)
     const [controlTrack, setControlTrack] = useState({ version, now: controlKey, prev: controlKey })
     if (controlTrack.version !== version) setControlTrack({ version, now: controlKey, prev: controlTrack.now })
@@ -75,10 +76,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
         return before !== undefined && before.startsWith('1:') && now.startsWith('1:') && before !== now
     }
 
-    const input = (port: string) => {
-        const src = driverOf(circuit, `${id}.${port}`)
-        return src === undefined ? undefined : cycle.get(src)
-    }
+    const input = (port: string) => cycle.input(`${id}.${port}`)
     // BODY in `collapsed` means toggled away from the body's starting state.
     const bodyCollapsed = (bodyDef?.startCollapsed ?? false) !== collapsed.has(BODY)
     const bodySize = !bodyDef ? undefined

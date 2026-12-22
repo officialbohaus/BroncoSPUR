@@ -1,7 +1,7 @@
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useReactFlow, useStore, type EdgeProps } from '@xyflow/react'
 import { useRef } from 'react'
 import { formatStacked } from '../shared/format.ts'
-import { useCanvasHover, useCycle, useFormats, useSession } from '../session/SessionContext.ts'
+import { useCanvasHover, useCycle, useFormats } from '../session/SessionContext.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
 import { ValueText } from '../shared/ValueText.tsx'
 import { midpoint, pathD } from './routing/geometry.ts'
@@ -32,7 +32,6 @@ import { cx } from '../shared/cx.ts'
  */
 export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const { id, source, target, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
-    const { circuit } = useSession()
     const { cycle, changed } = useCycle()
     const { pinned, hovered, hoveredPort } = useCanvasHover()
     const { formatOf, cycleFormat } = useFormats()
@@ -66,7 +65,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
         <ControlBreak id={id}
             source={{ x: sourceX, y: sourceY }} sourcePosition={sourcePosition}
             target={{ x: targetX, y: targetY }} targetPosition={targetPosition}
-            lit={lit || selected} traceColor={traced ? hue(keys[0]) : undefined} active={activeInputs(circuit, cycle).has(id) && value !== 0} />
+            lit={lit || selected} traceColor={traced ? hue(keys[0]) : undefined} active={activeInputs(cycle).has(id) && value !== 0} />
     )
     const at = { transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }
 
@@ -74,7 +73,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     // cycle (tracing/activeWires.ts), and faint gray otherwise. Hovering, a pin or a
     // selected node wins.
     const stroke = hot || lit ? 'var(--wire-hot)'
-        : activeInputs(circuit, cycle).has(id) ? 'var(--wire-active)' : 'var(--wire-faint)'
+        : activeInputs(cycle).has(id) ? 'var(--wire-active)' : 'var(--wire-faint)'
     // A pinned field trace labels its wires with their values (no format toggle there).
     const label = hot || (traced && link.labelled(keys))
 

@@ -130,7 +130,7 @@ Settled 2026-12-03 by grilling gaps found in a review of the UI: the canvas show
 - **Focus** (left): the current instruction on a **card**, with the cycle and PC, the **current instruction large**, its word in hex beneath it (lit bit by bit by the shown traces), and **what Step will do** (labelled "On Step"):
   - register write: `$t3 ← 8`; a load also names its source: `$t3 ← 8 (mem[0x0])`
   - store: `mem[0x4] ← 3`
-  - branch: `taken → 0x18` or `not taken`
+  - branch: `taken → 0x18` or `not taken`. *(2026-12-22)* No effect is shown when the instruction address doesn't come from a Register, since nothing can branch.
   - a write to `$zero`: `$zero ← 6 (discarded)`
 
   Values are signed decimal and addresses hex, whatever the panel's format toggles say. Past the last instruction it reads `— end of program —`.

@@ -6,7 +6,7 @@
 import { toSigned } from '#src/sim/bits.ts'
 import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
 import { disassembleTokens, REG_NAMES, type Token } from '#src/sim/tools/disassembler.ts'
-import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId } from './program.ts'
+import { atProgramEnd, componentOf, dataMemId, pcPort, regFileId } from './program.ts'
 
 /** What an instruction does on its clock edge. At most one per instruction in the Dec 2 subset. */
 type Effect =
@@ -25,7 +25,7 @@ export type CycleRecord = {
     word: number | null
     /** The instruction at the PC as tokens, or null past the end of the program. */
     tokens: Token[] | null
-    /** What the next Step does, or null when it writes nothing and isn't a branch. */
+    /** What the next Step does, or null when it writes nothing and isn't a branch, or is a `beq` that can't branch (see `effectOf`). */
     effect: Effect | null
 }
 
@@ -47,14 +47,12 @@ export function cycleRecord(circuit: ReadonlyCircuit, cycle: Cycle): CycleRecord
  * What the instruction at `pc` will do on the next clock edge, read from the inputs of
  * the components that change on it (found by type, not id): a register write when the
  * RegFile's `regWrite` is 1, a store when the DataMem's `memWrite` is 1, and for `beq`,
- * whether the PC's next value is anything but PC + 4.
+ * whether the PC's next value is anything but PC + 4. A `beq` has no effect when what
+ * addresses the InstrMem isn't a Register (e.g. a Constant): nothing can branch then.
  */
 function effectOf(circuit: ReadonlyCircuit, cycle: Cycle, pc: number, tokens: Token[]): Effect | null {
     // The value on an input port this cycle (0 if nothing drives it).
-    const input = (port: string) => {
-        const src = driverOf(circuit, port)
-        return src === undefined ? 0 : cycle.get(src)
-    }
+    const input = (port: string) => cycle.input(port) ?? 0
     const regs = regFileId(circuit)
     const dmem = dataMemId(circuit)
     const loading = dmem !== undefined && input(`${dmem}.memRead`) === 1
@@ -70,10 +68,10 @@ function effectOf(circuit: ReadonlyCircuit, cycle: Cycle, pc: number, tokens: To
     }
     // A branch is taken when the next PC isn't the next instruction. The PC is the
     // Register whose output addresses the InstrMem.
-    const pcReg = pcPort(circuit)!.pc.split('.')[0]
-    const next = input(`${pcReg}.d`)
-    if (tokens[0]?.text === 'beq') return { kind: 'branch', taken: next !== pc + 4, target: next }
-    return null
+    const pcReg = componentOf(circuit, pcPort(circuit)!.pc)
+    if (tokens[0]?.text !== 'beq' || pcReg?.type !== 'Register') return null
+    const next = input(`${pcReg.id}.d`)
+    return { kind: 'branch', taken: next !== pc + 4, target: next }
 }
 
 const hex = (n: number) => `0x${(n >>> 0).toString(16).toUpperCase()}`
