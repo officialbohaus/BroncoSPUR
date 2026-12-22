@@ -25,7 +25,7 @@ title: "Session"
 | `layout` | Where the components and bend points are |
 | `program` | The loaded program's name and words, or `null` |
 
-A document is read-only, like a cycle. An edit makes a new one and leaves the old one as it was. It replaces only the parts it changes, so **a part that is still the same object hasn't changed**. `documentOf(file, program)` makes a document from a circuit file, and `fileOf(document)` gives the file's shape back.
+A document is read-only, like a cycle. An edit makes a new one and leaves the old one as it was. It replaces only the parts it changes, so **a part that is still the same object hasn't changed**. `documentOf(file, program)` makes a document from a circuit file, and `fileOf(document)` gives the file's shape back. `nameOf(circuit, id)` is what the screen calls a component: its name, or its id.
 
 ## Changing it: `edits.ts`
 
@@ -36,11 +36,12 @@ A document is read-only, like a cycle. An edit makes a new one and leaves the ol
 | `move({ alu: { x, y } })` | Moves components | Kept |
 | `bend('alu.a', points)` | Sets a wire's bend points; an empty list takes them away | Kept |
 | `setLayout(layout)` | Replaces the whole layout, for Reset layout | Kept |
+| `rename('pc', 'counter')` | Names a component; a blank name takes it away | Kept |
 | `loadProgram(program)` | Loads another program | Starts again at cycle 0 |
 
 - An edit that changes nothing returns the document it was given, and nobody is told.
-- After a layout edit `session.view` is the same object as before, so nothing that reads the cycle is drawn again.
-- No edit changes the components or wires yet. `edit` throws if one does, since the simulator can't be rebuilt mid-run until #7.
+- After a layout edit or a rename `session.view` is the same object as before, so nothing that reads the cycle is drawn again.
+- No edit changes how the circuit behaves yet. `edit` throws if one does (`sameBehaviour` compares the wires, and the components apart from their names), since the simulator can't be rebuilt mid-run until #7.
 
 ## The list of cycles: `session.ts`
 

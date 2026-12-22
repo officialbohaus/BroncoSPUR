@@ -101,11 +101,15 @@ export function withImported(autosave: AutosaveEntry, name: string, circuit: Cir
  * `autosave` after an edit to the open circuit, which was opened as `open` and is now `document`.
  * A template's layout is kept unless it's the one in its code (never edited, or Reset layout),
  * so it goes on following its code, even when the layout there improves. An imported circuit is
- * kept whole: the file as imported, and its layout now.
+ * kept whole: the file as imported but with its components' names now, and its layout now.
  */
 export function remember(autosave: AutosaveEntry, open: OpenCircuit, document: CircuitDocument): AutosaveEntry {
     const { name, home } = open
-    if (open.imported) return { ...autosave, open: null, imported: { name, file: circuitJson(home), layout: document.layout } }
+    if (open.imported) {
+        // The file keeps the layout it came with, for Reset layout.
+        const file = circuitJson({ ...document.circuit, layout: home.layout })
+        return { ...autosave, open: null, imported: { name, file, layout: document.layout } }
+    }
     const layouts = { ...autosave.layouts, [name]: document.layout }
     // The same object, not an equal one: a layout dragged back to where it was is still yours.
     if (document.layout === home.layout) delete layouts[name]

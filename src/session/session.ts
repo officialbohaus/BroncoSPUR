@@ -2,7 +2,7 @@ import { checkCircuit, errorsIn, type Problem } from '#src/sim/checkCircuit.ts'
 import type { Cycle } from '#src/sim/cycle.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import { changedSince } from './changes.ts'
-import type { CircuitDocument } from './document.ts'
+import { sameBehaviour, type CircuitDocument } from './document.ts'
 import type { Edit } from './edits.ts'
 import { atProgramEnd } from './program.ts'
 import { cycleRecord, type CycleRecord } from './cycleRecord.ts'
@@ -158,7 +158,7 @@ export class Session {
 
     /**
      * Changes the open circuit, e.g. `edit(move({ alu: { x: 160, y: 80 } }))` (edits.ts). The only
-     * way the document changes. A new layout leaves the run as it is; a new program starts again
+     * way the document changes. A new layout or name leaves the run as it is; a new program starts again
      * at cycle 0, with no earlier cycles and the error cleared. A circuit that can't be built
      * takes a program without checking it.
      * @throws if the circuit can't hold the program (see Simulator.start); the document is then unchanged
@@ -168,7 +168,7 @@ export class Session {
         const after = change(before)
         if (after === before) return
         // Rebuilding the simulator is #7. Until then such an edit would leave it running the old circuit.
-        if (after.circuit !== before.circuit) throw new Error('edit(): components and wires can’t be changed yet')
+        if (after.circuit !== before.circuit && !sameBehaviour(after.circuit, before.circuit)) throw new Error('edit(): components and wires can’t be changed yet')
         if (after.program === before.program) {
             this.doc = after
             this.tell()

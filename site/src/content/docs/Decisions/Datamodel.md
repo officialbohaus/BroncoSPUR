@@ -7,7 +7,7 @@ Settled 2026-11-27.
 ## Circuit file
 
 Each circuit is one versioned JSON file: `{ version, components, wires, layout }`.
-- `components` and `wires` are what the `Simulator` reads.
+- `components` and `wires` are what the `Simulator` reads. A component may have a `name`, which only the screen uses (#140).
 - `layout` holds editor data: x/y, rotation and wire bend points, keyed by component id. **The `Simulator` ignores it entirely**, and sim tests never touch positions.
 
 **Contract:** the `Circuit` and `layout` shape is the seam between the sim and the editor, detailed in [API Contract](../API%20Contract.md). Changes are recorded there with a date (Brad decides them since 2026-12-09). *(2026-12-09)* Component entries become typed per component type ([Component Registration](Component%20Registration.md)); that's a type-level change only, and the JSON shape is unchanged.

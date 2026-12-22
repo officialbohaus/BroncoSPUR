@@ -19,7 +19,7 @@ A read-only circuit you open and copy to make your own, such as the MIPS templat
 _Avoid_: preset, example, starter
 
 **Component**:
-One placed part of a circuit, with its own ID, such as `pc` or `alu`.
+One placed part of a circuit, with its own ID, such as `pc` or `alu`. It can also have a name, which the screen shows instead of the ID.
 _Avoid_: node, block, part, element, instance
 
 **Component type**:

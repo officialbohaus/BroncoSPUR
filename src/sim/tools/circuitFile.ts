@@ -68,7 +68,12 @@ function component(v: unknown, i: number): ComponentInstance {
     if (v.params !== undefined && !isObject(v.params)) {
         throw new Error(`Component "${v.id}": "params" should be an object.`)
     }
-    return v.params === undefined ? { id: v.id, type: v.type } : { id: v.id, type: v.type, params: v.params }
+    if (v.name !== undefined && typeof v.name !== 'string') {
+        throw new Error(`Component "${v.id}": "name" should be text.`)
+    }
+    // A blank name would show as nothing, so it counts as none.
+    const name = v.name?.trim()
+    return { id: v.id, type: v.type, ...(name && { name }), ...(v.params !== undefined && { params: v.params }) }
 }
 
 function wire(v: unknown, i: number): Wire {

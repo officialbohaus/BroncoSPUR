@@ -16,7 +16,7 @@ Slice: { title: 'Slice', form: 'pill', ports: { left: ['in'], right: ['out'] },
 
 | Field | Meaning |
 |---|---|
-| `title` | The type name (`ALU`, `Mux`), shown as the node's subtitle. The title is always the component's id. |
+| `title` | The type name (`ALU`, `Mux`), shown as the node's subtitle. The title is always the component's name, or its id when it has none (`nameOf`). |
 | `form` | `card` for major units (PC register, memories, ALU, and later RegFile, Control): bigger, with an icon. `pill` for everything else. |
 | `icon` | For cards: `register`, `memory`, `alu`, `cpu` or `regfile` (`Icon.tsx`) |
 | `ports` | Every port, by side (`left`, `right`, `top`, `bottom`), in drawing order. A function of the params when the ports depend on them (a `SwitchBank`'s signals); read it with `portsOf(visual, params)`. |

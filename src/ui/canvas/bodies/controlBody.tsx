@@ -22,14 +22,14 @@ export const controlBody: BodyDef = {
     ports: { left: ['opcode'], bottom: [...CONTROL_SIGNALS] },
     bareSides: ['bottom'],
     className: 'body-control',
-    Body({ id, params, hasValues, input, portX, isActive }) {
+    Body({ id, name, params, hasValues, input, portX, isActive }) {
         const opcode = input('opcode')
         const table = (params.table as Record<number, ControlRow> | undefined) ?? MIPS_CONTROL
         const row = opcode === undefined ? undefined : table[opcode]
         return (
             <>
                 <span className="body-control-head">
-                    <span className="node-title">{id} <span className="body-muted">Control</span></span>
+                    <span className="node-title">{name} <span className="body-muted">Control</span></span>
                     <span className="body-control-op">
                         {opcode === undefined ? (hasValues ? 'unconnected' : NO_VALUE)
                             : <>{MNEMONIC[opcode] ?? 'unknown'} <span className="body-muted">{opcode.toString(2).padStart(6, '0')}</span></>}

@@ -5,8 +5,10 @@ import type { ReactNode } from 'react'
 
 /** What ComponentNode passes a drawing's `Body`, so it can draw the component's state lined up with its ports. */
 export type BodyProps = {
-    /** The component id. */
+    /** The component id, for its ports and state. */
     id: string
+    /** What to call it on screen: its name, or its id when it has none. */
+    name: string
     /** The component's params, from the circuit file. */
     params: Record<string, any>
     /** False when the circuit can't run: there's no state and no input has a value, so the body shows `NO_VALUE`. */

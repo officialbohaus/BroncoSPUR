@@ -20,9 +20,9 @@ export type Row = {
     title?: string
 }
 
-/** The component id, written inside a drawn shape. */
-export function NodeId({ id }: { id: string }) {
-    return <span className="body-id">{id}</span>
+/** The component's name, written inside a drawn shape. */
+export function NodeName({ name }: { name: string }) {
+    return <span className="body-id">{name}</span>
 }
 
 /** A cell's value. When it changed on the last step it flashes lime, keyed by version so the flash replays. */
@@ -30,9 +30,9 @@ export function Value({ changed, version, children }: { changed: boolean; versio
     return <span key={changed ? `flash${version}` : 'v'} className={cx('body-cell-value', changed && 'body-flash')}>{children}</span>
 }
 
-/** A memory body's heading: the id, then the type name, muted. */
-export function Title({ title, id }: { title: string; id: string }) {
-    return <span className="node-title">{id} <span className="body-muted">{title}</span></span>
+/** A memory body's heading: the component's name, then the type name, muted. */
+export function Title({ title, name }: { title: string; name: string }) {
+    return <span className="node-title">{name} <span className="body-muted">{title}</span></span>
 }
 
 /** Rows as divided cells (key | value), with an incoming value or a note after each; `empty` when there are none. */

@@ -6,6 +6,7 @@ import { useCycle, useFormats, useHoverActions, useCircuit } from '../workbench/
 import type { ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { ValueText } from '../shared/ValueText.tsx'
 import { chipsFor, layoutNode, OUT, portsFor, type Chip } from './nodeLayout.ts'
+import { nameOf } from '#src/session/document.ts'
 import { componentOf, driverOf } from '#src/session/program.ts'
 import { bodyFor } from './bodies/index.ts'
 import { activity, isActivePort } from '../tracing/activeWires.ts'
@@ -31,6 +32,8 @@ const BODY = '#body'
 export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) {
     const { visual, id, params, type } = data
     const circuit = useCircuit()
+    // From the circuit, not from `data`, which is made once: a rename doesn't make new nodes.
+    const name = nameOf(circuit, id)
     const { cycle, version, changed } = useCycle()
     const { setHoveredPort } = useHoverActions()
     const { formatOf, cycleFormat } = useFormats()
@@ -138,13 +141,13 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
                     )
                 }),
             )}
-            {bodyDef ? <bodyDef.Body id={id} params={params ?? {}} input={input} height={height} portY={portY} portX={portX} isActive={isActive}
+            {bodyDef ? <bodyDef.Body id={id} name={name} params={params ?? {}} input={input} height={height} portY={portY} portX={portX} isActive={isActive}
                 box={{ width: layout.width, padLeft: pad.left, padRight: pad.right }}
                 collapsed={bodyCollapsed} onToggle={() => toggle(BODY)}
                 hasValues={cycle !== null} state={cycle?.inspect(id)} isChanged={key => changed.has(key)} version={version} /> : <>
                 {visual.form === 'card' && visual.icon && <span className="node-icon"><Icon name={visual.icon} size="1.25rem" /></span>}
                 <span className="node-text">
-                    <span className="node-title">{id}</span>
+                    <span className="node-title">{name}</span>
                     <span className="node-id">{visual.title}{summary !== undefined && <span className="node-summary"> {summary}</span>}</span>
                 </span>
             </>}

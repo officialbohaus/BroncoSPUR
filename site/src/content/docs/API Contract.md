@@ -17,7 +17,7 @@ The interface between the sim and the UI. Changes to it are made by pull request
 ```ts id="types"
 type Port = { name: string; width: number }
 
-type ComponentInstance = { id: string; type: string; params?: Record<string, any> }
+type ComponentInstance = { id: string; type: string; name?: string; params?: Record<string, any> }
 // [!ref] `"id.port"` → `"id.port"`: an output to an input. The two ports' widths must match.
 type Wire = { from: string; to: string }
 
@@ -35,7 +35,8 @@ type CircuitFile = Circuit & { layout: Layout } // [!ref] What a template export
 
 | Type | Notes |
 |---|---|
-| `Port`, `ComponentInstance`, `Wire`, `Circuit` | |
+| `Port`, `Wire`, `Circuit` | |
+| `ComponentInstance` | `name` is what the screen shows instead of the id. The `Simulator` ignores it, and two components may share one. |
 | `ComponentPos`, `Layout`, `CircuitFile` | The `Simulator` ignores `layout` entirely. |
 | `WirePoint`, `Layout.wires` | Hand-placed bend points, edited on the canvas in Edit mode (#16). The router passes each wire through its points in order; a wire with none has no entry, and a layout with none has no `wires`. |
 
@@ -230,3 +231,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-22: Structured problems (#8). `checkCircuit`, `Problem` and `CircuitError` are added in `#sim/checkCircuit`. `new Simulator()` throws a `CircuitError` listing every problem instead of an `Error` for the first one, and the messages are reworded. An empty component id is now always an error.
 - 2026-12-22: The circuit document (#140). `Layout` is typed read-only. `new Simulator()`, `checkCircuit`, `circuitJson` and `start(words)` also accept read-only arguments. Nothing that worked before changes.
 - 2026-12-22: Broken circuits open (#140). `parseCircuit` returns a circuit with errors instead of throwing, except for unusable ids. `tryDescribe` and the problem code `cannot-start` are added.
+- 2026-12-22: `ComponentInstance` gets an optional `name` (#140). `parseCircuit` keeps it, trimmed, drops a blank one and throws on one that isn't text.

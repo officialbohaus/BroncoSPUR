@@ -8,8 +8,8 @@ import { DEFAULT_TEMPLATE, templates } from '#src/templates/index.ts'
 import { demo, programs, sumLoop } from '#src/templates/programs.ts'
 import { stub } from '#src/templates/stub.ts'
 import { mips } from '#src/templates/mips.ts'
-import { fileOf } from '#src/session/document.ts'
-import { bend, loadProgram, move, setLayout, type Edit } from '#src/session/edits.ts'
+import { fileOf, nameOf } from '#src/session/document.ts'
+import { bend, loadProgram, move, rename, setLayout, type Edit } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
 import type { CircuitFile, Layout } from '#src/sim/types.ts'
 
@@ -175,6 +175,16 @@ describe('remember', () => {
         expect(reopened.document.layout.nodes.pc).toMatchObject({ x: 400, y: 400 })
         const home = reopen(reload(edited(start, reopened, setLayout(reopened.home.layout))))
         expect(home.document.layout).toEqual(stub.layout)
+    })
+})
+
+describe('a renamed component of an imported circuit', () => {
+    test('keeps its name after a reload, and Reset layout still goes to the layout as imported', () => {
+        const start = withImported(EMPTY_AUTOSAVE, 'mine', stub)
+        const open = reopen(reload(edited(start, reopen(start), rename('pc', 'counter'), move({ pc: { x: 400, y: 400 } }))))
+        expect(nameOf(open.document.circuit, 'pc')).toBe('counter')
+        expect(open.document.layout.nodes.pc).toMatchObject({ x: 400, y: 400 })
+        expect(open.home.layout).toEqual(stub.layout)
     })
 })
 

@@ -26,5 +26,20 @@ export function documentOf({ version, components, wires, layout }: CircuitFile, 
     return { circuit: { version, components, wires }, layout, program }
 }
 
+/** What the screen calls component `id`: its name, or the id when it has none. */
+export const nameOf = (circuit: ReadonlyCircuit, id: string): string =>
+    circuit.components.find(c => c.id === id)?.name ?? id
+
+/**
+ * Whether two circuits behave the same: the same wires, and components that differ in nothing but
+ * their names. Compares the parts as objects, so an equal copy counts as different.
+ */
+export const sameBehaviour = (a: ReadonlyCircuit, b: ReadonlyCircuit): boolean =>
+    a.wires === b.wires && a.components.length === b.components.length &&
+    a.components.every((c, i) => {
+        const d = b.components[i]
+        return c === d || (c.id === d.id && c.type === d.type && c.params === d.params)
+    })
+
 /** The document as a circuit file has it. The program isn't in the file format yet (Decisions/Circuit Document.md). */
 export const fileOf = ({ circuit, layout }: CircuitDocument): ReadonlyCircuit & { readonly layout: Layout } => ({ ...circuit, layout })

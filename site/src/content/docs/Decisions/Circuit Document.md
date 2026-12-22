@@ -4,7 +4,7 @@ title: "Circuit Document"
 
 Settled 2026-12-22. This note records choices that several issues build on, so they are made once. How each is coded is decided in its own issue.
 
-**Built so far (#140):** the document, its layout edits, the program as part of it, and broken circuits staying open ([Session](../Code/Session.md)). Names come next.
+**Built (#140):** the document, its layout edits, the program as part of it, broken circuits staying open, and names ([Session](../Code/Session.md)). Undo, the instruction set and the rest below have their own issues.
 
 The **circuit document** is the one copy of the open circuit, which every edit goes through (#140). It belongs to the Session [layer](Layers.md), beside the cycles, because an edit made mid-run needs both.
 
@@ -29,6 +29,8 @@ Settled 2026-12-22 (#140).
 - **Picking a program is an edit**, by the rule in [Live Edit](Live%20Edit.md): if it's saved in the circuit file, Undo covers it. It starts the run again at cycle 0.
 - **A circuit that can't run has no cycle.** Values read "–", not 0, and Step, Back and Reset are off. A stand-in cycle of zeros would show values on wires that never ran.
 - **A broken circuit is drawn as far as it can be.** A component that can't be read is a dashed box. A wire with a missing end isn't drawn. The list of problems sits over the canvas and stays until they're fixed; it can only be folded to one line. Warnings aren't in it, since a circuit runs with them.
+- **A name is only a label.** It's optional in the file (`{ id: 'pc', type: 'Register', name: 'counter' }`), two components may share one, and a rename leaves the run alone. The canvas and the side panel show it; the Inspector shows the id too, since problems name components and ports by id. There's no box to type one in until #33. An older version of the app drops names when it saves.
+- **A renamed component in a template isn't remembered** after a reload, because a template is saved as its layout only. #33 has to settle that.
 - **Repeated and unusable ids are still refused**, unlike other errors: wires, positions and values are all looked up by id.
 
 ## The instruction set and the decode tables are kept apart

@@ -9,7 +9,7 @@ import { cx } from '../shared/cx.ts'
 
 const hex32 = (v: number) => formatValue(v, 32, 'hex')
 
-/** The selected node's registry name and id, every port's value, and its state if it has any. */
+/** The selected node's name and type (and its id, when it has a name), every port's value, and its state if it has any. */
 export function Inspector({ selected }: { selected: string | null }) {
     const circuit = useCircuit()
     const { cycle, changed } = useCycle()
@@ -17,12 +17,14 @@ export function Inspector({ selected }: { selected: string | null }) {
     const component = selected ? circuit.components.find(c => c.id === selected) : undefined
     if (!component) return <p className="panel-empty">Select a component on the canvas.</p>
 
+    // Problems and port names go by the id, so a named component shows that too.
+    const idNote = component.name !== undefined && ` · id ${component.id}`
     const ports = tryDescribe(component)
     if (!ports) return (
         <div className="inspector">
             <div className="inspector-head">
-                <span className="inspector-title">{component.id}</span>
-                <span className="inspector-id">{component.type}?</span>
+                <span className="inspector-title">{component.name ?? component.id}</span>
+                <span className="inspector-id">{component.type}?{idNote}</span>
             </div>
             <p className="panel-empty">This component can’t be read. The list of problems says why.</p>
         </div>
@@ -54,8 +56,8 @@ export function Inspector({ selected }: { selected: string | null }) {
     return (
         <div className="inspector">
             <div className="inspector-head">
-                <span className="inspector-title">{component.id}</span>
-                <span className="inspector-id">{visualFor(component.type).title}</span>
+                <span className="inspector-title">{component.name ?? component.id}</span>
+                <span className="inspector-id">{visualFor(component.type).title}{idNote}</span>
             </div>
             <table className="value-table">
                 <tbody>

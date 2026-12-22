@@ -1,5 +1,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { portOffset, portPitch, snapSpan } from './portGrid.ts'
+import { nameOf } from '#src/session/document.ts'
+import { useCircuit } from '../workbench/SessionContext.ts'
 import type { UnreadableNode as UnreadableNodeType } from './toFlow.ts'
 import { cx } from '../shared/cx.ts'
 
@@ -13,6 +15,7 @@ const GAP = 20
  */
 export function UnreadableNode({ data, selected }: NodeProps<UnreadableNodeType>) {
     const { id, type, inputs, outputs } = data
+    const name = nameOf(useCircuit(), id)
     const span = (names: string[]) => names.length * portPitch(names.length, GAP)
     const height = snapSpan(Math.max(32, span(inputs), span(outputs)))
     const handles = (kind: 'source' | 'target', names: string[]) => names.map((name, i) => (
@@ -22,10 +25,10 @@ export function UnreadableNode({ data, selected }: NodeProps<UnreadableNodeType>
     ))
     return (
         <div className={cx('node node-pill node-unreadable', selected && 'node-selected')} style={{ height }}
-            title={`“${id}” can’t be read: the list of problems says why.`}>
+            title={`“${name}” can’t be read: the list of problems says why.`}>
             {handles('target', inputs)}
             {handles('source', outputs)}
-            <span className="node-title">{id}: {type}?</span>
+            <span className="node-title">{name}: {type}?</span>
         </div>
     )
 }

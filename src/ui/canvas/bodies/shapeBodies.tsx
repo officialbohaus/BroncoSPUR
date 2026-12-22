@@ -3,7 +3,7 @@
 // Control in controlBody.tsx; index.ts maps each type to its body.
 import { ALU_OP } from '#src/sim/shared/aluOps.ts'
 import type { BodyDef } from './types.ts'
-import { NodeId } from './parts.tsx'
+import { NodeName } from './parts.tsx'
 import { cx } from '../../shared/cx.ts'
 import { NO_VALUE } from '../../shared/format.ts'
 
@@ -42,7 +42,7 @@ export const muxBody: BodyDef = {
     size: { w: 56, h: 0 },
     labels: MUX_LABELS,
     className: 'body-shape body-shape-mux',
-    Body({ id, hasValues, input, portY, box }) {
+    Body({ name, hasValues, input, portY, box }) {
         // Without values the switch points nowhere: no lever, and no input is on.
         const sel = hasValues ? input('sel') ?? 0 : undefined
         const ys = [portY('a'), portY('b')]
@@ -67,7 +67,7 @@ export const muxBody: BodyDef = {
                     {sel !== undefined && <line x1={pivot - 14} y1={out} x2={contact} y2={ys[sel]} className="body-lever" />}
                     <circle cx={pivot - 14} cy={out} r="3" className={hasValues ? 'body-contact-on' : 'body-contact'} />
                 </svg>
-                <NodeId id={id} />
+                <NodeName name={name} />
             </>
         )
     },
@@ -77,13 +77,13 @@ export const muxBody: BodyDef = {
 export const aluBody: BodyDef = {
     size: { w: 96, h: 96 },
     className: 'body-shape body-shape-alu',
-    Body({ id, hasValues, input }) {
+    Body({ name, hasValues, input }) {
         const current = OPS.find(o => o.name === opName(input('op')))
         return (
             <>
                 <span className="body-shape-bg" aria-hidden="true" />
                 <span className="body-stack body-center">
-                    <span className="node-title">{id}</span>
+                    <span className="node-title">{name}</span>
                     {/* "?" without values too: NO_VALUE's dash would read as a minus here. */}
                     <span className="body-expr">a <span className="body-big">{current?.glyph ?? '?'}</span> b</span>
                     <span className="body-op-strip">
@@ -173,7 +173,7 @@ export const sliceBody: BodyDef = {
     handleInset: { left: SLANT * (1 - SLICE_PORT_Y / SLICE_H), right: SLANT * (SLICE_PORT_Y / SLICE_H) },
     className: 'body-shape body-shape-slice',
     size: ({ params }) => ({ w: sliceLayout(params).W, h: BODY_H }),
-    Body({ id, params, hasValues, input, isActive, isChanged, version }) {
+    Body({ id, name, params, hasValues, input, isActive, isChanged, version }) {
         const L = sliceLayout(params)
         // the value is active data when something uses this slice's output
         // white when used, gray when not; a changed value flashes lime first
@@ -188,9 +188,9 @@ export const sliceBody: BodyDef = {
             <>
                 <span className="body-shape-bg" aria-hidden="true" />
                 <svg key={changedNow ? `flash${version}` : 'svg'} className={cx('body-slice-svg', state)} width={L.W} height={BODY_H} viewBox={`0 0 ${L.W} ${BODY_H}`}
-                    role="img" aria-label={`${id} = bits ${L.hi} to ${L.lo} = ${hasValues ? picked.map(b => b.bit).join('') : NO_VALUE}`}>
-                    <title>{`${id} = bits [${L.hi}:${L.lo}] of the instruction`}</title>
-                    <text x={0} y={NAME_BASELINE} className="body-s-name">{id}</text>
+                    role="img" aria-label={`${name} = bits ${L.hi} to ${L.lo} = ${hasValues ? picked.map(b => b.bit).join('') : NO_VALUE}`}>
+                    <title>{`${name} = bits [${L.hi}:${L.lo}] of the instruction`}</title>
+                    <text x={0} y={NAME_BASELINE} className="body-s-name">{name}</text>
                     {bits.map(({ index, bit }) => (
                         <rect key={index} x={L.tickX(index)} y={STRIP_Y} width={L.tickW} height={STRIP_H}
                             className={cx('body-s-tick', bit === 1 && 'body-s-1', inRange(index) && 'body-s-in')} />
