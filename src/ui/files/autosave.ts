@@ -76,7 +76,8 @@ function opened(name: string, imported: boolean, home: CircuitFile, programs: Pr
 /**
  * The circuit `autosave` says is open. Falls back to the template `fallback`
  * when the autosave names a template that no longer exists, or the imported circuit is
- * missing or no longer parses (say, a component type was renamed). Never throws.
+ * missing or its text isn't a circuit file. One with errors in it (say, a component type
+ * was renamed) opens as it is. Never throws.
  */
 export function openFrom(autosave: AutosaveEntry, templates: Template[], fallback: Template): OpenCircuit {
     const { open, imported, layouts } = autosave

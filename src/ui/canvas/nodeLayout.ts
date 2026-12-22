@@ -3,7 +3,7 @@
 // port's place on the grid (layoutNode). Pure: no React, no simulator. ComponentNode
 // reads the cycle and React Flow, calls these two, and draws the result.
 import type { Port } from '#src/sim/types.ts'
-import { formatStacked, type Format, type StackedValue } from '../shared/format.ts'
+import { formatStacked, NO_VALUE, type Format, type StackedValue } from '../shared/format.ts'
 import { measure } from '../shared/measure.ts'
 import type { TraceKey } from '../tracing/fieldTrace.ts'
 import type { BodyDef } from './bodies/index.ts'
@@ -78,9 +78,9 @@ export type ChipReads = {
     driverOf(port: string): string | undefined
     /** Whether an output port belongs to a control unit, so its wires are drawn broken and amber. */
     isControl(port: string): boolean
-    /** The value on an output port. */
-    valueOf(port: string): number
-    /** The value on an input port, or undefined if it's unconnected. */
+    /** The value on an output port, or undefined when the circuit can't run. */
+    valueOf(port: string): number | undefined
+    /** The value on an input port, or undefined if it's unconnected or the circuit can't run. */
     inputOf(port: string): number | undefined
     formatOf(port: string, width: number): Format
     /** Used this cycle (activeWires.ts). */
@@ -120,10 +120,13 @@ export function chipsFor(node: NodeSpec, reads: ChipReads, collapsed: ReadonlySe
         const current = isInput ? reads.inputOf(port) : reads.valueOf(port)
         const hasValue = isInput ? source !== undefined : showValues
         const isCollapsed = control ? false : isInput ? !collapsed.has(`>${name}`) : collapsed.has(name)
-        const value = hasValue && !isCollapsed && bits !== undefined && source !== undefined && current !== undefined
-            ? formatStacked(current, bits, reads.formatOf(source, bits)) : undefined
+        const value = hasValue && !isCollapsed && bits !== undefined && source !== undefined
+            // A wired port has a value unless the circuit can't run.
+            ? current === undefined ? { lines: [NO_VALUE], size: 'normal' as const }
+                : formatStacked(current, bits, reads.formatOf(source, bits))
+            : undefined
         const size = value ? measure(value) : { width: 0, height: 0 }
-        const label = control ? source!.split('.')[1] : body?.labels?.[name] ?? name
+        const label = control ? source!.slice(source!.indexOf('.') + 1) : body?.labels?.[name] ?? name
         return {
             input: isInput, control, hasValue, collapsed: isCollapsed, source: source ?? port,
             // A control chip is lit only while used and nonzero: a 0 control

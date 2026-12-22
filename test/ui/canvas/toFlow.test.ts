@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { stub } from '#src/templates/stub.ts'
+import type { Circuit } from '#src/sim/types.ts'
 import { toEdges, toNodes } from '#src/ui/canvas/toFlow.ts'
 import { isControlSource } from '#src/ui/canvas/registry.ts'
 
@@ -38,5 +39,39 @@ describe('toFlow', () => {
         const nodes = toNodes(stub, { nodes: {} })
         expect(nodes.map(n => n.id)).toEqual(stub.components.map(c => c.id))
         expect(nodes[0].position).toEqual({ x: 0, y: 0 })
+    })
+})
+
+describe('a circuit with errors', () => {
+    /** `pc` and `add` are fine; `zz` has an unknown type and `cut` a misspelled param. */
+    const broken: Circuit = {
+        version: 1,
+        components: [
+            { id: 'pc', type: 'Register' }, { id: 'add', type: 'Adder' },
+            { id: 'zz', type: 'Nope' }, { id: 'cut', type: 'Slice', params: { high: 3 } },
+        ],
+        wires: [
+            { from: 'pc.q', to: 'add.a' },
+            { from: 'zz.out', to: 'add.b' }, { from: 'pc.q', to: 'zz.in' }, { from: 'add.sum', to: 'zz.in' },
+        ],
+    }
+
+    test('a component that can’t be read is an unreadable node, with the ports its wires name', () => {
+        const nodes = toNodes(broken, { nodes: {} })
+        expect(nodes.map(n => n.type)).toEqual(['component', 'component', 'unreadable', 'unreadable'])
+        expect(nodes[2].data).toEqual({ id: 'zz', type: 'Nope', inputs: ['in'], outputs: ['out'] })
+        expect(nodes[3].data).toEqual({ id: 'cut', type: 'Slice', inputs: [], outputs: [] })
+    })
+
+    test('its wires are drawn, and two into one input have ids of their own', () => {
+        expect(toEdges(broken).map(e => e.id)).toEqual(['add.a', 'add.b', 'zz.in', 'zz.in#2'])
+    })
+
+    test('a wire with a missing end, or running backwards, is left out', () => {
+        const wires = [
+            { from: 'pc.nope', to: 'add.a' }, { from: 'pc.q', to: 'add.nope' }, { from: 'gone.q', to: 'add.a' },
+            { from: 'pc', to: 'add.a' }, { from: 'add.a', to: 'pc.q' }, { from: 'pc.q', to: 'add.sum' },
+        ]
+        expect(toEdges({ ...broken, wires })).toEqual([])
     })
 })

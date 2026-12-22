@@ -6,6 +6,7 @@
 import { useSession } from '../../workbench/SessionContext.ts'
 import type { BodyDef } from './types.ts'
 import { cx } from '../../shared/cx.ts'
+import { NO_VALUE } from '../../shared/format.ts'
 
 const ROW = 24      // the right-side port pitch (portGrid: at least 24px apart on a card)
 const HEAD = 28     // room above the first row for the title
@@ -18,7 +19,7 @@ export const switchBankBody: BodyDef = {
     size: ({ params }) => ({ w: 136, h: HEAD + Object.keys(signalsOf(params)).length * ROW }),
     bareSides: ['right'],
     className: 'body-switches',
-    Body({ id, params, state, portY, isActive }) {
+    Body({ id, params, hasValues, state, portY, isActive }) {
         const { set } = useSession()
         const values = (state ?? {}) as Record<string, number>
         return (
@@ -34,10 +35,11 @@ export const switchBankBody: BodyDef = {
                         <button key={name} className={cx('body-switch nodrag nopan', lit && 'body-lit')}
                             style={{ top: portY(name) - ROW / 2, height: ROW }}
                             onClick={e => { e.stopPropagation(); set(id, name, next) }}
-                            aria-pressed={width === 1 ? value === 1 : undefined}
-                            title={`${name} = ${value}. Click to set it to ${next}.`}>
+                            disabled={!hasValues}
+                            aria-pressed={width === 1 && hasValues ? value === 1 : undefined}
+                            title={hasValues ? `${name} = ${value}. Click to set it to ${next}.` : name}>
                             <span className="body-switch-name">{name}</span>
-                            {width === 1
+                            {!hasValues ? <span className="body-switch-value">{NO_VALUE}</span> : width === 1
                                 ? <span className={cx('body-toggle', Boolean(value) && 'on')} aria-hidden><span className="body-toggle-knob" /></span>
                                 : <span className="body-switch-value">{value.toString(2).padStart(width, '0')}</span>}
                         </button>

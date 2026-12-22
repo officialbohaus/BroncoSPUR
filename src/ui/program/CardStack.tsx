@@ -66,9 +66,9 @@ export function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord 
 }
 
 /** The first and last loaded instruction addresses, or undefined with no program. */
-function programSpan(cycle: Cycle, circuit: ReadonlyCircuit): { first?: number; last?: number } {
+function programSpan(cycle: Cycle | null, circuit: ReadonlyCircuit): { first?: number; last?: number } {
     const imem = pcPort(circuit)?.imem
-    const addrs = [...(imem ? cycle.inspect<Map<number, number>>(imem)?.keys() ?? [] : [])]
+    const addrs = [...(imem ? cycle?.inspect<Map<number, number>>(imem)?.keys() ?? [] : [])]
     return addrs.length ? { first: Math.min(...addrs), last: Math.max(...addrs) } : {}
 }
 

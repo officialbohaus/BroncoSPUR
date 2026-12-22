@@ -4,9 +4,8 @@
 // the code that writes and checks it lives here. The editor's Import and Export use it,
 // and so does its autosave (src/ui/files/autosave.ts), so a file and a saved circuit are read by
 // the same checks.
-import { CircuitError, errorsIn } from '#src/sim/checkCircuit.ts'
+import { checkCircuit } from '#src/sim/checkCircuit.ts'
 import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
-import { Simulator } from '#src/sim/simulator.ts'
 import type { CircuitFile, ComponentInstance, ComponentPos, Layout, Wire, WirePoint } from '#src/sim/types.ts'
 
 /** The circuit as the text of a `.json` file: pretty-printed, ending in a newline. */
@@ -17,9 +16,11 @@ export function circuitJson(circuit: ReadonlyCircuit & { readonly layout: Layout
 
 /**
  * Reads a circuit file's text. Throws an `Error` with a message a person can act on when
- * the text isn't JSON, isn't shaped like a circuit file, is from a newer version, or
- * describes a circuit the Simulator can't build (an unknown type, a width mismatch, …), in
- * which case the message lists every error, one to a line.
+ * the text isn't JSON, isn't shaped like a circuit file, is from a newer version, or has
+ * component ids that can't be used: empty, with a "." in them, or repeated.
+ *
+ * A circuit with any other error (an unknown type, a width mismatch, …) is read as it is, so
+ * it can be opened and fixed; `checkCircuit` lists what's wrong with it.
  *
  * The layout is forgiving, since it's only where things are drawn: it may be missing or
  * leave components out (they're placed by defaultLayout.ts), entries for ids that aren't
@@ -43,20 +44,10 @@ export function parseCircuit(text: string): CircuitFile {
     const wires = list(data.wires, 'wires').map(wire)
     const ids = new Set(components.map(c => c.id))
     const circuit: CircuitFile = { version: 1, components, wires, layout: layout(data.layout, ids) }
-    try {
-        // start() too: some faults (a misaligned address) only show once the values settle
-        new Simulator(circuit).start()
-    } catch (e) {
-        throw new Error(cannotSimulate(e), { cause: e })
-    }
+    // Wires, positions and values are all looked up by id, so without usable ids nothing else can be.
+    const badIds = checkCircuit(circuit).filter(p => p.code === 'bad-id' || p.code === 'duplicate-id')
+    if (badIds.length > 0) throw new Error(['This circuit can’t be opened.', ...badIds.map(p => p.message)].join('\n'))
     return circuit
-}
-
-/** Why a circuit was refused: the one reason in a sentence, or several as a list. */
-function cannotSimulate(e: unknown): string {
-    const errors = e instanceof CircuitError ? errorsIn(e.problems) : []
-    if (errors.length < 2) return `This circuit can’t be simulated: ${e instanceof Error ? e.message : String(e)}`
-    return [`This circuit can’t be simulated. ${errors.length} problems:`, ...errors.map(p => `• ${p.message}`)].join('\n')
 }
 
 /** True for a plain JSON object: not null, and not an array (`typeof` says "object" for both). */

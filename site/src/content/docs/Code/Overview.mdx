@@ -32,7 +32,7 @@ flowchart TB
 
     subgraph ui["UI · src/ui/"]
         direction TB
-        toFlow["<b>toNodes, toEdges</b><br/>describe(type, params): ports, widths<br/>visual registry: sides, order, card or pill"]
+        toFlow["<b>toNodes, toEdges</b><br/>tryDescribe(component): ports, widths<br/>visual registry: sides, order, card or pill"]
         canvas["<b>&lt;Canvas&gt;</b><br/>ComponentNode, WireEdge"]
         routes["useWireRoutes<br/>libavoid routes, junction dots, wire jumps"]
         toFlow -->|"nodes + edges"| canvas --> routes
@@ -56,7 +56,7 @@ flowchart TB
 - src/
   - sim/
     - simulator.ts the Simulator class: start, step, set, reset
-    - checkCircuit.ts everything wrong with a circuit, as a list; and its evaluation order
+    - checkCircuit.ts everything wrong with a circuit, as a list; its evaluation order; and tryDescribe()
     - types.ts Port, ComponentDef, ComponentInstance, Wire, Circuit, Layout, CircuitFile
     - library.ts type name → factory (the generated index); and describe()
     - params.ts the params a type declares; finding unknown ones
@@ -97,6 +97,7 @@ flowchart TB
     - canvas/
       - Canvas.tsx React Flow setup, interactions, layout panel, junction dots
       - ComponentNode.tsx one node: card or pill, port chips with values
+      - UnreadableNode.tsx a component that can't be read, as a dashed box
       - nodeLayout.ts a node's arithmetic: its chips (chipsFor), size and port places (layoutNode)
       - WireEdge.tsx one wire: routed path, jumps, labels, highlight
       - ControlBreak.tsx control wires drawn broken, as two amber stubs
@@ -124,6 +125,7 @@ flowchart TB
       - effectText.ts an instruction's effect as text
     - panels/
       - Inspector.tsx the selected node's ports and state
+      - ProblemList.tsx why the circuit can't run, over the canvas
       - StatePanel.tsx panel sections: Registers, Data memory
       - registers.ts which registers the Registers panel lists in full
     - files/

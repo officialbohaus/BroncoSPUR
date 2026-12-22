@@ -40,7 +40,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
 | `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
 | `checkCircuit.test.ts` | Every problem code and what it points at; all problems listed at once; knock-on problems left out; a loop names only its own components; a loop and a chain of 20,000 components; the templates have no problems |
-| `circuitFile.test.ts` | Circuit files: every template round-trips through `circuitJson` and `parseCircuit`; non-JSON, a wrong shape, a newer `version` and circuits the `Simulator` can't build are rejected with a readable reason, listing every error; a missing layout, stray ids and bad bend points are tidied |
+| `circuitFile.test.ts` | Circuit files: every template round-trips through `circuitJson` and `parseCircuit`; non-JSON, a wrong shape, a newer `version`, and repeated or unusable ids are rejected with a readable reason; a circuit with any other error is read as it is and written back the same; a missing layout, stray ids and bad bend points are tidied |
 
 ### Component registry (`test/scripts/components/`)
 
@@ -63,7 +63,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 | File | Covers |
 |---|---|
-| `session.test.ts` | The `Session`: cycle 0 with one record; Step pushes a record and lights what changed, Back pops both; a new `CycleView` after each change and the same one until then; subscribers hear every change until they unsubscribe; a failed `set` keeps the cycle, shows the error and blocks Step until dismissed; Reset and loading a program go back to cycle 0 and move the `epoch` on; Step turns off at the end of the program |
+| `session.test.ts` | The `Session`: cycle 0 with one record; Step pushes a record and lights what changed, Back pops both; a new `CycleView` after each change and the same one until then; subscribers hear every change until they unsubscribe; a failed `set` keeps the cycle, shows the error and blocks Step until dismissed; Reset and loading a program go back to cycle 0 and move the `epoch` on; Step turns off at the end of the program; a circuit that can't run has no cycle, lists its problems and still takes edits |
 | `history.test.ts` | The list of cycles: stepping leaves earlier cycles alone, Back returns to the same cycle, a failed step adds none; Back in all its orders; the Back limit; Reset, also past the limit and when cycle 0 can't settle; loading a program |
 | `edits.test.ts` | The document and its edits: each edit leaves the document it was given alone, keeps the parts it doesn't change, and does nothing the second time; moving, bending; a layout edit keeps the run and the very same view (#140); a program the circuit can't hold is refused |
 | `layout.test.ts` | A layout matched to a circuit (`withLayout`): rounded, keeping what an entry doesn't give (rotation), unknown ids and wires dropped, bend points replaced as a whole with no `wires` when none are left |
@@ -79,8 +79,8 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 |---|---|
 | `canvas/registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
 | `shared/icon.test.ts` | Every icon the UI and the registry use draws a decorative line icon (`currentColor`, 1.7px, `aria-hidden`); sizes pass through; the hand-drawn ALU; Back and Step never draw like Undo and Redo |
-| `canvas/toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected |
-| `files/autosave.test.ts` | The `AutosaveEntry`: broken saves and unknown versions decode as empty, with broken parts dropped; a version 1 autosave read as one layout per template; opening from it, falling back when a template or import is gone; each template keeping its whole layout as edited, bend points included, across switching and a reload; saving after an edit and not after a Step; a template never edited, or reset, keeping no layout; a moved component in the document, Export and the autosave (#140); the imported circuit kept whole, going home to its layout as imported after a reload (#55); bundled programs only for one `InstrMem` |
+| `canvas/toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected; unreadable components, wires that can't be drawn, and two wires into one input |
+| `files/autosave.test.ts` | The `AutosaveEntry`: broken saves and unknown versions decode as empty, with broken parts dropped; a version 1 autosave read as one layout per template; opening from it, falling back when a template or import is gone; each template keeping its whole layout as edited, bend points included, across switching and a reload; saving after an edit and not after a Step; a template never edited, or reset, keeping no layout; a moved component in the document, Export and the autosave (#140); a broken circuit still open after a reload (#140), and one whose component type was renamed (#54); the imported circuit kept whole, going home to its layout as imported after a reload (#55); bundled programs only for one `InstrMem` |
 | `files/fileNames.test.ts` | Download and display file names |
 | `canvas/defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
 | `shared/format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
@@ -93,7 +93,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `canvas/dotGrid.test.ts` | Edit mode's dots sit on snap points |
 | `workbench/mode.test.ts` | The clock keys: ← and → are Back and Step in both modes; ⌘Z and ⇧⌘Z (or Ctrl) are Undo and Redo in Edit mode and swallowed in Simulate mode, so ⌘Z never moves the clock; → does nothing while Step is disabled; text fields and selects keep their keys |
 | `program/effectText.test.ts` | `formatEffect`: signed decimal, a load's address, a branch taken or not, and a write to `$zero` shown as discarded |
-| `panels/registers.test.ts` | Which registers are listed (`splitRegisters`): the special ones, those away from their starting value (from `init`), those written; clicks overriding either way; `hiddenLook`'s colours; `writtenRegisters`; `circuitRegisters` |
+| `panels/registers.test.ts` | Which registers are listed (`splitRegisters`): the special ones, those away from their starting value (from `init`), those written; clicks overriding either way; `hiddenLook`'s colours; `writtenRegisters`; `circuitRegisters`, leaving out one that can't be read |
 | `tracing/activeWires.test.ts` | Used wires are kept with their cycle, also with two Sessions; they follow the instruction; they and field traces are worked out again after Reset, load and set; an unconnected `sel` reads as 0 |
 | `tracing/fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |
 

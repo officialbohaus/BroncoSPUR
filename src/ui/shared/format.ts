@@ -2,6 +2,9 @@ import { toSigned } from '#src/sim/bits.ts'
 
 // Value display rules from site/src/content/docs/Decisions/UI.md ("Wire values").
 
+/** Shown in place of a value when there is none, because the circuit can't run. */
+export const NO_VALUE = '–'
+
 /** How a value is shown on the canvas and in the Inspector. Chosen per driving port (`useFormats().formatOf`). */
 export type Format = 'hex' | 'bin' | 'dec'
 

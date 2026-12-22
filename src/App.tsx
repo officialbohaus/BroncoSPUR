@@ -10,6 +10,7 @@ import { SessionProvider } from '#src/ui/workbench/SessionProvider.tsx'
 import { useCycle, useProgram, useSession } from '#src/ui/workbench/SessionContext.ts'
 import { setTheme, useTheme } from '#src/ui/shared/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/panels/StatePanel.tsx'
+import { ProblemList } from '#src/ui/panels/ProblemList.tsx'
 import { ProgramStrip } from '#src/ui/program/ProgramStrip.tsx'
 import { ModeContext, ownsKeys, pressKey, type Clock, type Mode } from '#src/ui/workbench/mode.ts'
 import { loadAutosave, onEdit, openFrom, remember, saveAutosave, withImported, type AutosaveEntry } from '#src/ui/files/autosave.ts'
@@ -138,15 +139,18 @@ function Workbench({ autosave, onAutosave, onOpen, mode, onMode }: {
                     <ReactFlowProvider>
                         <Canvas onSelect={setSelected} home={open.home.layout} />
                     </ReactFlowProvider>
-                    <ActionError />
-                    {importError && (
-                        <div className="sim-error" role="alert">
-                            <strong>Couldn’t import that file</strong>
-                            <span>{importError}</span>
-                            <span className="muted">The open circuit is unchanged.</span>
-                            <button className="sim-error-close" onClick={() => setImportError(null)} title="Dismiss">×</button>
-                        </div>
-                    )}
+                    <div className="notices">
+                        <ActionError />
+                        {importError && (
+                            <div className="notice sim-error" role="alert">
+                                <strong>Couldn’t import that file</strong>
+                                <span>{importError}</span>
+                                <span className="muted">The open circuit is unchanged.</span>
+                                <button className="sim-error-close" onClick={() => setImportError(null)} title="Dismiss">×</button>
+                            </div>
+                        )}
+                        <ProblemList />
+                    </div>
                 </main>
 
                 <ProgramStrip />
@@ -192,7 +196,7 @@ function ActionError() {
     const { dismissError } = useSession()
     if (!error) return null
     return (
-        <div className="sim-error" role="alert">
+        <div className="notice sim-error" role="alert">
             <strong>That didn’t work</strong>
             <span>{error.message}</span>
             {error.action !== 'reset' && <span className="muted">Back or Reset to continue.</span>}

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { toSigned } from '#src/sim/bits.ts'
 import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import { stateKey } from '#src/session/changes.ts'
-import { formatAddress, formatRegNumber, formatValue, formatWord, nextPanelFormat, panelFormatLabel, type PanelFormat } from '../shared/format.ts'
+import { formatAddress, formatRegNumber, formatValue, formatWord, NO_VALUE, nextPanelFormat, panelFormatLabel, type PanelFormat } from '../shared/format.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { dataMemId, regFileId, touchesMemory } from '#src/session/program.ts'
 import { circuitRegisters, hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
@@ -43,6 +43,9 @@ export function SimpleSection({ title, children, startOpen = true }: { title: st
     return <Section title={title} open={open} onToggle={() => setOpen(o => !o)}>{children}</Section>
 }
 
+
+/** What a section says in place of its values when the circuit can't run. */
+const NoValues = () => <p className="panel-empty">No values: this circuit can’t run.</p>
 
 /** A register file register as the panel reads it out: its name, signed decimal value and 32-bit hex. */
 const readout = (r: number, value: number) =>
@@ -88,7 +91,7 @@ export function RegistersSection() {
     const id = regFileId(circuit)
     const standalone = circuitRegisters(circuit)
     if (!id && standalone.length === 0) return null
-    const regs = id ? cycle.inspect<number[]>(id) ?? [] : []
+    const regs = id ? cycle?.inspect<number[]>(id) ?? [] : []
     const init: Record<number, number> = circuit.components.find(c => c.id === id)?.params?.init ?? {}
     const { listed, hidden } = splitRegisters(regs, init, writtenRegisters(records), overrides)
     const toggle = (r: number, to: 'shown' | 'hidden') => setOverrides(o => new Map(o).set(r, to))
@@ -101,18 +104,19 @@ export function RegistersSection() {
         <Section title="Registers" open={open} onToggle={() => setOpen(o => !o)}>
             {standalone.length > 0 && <div className="reg-grid">
                 {standalone.map(({ id: reg, width }) => {
-                    const v = cycle.inspect<number>(reg) ?? 0
+                    const v = cycle ? cycle.inspect<number>(reg) ?? 0 : undefined
                     // short hex, like a memory address: these hold the PC, an address
-                    const short = formatAddress(v)
+                    const short = v === undefined ? NO_VALUE : formatAddress(v)
+                    const full = v === undefined ? NO_VALUE : formatValue(v, width, 'hex')
                     return (
                         <div key={reg} className={cx('reg-chip', changed.has(`${reg}.q`) && 'changed')}>
                             <span className="reg-chip-name reg-chip-fixed" title={`${reg}: a ${width}-bit Register component`}>
                                 <span className="reg-chip-reg">{reg}</span>
                                 <span className="reg-chip-num">{width}-bit</span>
                             </span>
-                            <span className="reg-chip-value" tabIndex={0} aria-label={`${reg} = ${short}, ${formatValue(v, width, 'hex')}`}>
+                            <span className="reg-chip-value" tabIndex={0} aria-label={`${reg} = ${short}, ${full}`}>
                                 {short}
-                                <span className="reg-chip-hex" aria-hidden>{formatValue(v, width, 'hex')}</span>
+                                <span className="reg-chip-hex" aria-hidden>{full}</span>
                             </span>
                         </div>
                     )
@@ -120,6 +124,7 @@ export function RegistersSection() {
             </div>}
             {id && <div className="reg-file">
                 <div className="reg-subhead">Register file <span className="reg-subhead-id">{id}</span></div>
+                {!cycle && <NoValues />}
                 <div className="reg-grid">
                     {listed.map(r => {
                         const isChanged = changed.has(stateKey(id, r))
@@ -175,18 +180,18 @@ export function DataMemorySection() {
     const [autoOpened, setAutoOpened] = useState(false)
     const [format, setFormat] = useState<PanelFormat>('hex+dec')
     const id = dataMemId(circuit)
-    const touching = touchesMemory(circuit, cycle)
+    const touching = cycle !== null && touchesMemory(circuit, cycle)
     // Adjusting state while rendering (not in an effect), so it opens in the same render.
     if (touching && !autoOpened) {
         setAutoOpened(true)
         setOpen(true)
     }
     if (!id) return null
-    const words = [...(cycle.inspect<Map<number, number>>(id) ?? new Map<number, number>())].sort(([a], [b]) => a - b)
+    const words = [...(cycle?.inspect<Map<number, number>>(id) ?? new Map<number, number>())].sort(([a], [b]) => a - b)
     return (
         <Section title="Data memory" open={open} onToggle={() => { setOpen(o => !o); setAutoOpened(true) }}
             action={<FormatToggle format={format} onChange={setFormat} />}>
-            {words.length === 0
+            {!cycle ? <NoValues /> : words.length === 0
                 ? <p className="panel-empty">Nothing stored yet.</p>
                 : <table className="value-table state-table mem-table">
                     <thead>

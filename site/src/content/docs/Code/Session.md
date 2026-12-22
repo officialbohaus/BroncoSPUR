@@ -50,6 +50,7 @@ The `Simulator` turns one read-only `Cycle` into the next, but doesn't know whic
 - **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
 - **`dismissError()`** clears the error and calls the subscribers. The list of cycles and `version` stay as they are.
 - **`subscribe(listener)`** calls `listener` after every change, edits included, and returns the function that stops it.
+- **A circuit that can't run** has no cycles. The constructor checks it with `checkCircuit` and, if it has an error, makes no `Simulator`. If it can be built but cycle 0 throws (a misaligned address), that becomes a `cannot-start` problem. Either way it's open: edits work, and the other actions do nothing. Loading another program can clear a `cannot-start`.
 - **`epoch`** goes up on `reset()` and when a program is loaded, so a reader can clear what belonged to the old run.
 
 Its user sends it actions and edits, and reads `session.view` and `session.document`. It should keep no copy of what the `Session` holds.
@@ -58,11 +59,12 @@ Its user sends it actions and edits, and reads `session.view` and `session.docum
 
 **`session.view`** is a `CycleView`: a new object after each change to the run, the same object until then.
 
-- **`cycle`** is the current cycle.
+- **`cycle`** is the current cycle, or `null` when the circuit can't run.
+- **`problems`** is everything wrong with the circuit, warnings included.
 - **`version`** goes up whenever the current cycle is replaced: Step, Back, Reset, set and loading a program.
 - **`changed`** is what changed on the last clock edge: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`).
-- **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
-- **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
+- **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem, or without a cycle).
+- **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), while `error` is set, and when the circuit can't run.
 - **`canBack`** is false at cycle 0, and once every cycle kept has been undone.
 - **`error`** says which action threw (Step, Reset or `set`) and gives its message. A failed action makes no cycle, so the Session is still on the same one. Back, loading a program, `dismissError()` and a Reset that works clear it.
 

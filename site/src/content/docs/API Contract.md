@@ -94,8 +94,11 @@ class CircuitError extends Error { problems: readonly Problem[] }   // what new 
 | `driven-twice` | An input has more than one wire, even if some of them are faulty | all of those wires |
 | `loop` | Components feed each other with no register between them (one problem per loop) | the components in the loop, and the wires between them |
 | `unconnected-input` | **Warning.** Nothing is wired to an input, so it reads 0 | the component, and `port` |
+| `cannot-start` | The circuit can be built, but cycle 0 throws. Added by the `Session` when `start` throws, never by `checkCircuit` | nothing |
 
 `checkCircuit` never runs the circuit, so a fault that depends on values, such as a misaligned address, is thrown by `start` or `step` instead. A mistake is listed once, at its cause: wires on a component whose type or params are wrong aren't checked until that is fixed. They still count towards `driven-twice`.
+
+`tryDescribe(component)` gives a component's ports as [`describe`](#component-descriptions-simlibrary) does, or `null` when it has a wrong type or params, by the same test as `checkCircuit`. Use it for a circuit that may have errors.
 
 `checkCircuit` **throws** a plain `Error` only when a component's own file is wrong (its `combInputs` names something that isn't an input).
 
@@ -191,7 +194,7 @@ parseCircuit(text: string): CircuitFile        // reads it back; throws a readab
 | Function | Notes |
 |---|---|
 | `circuitJson` | Writes only the four file keys, so anything else on the object (a template's name, say) never reaches the file. |
-| `parseCircuit` | **Strict about the circuit:** throws on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and anything `new Simulator()` or its `start()` throws on (e.g. a misaligned address), with that message, or a list when the circuit has several errors. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
+| `parseCircuit` | **Throws** on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and ids that are empty, repeated or contain `.`. **Any other error is let through**, so the circuit can be opened and fixed: pass the result to `checkCircuit` before building a `Simulator`. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
 
 ## Who does what (UI side)
 
@@ -226,3 +229,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-22: `cycle.inputs(id)` is added: all of a component's inputs at once, with 0 for unconnected ones (#138, #129).
 - 2026-12-22: Structured problems (#8). `checkCircuit`, `Problem` and `CircuitError` are added in `#sim/checkCircuit`. `new Simulator()` throws a `CircuitError` listing every problem instead of an `Error` for the first one, and the messages are reworded. An empty component id is now always an error.
 - 2026-12-22: The circuit document (#140). `Layout` is typed read-only. `new Simulator()`, `checkCircuit`, `circuitJson` and `start(words)` also accept read-only arguments. Nothing that worked before changes.
+- 2026-12-22: Broken circuits open (#140). `parseCircuit` returns a circuit with errors instead of throwing, except for unusable ids. `tryDescribe` and the problem code `cannot-start` are added.

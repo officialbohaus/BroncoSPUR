@@ -40,7 +40,7 @@ main.tsx
       └─ <SessionProvider session={session}>   the Session, made once (Workbench keeps it in useState)
          ├─ header           Docs link (subtitle, DOCS_URL) · Circuit picker · Program picker · File menu (Import/Export) · A−/A+ · theme
          ├─ aside.panel      Inspector · RegistersSection · DataMemorySection   (StatePanel.tsx)
-         ├─ main.canvas      <ReactFlowProvider><Canvas/></ReactFlowProvider> + error box
+         ├─ main.canvas      <ReactFlowProvider><Canvas/></ReactFlowProvider> + error box, ProblemList
          │  └─ Canvas        React Flow + RoutesContext (libavoid routes)
          │     ├─ ComponentNode   one per component: port chips + body or drawing (bodyFor)
          │     └─ WireEdge        one per wire: routed path, labels, trace stripes
@@ -107,11 +107,12 @@ When a wire carries several traces, their hues alternate in stripes (`stripes()`
 | History for lime and for the strip | `src/session/changes.ts`, `src/session/cycleRecord.ts` |
 | Finding parts without assuming ids | `src/session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
 | Circuit → React Flow | `canvas/toFlow.ts`, `canvas/registry.ts` |
-| A node | `canvas/ComponentNode.tsx`, `canvas/nodeLayout.ts`, `canvas/portGrid.ts`, `shared/measure.ts`, `shared/format.ts`, `shared/ValueText.tsx`, `shared/Icon.tsx` |
+| A node | `canvas/ComponentNode.tsx`, `canvas/UnreadableNode.tsx`, `canvas/nodeLayout.ts`, `canvas/portGrid.ts`, `shared/measure.ts`, `shared/format.ts`, `shared/ValueText.tsx`, `shared/Icon.tsx` |
 | Schematic drawings | `canvas/bodies/`: `index.ts` (`bodyFor` and its table), `types.ts` (`BodyDef`, `BodyProps`), `shapeBodies.tsx` (mux, ALU, Slice), `memoryBodies.tsx`, `controlBody.tsx`, `switchBody.tsx`, `parts.tsx`, `bodies.css` |
 | Which wires are in use | `tracing/activeWires.ts` |
 | A wire | `canvas/WireEdge.tsx`, `canvas/ControlBreak.tsx`, `canvas/routing/` |
 | Instruction ↔ datapath linking | `tracing/fieldTrace.ts` (the graph walk), `tracing/fieldLink.ts` (hover/pin → what to draw, hues), `tracing/InstrTokens.tsx` |
+| A circuit that can't run | `panels/ProblemList.tsx` |
 | Side panel | `panels/Inspector.tsx`, `panels/StatePanel.tsx`, `panels/registers.ts` |
 | Program strip | `program/ProgramStrip.tsx`, `program/CardStack.tsx` (the instruction cards), `program/Listing.tsx` (the program listing) |
 | Layout tools | `files/layoutSource.ts` (Copy layout), `canvas/Canvas.tsx` (`LayoutPanel`) |

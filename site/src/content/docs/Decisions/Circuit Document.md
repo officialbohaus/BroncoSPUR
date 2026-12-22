@@ -4,7 +4,7 @@ title: "Circuit Document"
 
 Settled 2026-12-22. This note records choices that several issues build on, so they are made once. How each is coded is decided in its own issue.
 
-**Built so far (#140):** the document, its layout edits, and the program as part of it ([Session](../Code/Session.md)). Broken circuits staying open, and names, come next.
+**Built so far (#140):** the document, its layout edits, the program as part of it, and broken circuits staying open ([Session](../Code/Session.md)). Names come next.
 
 The **circuit document** is the one copy of the open circuit, which every edit goes through (#140). It belongs to the Session [layer](Layers.md), beside the cycles, because an edit made mid-run needs both.
 
@@ -27,7 +27,9 @@ Settled 2026-12-22 (#140).
 - **One way to change it**: `session.edit(…)`, given a named edit such as `move`. Undo, checking and saving can then attach in one place.
 - **Saving follows it.** Every edit is written to the autosave. A template's layout is kept only while it isn't the one in its code (#128).
 - **Picking a program is an edit**, by the rule in [Live Edit](Live%20Edit.md): if it's saved in the circuit file, Undo covers it. It starts the run again at cycle 0.
-- **Repeated and unusable ids are still refused**, unlike other errors, once broken circuits can open: wires, positions and values are all looked up by id.
+- **A circuit that can't run has no cycle.** Values read "–", not 0, and Step, Back and Reset are off. A stand-in cycle of zeros would show values on wires that never ran.
+- **A broken circuit is drawn as far as it can be.** A component that can't be read is a dashed box. A wire with a missing end isn't drawn. The list of problems sits over the canvas and stays until they're fixed; it can only be folded to one line. Warnings aren't in it, since a circuit runs with them.
+- **Repeated and unusable ids are still refused**, unlike other errors: wires, positions and values are all looked up by id.
 
 ## The instruction set and the decode tables are kept apart
 

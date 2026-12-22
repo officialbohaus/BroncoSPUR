@@ -5,6 +5,7 @@ import { CardStack } from './CardStack.tsx'
 import { cycleText } from './cycleText.ts'
 import { Listing } from './Listing.tsx'
 import { cx } from '../shared/cx.ts'
+import { NO_VALUE } from '../shared/format.ts'
 
 /**
  * The strip under the canvas (Decisions/UI, "Program strip"), in two parts:
@@ -15,7 +16,7 @@ import { cx } from '../shared/cx.ts'
  * - **Program**: every loaded instruction, with a pointer at the running line, kept
  *   scrolled into view.
  * Collapsible. A circuit without an InstrMem has no program to show, so it gets the
- * ClockStrip instead: the cycle and the step controls.
+ * ClockStrip instead: the cycle and the step controls. So does one that can't run.
  */
 export function ProgramStrip() {
     const { records } = useCycle()
@@ -50,6 +51,7 @@ export function ProgramStrip() {
 /**
  * The strip for a circuit with no program (the PC incrementer): one row with the cycle
  * count and the step controls. Step never stops, since there's no program to run off.
+ * Also shown for any circuit that can't run, with no count and every control off.
  */
 function ClockStrip() {
     const { cycle } = useCycle()
@@ -58,8 +60,8 @@ function ClockStrip() {
             <div className="strip-head-row">
                 <span className="section-head strip-head">
                     Clock
-                    <span className="strip-head-current">Cycle <strong>{cycleText(cycle.number)}</strong></span>
-                    <span className="clock-hint">No program: each Step is one clock edge.</span>
+                    <span className="strip-head-current">Cycle <strong>{cycle ? cycleText(cycle.number) : NO_VALUE}</strong></span>
+                    <span className="clock-hint">{cycle ? 'No program: each Step is one clock edge.' : 'This circuit can’t run until its problems are fixed.'}</span>
                 </span>
                 <StepControls inline />
             </div>
@@ -70,7 +72,7 @@ function ClockStrip() {
 /** Back, Step and Reset: a column beside the cards, or a row in the collapsed header. */
 function StepControls({ inline = false }: { inline?: boolean }) {
     const { step, back, reset } = useSession()
-    const { canStep, canBack } = useCycle()
+    const { cycle, canStep, canBack } = useCycle()
     return (
         <div className={cx('strip-controls', inline && 'inline')} role="group" aria-label="Step controls">
             <button className="tool tool-primary" onClick={step} disabled={!canStep} title="Step one cycle (→)">
@@ -79,7 +81,7 @@ function StepControls({ inline = false }: { inline?: boolean }) {
             <button className="tool" onClick={back} disabled={!canBack} title="Back one cycle (←)">
                 <Icon name="back" /><span>Back</span>
             </button>
-            <button className="tool" onClick={reset} title="Reset to cycle 0">
+            <button className="tool" onClick={reset} disabled={!cycle} title="Reset to cycle 0">
                 <Icon name="reset" /><span>Reset</span>
             </button>
         </div>
