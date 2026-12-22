@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Field } from '#src/sim/tools/disassembler.ts'
 import { defaultFormat, nextFormat, type Format } from '../shared/format.ts'
-import type { Session } from './session.ts'
+import type { Session } from '#src/session/session.ts'
 import {
     CanvasHoverContext, FormatsContext, HoverActionsContext, SessionContext, TracedFieldsContext,
     type HoverActions,

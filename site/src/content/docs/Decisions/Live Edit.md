@@ -26,7 +26,7 @@ Undo and Redo look different from Back and Step and are used differently:
 
 ## Revisions
 
-> Brad's working name for this was **snapshot**. The code and docs already use "snapshot" for the state saved for one cycle (`Session` in `src/ui/session/session.ts`, `changes.ts`, [Simulation Semantics](Simulation%20Semantics.md)), so this note calls it a **revision**. _(Amended in #84: `SimContext` became `Session`. Amended in #138: the state saved for one cycle is now just the **cycle**, a read-only object, and "snapshot" is no longer used.)_
+> Brad's working name for this was **snapshot**. The code and docs already use "snapshot" for the state saved for one cycle (`Session` in `src/session/session.ts`, `changes.ts`, [Simulation Semantics](Simulation%20Semantics.md)), so this note calls it a **revision**. _(Amended in #84: `SimContext` became `Session`. Amended in #138: the state saved for one cycle is now just the **cycle**, a read-only object, and "snapshot" is no longer used.)_
 
 A **revision** is one version of the circuit's behaviour together with the cycle history it produced, from the cycle where it began to the last cycle stepped under it.
 

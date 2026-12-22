@@ -58,6 +58,18 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 `mips.test.ts` is the MIPS template's end-to-end test: load each program, step to the end, and check the final registers and memory. Both template tests also check that every node position is on the 16px grid, so ports line up ([UI](../Decisions/UI.md), "Ports on the grid").
 
+### Session (`test/session/`)
+
+| File | Covers |
+|---|---|
+| `session.test.ts` | The `Session`: cycle 0 with one record; Step pushes a record and lights what changed, Back pops both; a new `CycleView` after each change and the same one until then; subscribers hear every change until they unsubscribe; a failed `set` keeps the cycle, shows the error and blocks Step until dismissed; Reset and load go back to cycle 0 and move the `epoch` on; Step turns off at the end of the program |
+| `history.test.ts` | The list of cycles: stepping leaves earlier cycles alone, Back returns to the same cycle, a failed step adds none; Back in all its orders; the Back limit; Reset, also past the limit and when cycle 0 can't settle; loading a program |
+| `changes.test.ts` | What changed between two cycles: nothing at cycle 0, the stub's real PC path, and registers and memory words, new addresses included |
+| `cycleRecord.test.ts` | Cycle records for the Demo program, one per cycle with its effect; a branch not taken, then taken; none without an InstrMem |
+| `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
+| `perCycle.test.ts` | An answer is worked out once per cycle |
+| `layer.test.ts` | The Session steps, goes back and resets with no screen; lint fails on an import in the wrong direction and names it ([Layers](../Decisions/Layers.md)) |
+
 ### UI (`test/ui/`)
 
 | File | Covers |
@@ -69,10 +81,6 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `files/layout.test.ts` | A layout written into a circuit (`withLayout`): rounded, keeping what an entry doesn't give (rotation), unknown ids and wires dropped, bend points replaced as a whole with no `wires` when none are left; download and display file names |
 | `canvas/defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
 | `shared/format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
-| `session/changes.test.ts` | What changed between two cycles: nothing at cycle 0, the stub's real PC path, and registers and memory words, new addresses included |
-| `session/history.test.ts` | The list of cycles: stepping leaves earlier cycles alone, Back returns to the same cycle, a failed step adds none; Back in all its orders; the Back limit; Reset, also past the limit and when cycle 0 can't settle; loading a program |
-| `session/perCycle.test.ts` | An answer is worked out once per cycle |
-| `session/program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
 | `canvas/portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
 | `files/layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a `wires` block for bend points (in wire order, only when there are some), a real template, and a round trip back to positions and bend points |
 | `canvas/bends.test.ts` | Bend point editing: snapping to the grid, distance along a route, where a new point goes, moving and removing one, merging a point onto its neighbour, and keeping points away from ports. See [Wire Routing](Wire%20Routing.md). |
@@ -80,9 +88,8 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `canvas/routing/route.test.ts` | libavoid routing, including the measured stub geometry and a timing limit |
 | `canvas/nodeLayout.test.ts` | Node size (`layoutNode`): a node with no ports is its form's minimum, rounded up to two grid units; ports down a side, taller (stacked) chips and a row along the top grow it; a drawn body grows it to fit; a fixed height wins |
 | `canvas/dotGrid.test.ts` | Edit mode's dots sit on snap points |
-| `session/session.test.ts` | The `Session`: cycle 0 with one record; Step pushes a record and lights what changed, Back pops both; a new `CycleView` after each change and the same one until then; subscribers hear every change until they unsubscribe; a failed `set` keeps the cycle, shows the error and blocks Step until dismissed; Reset and load go back to cycle 0 and move the `epoch` on; Step turns off at the end of the program |
-| `session/cycleRecord.test.ts` | Cycle records for the Demo program, one per cycle with its effect; a branch not taken, then taken; none without an InstrMem; `formatEffect` in signed decimal, and a write to `$zero` shown as discarded |
-| `session/mode.test.ts` | The clock keys: ← and → are Back and Step in both modes; ⌘Z and ⇧⌘Z (or Ctrl) are Undo and Redo in Edit mode and swallowed in Simulate mode, so ⌘Z never moves the clock; → does nothing while Step is disabled; text fields and selects keep their keys |
+| `workbench/mode.test.ts` | The clock keys: ← and → are Back and Step in both modes; ⌘Z and ⇧⌘Z (or Ctrl) are Undo and Redo in Edit mode and swallowed in Simulate mode, so ⌘Z never moves the clock; → does nothing while Step is disabled; text fields and selects keep their keys |
+| `program/effectText.test.ts` | `formatEffect`: signed decimal, a load's address, a branch taken or not, and a write to `$zero` shown as discarded |
 | `panels/registers.test.ts` | Which registers are listed (`splitRegisters`): the special ones, those away from their starting value (from `init`), those written; clicks overriding either way; `hiddenLook`'s colours; `writtenRegisters`; `circuitRegisters` |
 | `tracing/activeWires.test.ts` | Used wires are kept with their cycle, also with two Sessions; they follow the instruction; they and field traces are worked out again after Reset, load and set; an unconnected `sel` reads as 0 |
 | `tracing/fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |

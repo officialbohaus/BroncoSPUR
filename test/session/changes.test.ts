@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { changedSince, stateEntries, stateKey } from '#src/ui/session/changes.ts'
+import { changedSince, stateEntries, stateKey } from '#src/session/changes.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import type { Cycle } from '#src/sim/cycle.ts'

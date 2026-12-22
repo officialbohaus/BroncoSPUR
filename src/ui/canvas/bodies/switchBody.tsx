@@ -3,7 +3,7 @@
 // signal flips, a wider one counts up and wraps), between clock edges, through
 // Simulator.set(). Following the control rule, a switch is amber when it's nonzero and
 // used this cycle, dim otherwise.
-import { useSession } from '../../session/SessionContext.ts'
+import { useSession } from '../../workbench/SessionContext.ts'
 import type { BodyDef } from './types.ts'
 import { cx } from '../../shared/cx.ts'
 

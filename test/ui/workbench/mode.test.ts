@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
-import { keyAction, ownsKeys, pressKey, type KeyPress } from '#src/ui/session/mode.ts'
-import { Session } from '#src/ui/session/session.ts'
+import { keyAction, ownsKeys, pressKey, type KeyPress } from '#src/ui/workbench/mode.ts'
+import { Session } from '#src/session/session.ts'
 
 const key = (k: string, mods: Partial<KeyPress> = {}): KeyPress =>
     ({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods })

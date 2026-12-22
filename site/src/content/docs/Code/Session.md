@@ -1,0 +1,64 @@
+---
+title: "Session"
+---
+
+`src/session/`: what has happened so far in a simulation, and what's happening now. It's the middle of the three [layers](../Decisions/Layers.md). It's built on the [Simulator](Simulator.md), and the UI reads it through hooks ([UI Architecture](UI%20Architecture.md)). Nothing in it imports from the UI or React, so it runs, and is tested, without a screen.
+
+| File | What it does |
+|---|---|
+| `session.ts` | The `Session`: the list of cycles, and Step, Back, Reset, load and set |
+| `changes.ts` | What changed on the last clock edge |
+| `cycleRecord.ts` | A cycle's PC, instruction and effect |
+| `program.ts` | Finds the PC, the register file and data memory; the end of the program |
+| `perCycle.ts` | Works something out once per cycle |
+
+## The list of cycles: `session.ts`
+
+The `Simulator` turns one read-only `Cycle` into the next, but doesn't know which one is current. A **`Session`** does: it keeps the list of cycles run so far, the current one last.
+
+- Every action (`step`, `back`, `reset`, `load`, `set`) changes the list, bumps `version`, and calls its subscribers. Step adds a cycle and Back drops the last. At most 1000 earlier cycles are kept (`backLimit`); the oldest go first.
+- **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
+- **`subscribe(listener)`** calls `listener` after every change, and returns the function that stops it.
+- **`epoch`** goes up on `reset()` and `load()`, so a reader can clear what belonged to the old run.
+
+Its user does two things: sends it actions, and reads `session.view`. It should keep no copy of what the `Session` holds.
+
+## What the view carries
+
+**`session.view`** is a `CycleView`: a new object after each change, the same object until then.
+
+- **`cycle`** is the current cycle.
+- **`version`** goes up whenever the current cycle is replaced: Step, Back, Reset, load and set.
+- **`changed`** is what changed on the last clock edge: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`).
+- **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
+- **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
+- **`canBack`** is false at cycle 0, and once every cycle kept has been undone.
+- **`error`** says which action threw (Step, Reset or `set`) and gives its message. A failed action makes no cycle, so the Session is still on the same one. Back, load and a Reset that works clear it.
+
+## Change tracking: `changes.ts`
+
+The UI draws in lime what changed on the last clock edge. `changedSince(before, now)` compares the current cycle with the one before it in the `Session`'s list, and gives nothing at cycle 0. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it.
+
+Registers and memory are compared too: `stateEntries(id, state)` turns an array state into `id[i]` entries and a Map state into `id[address]` entries, so a word written for the first time counts as changed. The functions are pure and tested in `test/session/changes.test.ts`.
+
+## Cycle records: `cycleRecord.ts`
+
+There is one **cycle record** per cycle in the `Session`'s list. It's worked out from the cycle once, on first use, and kept as long as the cycle is (`perCycle` in `perCycle.ts`). The current record feeds the program strip's focus; past records' effects tell the Registers panel which registers were written.
+
+- **`cycleRecord(circuit, cycle)`** takes the record for a cycle *before* its clock edge: the PC, the instruction word and its tokens (`disassembleTokens`), and its **effect**, what the next Step does, as data (the UI words it with `formatEffect`). Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, since there's nothing to trace.
+- The effect is read from the inputs of the components that change on the edge, found without assuming ids: a register write when the RegFile's `regWrite` is 1 (with the load address if the DataMem's `memRead` is also 1), a store when `memWrite` is 1, and for `beq`, taken when the value into the PC's `d` isn't PC + 4. A `beq` has no effect when what addresses the InstrMem isn't a Register, since nothing can branch.
+- **`disassembleTokens(word)`** (`src/sim/tools/disassembler.ts`) splits the text into tokens tagged with the instruction field each comes from (`rs`, `rt`, `rd`, `imm`; `opcode`, plus `funct` for R-type mnemonics). The current instruction's tokens use them to link to the datapath ([UI Architecture](UI%20Architecture.md)).
+
+## End of program: `program.ts`
+
+- **`pcPort(circuit)`** finds the `InstrMem` and follows the wire into its `addr` input back to its driver, which is the PC's output (`pc.q` in MIPS). It doesn't assume the PC's id.
+- **`atProgramEnd(circuit, cycle)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
+- **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, cycle)`** is true while the DataMem's `memRead` or `memWrite` is 1.
+
+## Worked out once per cycle: `perCycle.ts`
+
+**`perCycle(compute)`** wraps a function of a cycle so each cycle's answer is worked out on first use and kept as long as the cycle is. A cycle never changes, so the answer can't go out of date. Cycle records use it, and so do the UI's used wires and field traces ([Nodes and Port Chips](Nodes%20and%20Port%20Chips.md)).
+
+## Tests
+
+`test/session/` has a file per module, plus `history.test.ts` (Step, Back, Reset and the Back limit) and `layer.test.ts` (the layer rule). See [Testing](Testing.md).

@@ -2,7 +2,7 @@
 // file exports only components (fast refresh needs that), and bodies.css styles them.
 import type { ReactNode } from 'react'
 import { formatValue } from '../../shared/format.ts'
-import { stateKey } from '../../session/changes.ts'
+import { stateKey } from '#src/session/changes.ts'
 import type { BodyProps } from './types.ts'
 import { cx } from '../../shared/cx.ts'
 

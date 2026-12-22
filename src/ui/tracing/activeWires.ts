@@ -13,7 +13,7 @@
 // `evaluate`, so each component states its own dependencies.
 import type { Cycle } from '#src/sim/cycle.ts'
 import type { Values } from '#src/sim/types.ts'
-import { perCycle } from '../session/perCycle.ts'
+import { perCycle } from '#src/session/perCycle.ts'
 
 /** How one component type uses its inputs. */
 type Uses = {

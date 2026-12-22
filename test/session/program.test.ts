@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/templates/stub.ts'
-import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId, touchesMemory } from '#src/ui/session/program.ts'
+import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId, touchesMemory } from '#src/session/program.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import type { Circuit } from '#src/sim/types.ts'

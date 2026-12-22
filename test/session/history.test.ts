@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { Circuit } from '#src/sim/types.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo, sumLoop } from '#src/templates/programs.ts'
-import { Session } from '#src/ui/session/session.ts'
+import { Session } from '#src/session/session.ts'
 
 // The Session's list of cycles: Step adds one, Back drops the last, and only so many are kept.
 

@@ -10,8 +10,8 @@ import { perCycle } from './perCycle.ts'
 export type SessionError = { action: 'step' | 'set' | 'reset'; message: string }
 
 /**
- * What the current cycle looks like: everything `useCycle()` gives. A new object after
- * every change to the Session, so React re-renders its readers; the same object until then.
+ * What the current cycle looks like: everything the UI's `useCycle()` gives. A new object
+ * after every change to the Session, so a reader can tell that something changed; the same object until then.
  */
 export type CycleView = {
     /** The current cycle: read values with `get` and `input`, and state with `inspect`. */
@@ -47,8 +47,8 @@ const recordOf = perCycle(cycle => cycleRecord(cycle.circuit, cycle))
 /**
  * One circuit being simulated: its simulator and the list of cycles run so far, the current
  * one last. Step adds a cycle, Back drops the last, and everything the UI shows is worked
- * out from the list. Plain TypeScript with no React: `useSession()` and `useCycle()`
- * (SessionContext.ts) read it, and `subscribe` tells them when it changed.
+ * out from the list. It knows nothing about the screen: the UI reads it through
+ * `useSession()` and `useCycle()` (ui/workbench/SessionContext.ts), and `subscribe` tells them when it changed.
  *
  * The actions are arrow-function fields, so they can be passed on directly (`onClick={session.back}`).
  */

@@ -4,7 +4,7 @@ import type { Circuit } from '#src/sim/types.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo, sumLoop } from '#src/templates/programs.ts'
 import { stub } from '#src/templates/stub.ts'
-import { cycleRecord, formatEffect, type CycleRecord } from '#src/ui/session/cycleRecord.ts'
+import { cycleRecord, type CycleRecord } from '#src/session/cycleRecord.ts'
 
 /** Runs a program to the end, taking each cycle's row before stepping, as the UI does. */
 function run(words: number[]): CycleRecord[] {
@@ -21,26 +21,28 @@ function run(words: number[]): CycleRecord[] {
 }
 
 const text = (r: CycleRecord) => r.tokens?.map(t => t.text).join('') ?? null
-const effect = (r: CycleRecord) => r.effect && formatEffect(r.effect)
 
 describe('cycleRecord', () => {
     test('the Demo program, one row per cycle with its effect', () => {
-        expect(run(demo.words).map(r => [r.cycle, r.pc, text(r), effect(r)])).toEqual([
-            [0, 0x00, 'addi $t0, $zero, 5', '$t0 ← 5'],
-            [1, 0x04, 'addi $t1, $zero, 3', '$t1 ← 3'],
-            [2, 0x08, 'add $t2, $t0, $t1', '$t2 ← 8'],
-            [3, 0x0C, 'lw $t3, 0($zero)', '$t3 ← 8 (mem[0x0])'],
-            [4, 0x10, 'beq $t2, $t3, 1', 'taken → 0x18'],
-            [5, 0x18, 'slt $t5, $t1, $t0', '$t5 ← 1'],
-            [6, 0x1C, 'sub $t6, $t2, $t0', '$t6 ← 3'],
-            [7, 0x20, 'sw $t6, 4($zero)', 'mem[0x4] ← 3'],
+        expect(run(demo.words).map(r => [r.cycle, r.pc, text(r), r.effect])).toEqual([
+            [0, 0x00, 'addi $t0, $zero, 5', { kind: 'reg', reg: 8, value: 5 }],
+            [1, 0x04, 'addi $t1, $zero, 3', { kind: 'reg', reg: 9, value: 3 }],
+            [2, 0x08, 'add $t2, $t0, $t1', { kind: 'reg', reg: 10, value: 8 }],
+            [3, 0x0C, 'lw $t3, 0($zero)', { kind: 'reg', reg: 11, value: 8, load: 0x0 }],
+            [4, 0x10, 'beq $t2, $t3, 1', { kind: 'branch', taken: true, target: 0x18 }],
+            [5, 0x18, 'slt $t5, $t1, $t0', { kind: 'reg', reg: 13, value: 1 }],
+            [6, 0x1C, 'sub $t6, $t2, $t0', { kind: 'reg', reg: 14, value: 3 }],
+            [7, 0x20, 'sw $t6, 4($zero)', { kind: 'mem', addr: 0x4, value: 3 }],
             [8, 0x24, null, null],
         ])
     })
 
     test('a branch that is not taken, then one that is', () => {
         const beqs = run(sumLoop.words).filter(r => r.tokens?.[0].text === 'beq').slice(0, 2)
-        expect(beqs.map(effect)).toEqual(['not taken', 'taken → 0x8'])
+        expect(beqs.map(r => r.effect)).toEqual([
+            { kind: 'branch', taken: false, target: 0x0C },
+            { kind: 'branch', taken: true, target: 0x8 },
+        ])
     })
 
     test('a beq has no effect when a Constant addresses the InstrMem, since nothing can branch', () => {
@@ -56,17 +58,5 @@ describe('cycleRecord', () => {
 
     test('nothing to trace without an InstrMem', () => {
         expect(cycleRecord(stub, new Simulator(stub).start())).toBeUndefined()
-    })
-})
-
-describe('formatEffect', () => {
-    test('values are signed decimal', () => {
-        expect(formatEffect({ kind: 'reg', reg: 8, value: 0xFFFFFFFF })).toBe('$t0 ← -1')
-        expect(formatEffect({ kind: 'mem', addr: 0x1C, value: 0xFFFFFFFE })).toBe('mem[0x1C] ← -2')
-    })
-
-    test('a write to $zero is discarded', () => {
-        expect(formatEffect({ kind: 'reg', reg: 0, value: 6 })).toBe('$zero ← 6 (discarded)')
-        expect(formatEffect({ kind: 'reg', reg: 0, value: 6, load: 4 })).toBe('$zero ← 6 (discarded)')
     })
 })

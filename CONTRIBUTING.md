@@ -145,6 +145,7 @@ flowchart LR
 - **Follow the code around you.** Match the file's style, and use the `#src/*` and `#sim/*` import aliases the way neighbouring files do. ESLint enforces the rest (`npm run lint`).
 - **Explain small choices.** When you make a non-obvious implementation choice, put a one-line comment directly above it saying why.
 - **Respect the seam.** The simulator (`src/sim/`) knows nothing about React or the screen, and the UI (`src/ui/`) knows nothing about how components compute. They meet at the circuit JSON and the [API Contract](site/src/content/docs/API%20Contract.md). A change to that contract is recorded in its change log.
+- **Keep to the layers.** The simulator (`src/sim/`) says how a circuit behaves, the Session (`src/session/`) what has happened so far and what's happening now, and the UI (`src/ui/`) how it's shown. Each imports only from the ones before it, and `npm run lint` checks that. To place something, ask whether a version with no screen would need it; if so, it doesn't go in the UI. Why: [Layers](site/src/content/docs/Decisions/Layers.md).
 - **Write the tests.** Tests live in `test/`, mirroring `src/`, and use Vitest ([Testing](site/src/content/docs/Code/Testing.md)):
   - **A feature's scenarios become tests with the same names.** Use the feature's title in the `describe` and each scenario's name in a `test`:
 

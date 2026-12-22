@@ -3,13 +3,12 @@
 // so its effect is what Step is about to do: the program strip's focus shows the
 // current record, and past records tell which registers have been written. The Session
 // (session.ts) works one out for each cycle it keeps.
-import { toSigned } from '#src/sim/bits.ts'
 import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
-import { disassembleTokens, REG_NAMES, type Token } from '#src/sim/tools/disassembler.ts'
+import { disassembleTokens, type Token } from '#src/sim/tools/disassembler.ts'
 import { atProgramEnd, componentOf, dataMemId, pcPort, regFileId } from './program.ts'
 
 /** What an instruction does on its clock edge. At most one per instruction in the Dec 2 subset. */
-type Effect =
+export type Effect =
     /** A register write; `load` is the data memory address it came from, for `lw`. */
     | { kind: 'reg'; reg: number; value: number; load?: number }
     | { kind: 'mem'; addr: number; value: number }
@@ -72,23 +71,4 @@ function effectOf(circuit: ReadonlyCircuit, cycle: Cycle, pc: number, tokens: To
     if (tokens[0]?.text !== 'beq' || pcReg?.type !== 'Register') return null
     const next = input(`${pcReg.id}.d`)
     return { kind: 'branch', taken: next !== pc + 4, target: next }
-}
-
-const hex = (n: number) => `0x${(n >>> 0).toString(16).toUpperCase()}`
-const dec = (n: number) => String(toSigned(n >>> 0, 32))
-
-/**
- * An effect as the strip shows it: signed decimal values and hex addresses,
- * whatever the panel's format toggles say.
- * `$t3 ← 8`, `$t3 ← 8 (mem[0x0])`, `$zero ← 6 (discarded)`, `mem[0x4] ← 3`, `taken → 0x18`, `not taken`.
- */
-export function formatEffect(e: Effect): string {
-    switch (e.kind) {
-        case 'reg': {
-            const note = e.reg === 0 ? ' (discarded)' : e.load !== undefined ? ` (mem[${hex(e.load)}])` : ''
-            return `${REG_NAMES[e.reg]} ← ${dec(e.value)}${note}`
-        }
-        case 'mem': return `mem[${hex(e.addr)}] ← ${dec(e.value)}`
-        case 'branch': return e.taken ? `taken → ${hex(e.target)}` : 'not taken'
-    }
 }

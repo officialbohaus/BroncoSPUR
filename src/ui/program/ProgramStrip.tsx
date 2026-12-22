@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../shared/Icon.tsx'
-import { useCycle, useSession } from '../session/SessionContext.ts'
+import { useCycle, useSession } from '../workbench/SessionContext.ts'
 import { CardStack } from './CardStack.tsx'
 import { cycleText } from './cycleText.ts'
 import { Listing } from './Listing.tsx'

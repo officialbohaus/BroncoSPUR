@@ -101,7 +101,7 @@ What the app keeps about one cycle: its PC, its instruction and that instruction
 _Avoid_: trace row, trace, log entry
 
 **Session**:
-One circuit being simulated: its simulator and the list of cycles run so far. Opening another circuit starts a new one; Reset and loading a program start it over.
+One circuit being simulated: its simulator and the list of cycles run so far. It's a layer of its own, between the simulator and the UI. Opening another circuit starts a new one; Reset and loading a program start it over.
 _Avoid_: run (a Run steps to the end of the program), sim context
 
 **Construction error**:
