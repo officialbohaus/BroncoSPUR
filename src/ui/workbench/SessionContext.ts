@@ -1,6 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { Field } from '#src/sim/tools/disassembler.ts'
 import type { Format } from '../shared/format.ts'
+import type { CircuitDocument } from '#src/session/document.ts'
 import type { CycleView, Session } from '#src/session/session.ts'
 
 // The UI's shared state, split by how often each part changes, so a reader re-renders
@@ -8,8 +9,11 @@ import type { CycleView, Session } from '#src/session/session.ts'
 // SessionProvider (SessionProvider.tsx) provides them all; Workbench (App.tsx) wraps the
 // whole screen in it.
 //
-//   useSession()       the Session: actions and the circuit       never changes
-//   useCycle()         the current cycle's view                   Step, Back, Reset, load, set
+//   useSession()       the Session: its actions                   never changes
+//   useCircuit()       the open circuit's components and wires    an edit to them
+//   useLayout()        where its components and bend points are   moving, bending, Reset layout
+//   useProgram()       the loaded program                         loading another
+//   useCycle()         the current cycle's view                   Step, Back, Reset, set, loading a program
 //   useCanvasHover()   the wire, port and node under the mouse    hover, pinning a value
 //   useTracedFields()  which field traces are showing             token hover, pins
 //   useHoverActions()  the setters for those two                  never changes
@@ -68,14 +72,30 @@ function need<T>(value: T | null, hook: string): T {
     return value
 }
 
-/** The Session: its actions (step, back, reset, load, set, dismissError) and its circuit. Never re-renders the caller. */
+/** The Session: its actions (step, back, reset, set, edit, dismissError). Never re-renders the caller. */
 export const useSession = (): Session => need(useContext(SessionContext), 'useSession()')
 
-/** The current cycle's view (cycle, version, changed, records, canStep, canBack, error). Re-renders the caller on every Session change. */
+/** The current cycle's view. Re-renders the caller when the run changes, not when the layout does. */
 export function useCycle(): CycleView {
     const session = useSession()
     return useSyncExternalStore(session.subscribe, () => session.view)
 }
+
+// Each part of the document has its own hook: the parts an edit leaves alone stay the same
+// object, so their readers don't re-render.
+function useDocument<T>(part: (document: CircuitDocument) => T): T {
+    const session = useSession()
+    return useSyncExternalStore(session.subscribe, () => part(session.document))
+}
+
+/** The open circuit's components and wires. Re-renders the caller when an edit changes them. */
+export const useCircuit = (): CircuitDocument['circuit'] => useDocument(d => d.circuit)
+
+/** Where the open circuit's components and bend points are. Re-renders the caller when an edit moves one. */
+export const useLayout = (): CircuitDocument['layout'] => useDocument(d => d.layout)
+
+/** The loaded program, or null for none. Re-renders the caller when another is loaded. */
+export const useProgram = (): CircuitDocument['program'] => useDocument(d => d.program)
 
 /** The wire, port and node under the mouse, and the pinned value. Re-renders the caller on every hover. */
 export const useCanvasHover = (): CanvasHover => need(useContext(CanvasHoverContext), 'useCanvasHover()')

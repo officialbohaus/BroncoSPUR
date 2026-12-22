@@ -5,11 +5,12 @@
 // and so does its autosave (src/ui/files/autosave.ts), so a file and a saved circuit are read by
 // the same checks.
 import { CircuitError, errorsIn } from '#src/sim/checkCircuit.ts'
+import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import type { CircuitFile, ComponentInstance, ComponentPos, Layout, Wire, WirePoint } from '#src/sim/types.ts'
 
 /** The circuit as the text of a `.json` file: pretty-printed, ending in a newline. */
-export function circuitJson(circuit: CircuitFile): string {
+export function circuitJson(circuit: ReadonlyCircuit & { readonly layout: Layout }): string {
     const { version, components, wires, layout } = circuit
     return JSON.stringify({ version, components, wires, layout }, null, 2) + '\n'
 }
@@ -105,7 +106,6 @@ function layout(v: unknown, ids: Set<string>): Layout {
             nodes[id].rotation = p.rotation as ComponentPos['rotation']
         }
     }
-    const out: Layout = { nodes }
     if (isObject(v.wires)) {
         const wires: Record<string, WirePoint[]> = {}
         for (const [to, points] of Object.entries(v.wires)) {
@@ -113,7 +113,7 @@ function layout(v: unknown, ids: Set<string>): Layout {
                 wires[to] = points.map(q => ({ x: (q as WirePoint).x, y: (q as WirePoint).y }))
             }
         }
-        out.wires = wires
+        return { nodes, wires }
     }
-    return out
+    return { nodes }
 }

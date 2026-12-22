@@ -4,11 +4,11 @@
 // starting value, and any that has been written. The rest are hidden: listed compactly
 // by name. Clicking a name overrides that either way (`Overrides`).
 import { describe } from '#src/sim/library.ts'
-import type { Circuit } from '#src/sim/types.ts'
+import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
 import type { CycleRecord } from '#src/session/cycleRecord.ts'
 
 /** The circuit's Register components (e.g. the PC), in circuit order, with their widths. */
-export const circuitRegisters = (circuit: Circuit): { id: string; width: number }[] =>
+export const circuitRegisters = (circuit: ReadonlyCircuit): { id: string; width: number }[] =>
     circuit.components.filter(c => c.type === 'Register')
         .map(c => ({ id: c.id, width: describe(c.type, c.params).outputs[0].width }))
 

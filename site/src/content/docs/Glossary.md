@@ -101,8 +101,16 @@ What the app keeps about one cycle: its PC, its instruction and that instruction
 _Avoid_: trace row, trace, log entry
 
 **Session**:
-One circuit being simulated: its simulator and the list of cycles run so far. It's a layer of its own, between the simulator and the UI. Opening another circuit starts a new one; Reset and loading a program start it over.
+One open circuit being simulated: its circuit document, its simulator and the list of cycles run so far. It's a layer of its own, between the simulator and the UI. Opening another circuit starts a new one; Reset and loading a program start it over.
 _Avoid_: run (a Run steps to the end of the program), sim context
+
+**Circuit document**:
+The one copy of the open circuit: its components and wires, its layout and its program. It's read-only, and every edit makes a new one. In code, a `CircuitDocument`.
+_Avoid_: model, store, state
+
+**Edit**:
+One change to the circuit document, such as moving a component or loading another program.
+_Avoid_: action (for the change itself), command, mutation
 
 **Problem**:
 One thing wrong with a circuit: a construction error or a warning. It has a code, a message, and the components or wires at fault.

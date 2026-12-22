@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import { keyAction, ownsKeys, pressKey, type KeyPress } from '#src/ui/workbench/mode.ts'
+import { documentOf } from '#src/session/document.ts'
 import { Session } from '#src/session/session.ts'
 
 const key = (k: string, mods: Partial<KeyPress> = {}): KeyPress =>
@@ -15,7 +16,7 @@ const shiftCmdZ = key('Z', { metaKey: true, shiftKey: true })
 // Playwright, which isn't set up yet.
 describe('Switch between simulating and editing', () => {
     test('⌘Z never moves the clock', () => {
-        const session = new Session(mips, demo.words)
+        const session = new Session(documentOf(mips, demo))
         for (let i = 0; i < 4; i++) session.step()
         const before = session.view.cycle
 
@@ -57,7 +58,7 @@ describe('keyAction', () => {
 
 describe('pressKey', () => {
     test('→ steps and ← steps back', () => {
-        const session = new Session(mips, demo.words)
+        const session = new Session(documentOf(mips, demo))
         pressKey(key('ArrowRight'), 'edit', session)
         expect(session.view.cycle.number).toBe(1)
         pressKey(key('ArrowLeft'), 'edit', session)

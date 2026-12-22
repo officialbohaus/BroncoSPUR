@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { circuitName, fileName, withLayout } from '#src/ui/files/layout.ts'
+import { withLayout } from '#src/session/layout.ts'
 import type { CircuitFile } from '#src/sim/types.ts'
 
 const tiny: CircuitFile = {
@@ -31,17 +31,5 @@ describe('withLayout', () => {
     test('a layout without bend points takes them all away, leaving no wires', () => {
         const bent = { ...tiny, layout: { ...tiny.layout, wires: { 'pc.d': [{ x: 5, y: 5 }] } } }
         expect(withLayout(bent, { nodes: {} }).layout).toEqual(tiny.layout)
-    })
-})
-
-describe('file names', () => {
-    test('fileName slugs the circuit name', () => {
-        expect(fileName('Single-cycle MIPS')).toBe('single-cycle-mips.json')
-        expect(fileName('  ')).toBe('circuit.json')
-    })
-
-    test('circuitName drops the extension', () => {
-        expect(circuitName('my datapath.JSON')).toBe('my datapath')
-        expect(circuitName('.json')).toBe('Imported circuit')
     })
 })

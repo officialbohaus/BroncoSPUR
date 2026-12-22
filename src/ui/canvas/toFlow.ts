@@ -1,6 +1,7 @@
 import type { Edge, Node } from '@xyflow/react'
 import { describe } from '#src/sim/library.ts'
-import type { CircuitFile, Port } from '#src/sim/types.ts'
+import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
+import type { Layout, Port } from '#src/sim/types.ts'
 import { isControlSource, visualFor, type Visual } from './registry.ts'
 import { placeUnpositioned } from './defaultLayout.ts'
 
@@ -42,36 +43,48 @@ const split = (ref: string) => {
 }
 
 /**
- * Converts a circuit file into React Flow nodes and edges. Positions come from
- * `layout.nodes`; a component without one is placed by `placeUnpositioned`
- * (defaultLayout.ts), so the layout may be empty. Ports and widths come from the sim
- * library via `describe()`.
- * Handle ids are port names. Edge ids are the wire's `to` port, which is unique
- * because an input has exactly one driver.
+ * A React Flow node for each component. Positions come from `layout.nodes`; a component
+ * without one is placed by `placeUnpositioned` (defaultLayout.ts), so the layout may be
+ * empty. Ports and widths come from the sim library via `describe()`.
  */
-export function toFlow(circuit: CircuitFile): { nodes: ComponentNode[]; edges: WireEdge[] } {
-    const byId = new Map(circuit.components.map(c => [c.id, c]))
-    const placed = placeUnpositioned(circuit)
-
-    const nodes: ComponentNode[] = circuit.components.map(c => {
-        const pos = circuit.layout.nodes[c.id] ?? placed[c.id]
-        const { inputs, outputs } = describe(c.type, c.params)
+export function toNodes(circuit: ReadonlyCircuit, layout: Layout): ComponentNode[] {
+    const positions = positionsOf(circuit, layout)
+    return circuit.components.map(({ id, type, params }) => {
+        const { inputs, outputs } = describe(type, params)
         return {
-            id: c.id,
+            id,
             type: 'component',
-            position: { x: pos.x, y: pos.y },
-            data: { id: c.id, type: c.type, params: c.params, visual: visualFor(c.type), inputs, outputs },
+            position: positions[id],
+            data: { id, type, params, visual: visualFor(type), inputs, outputs },
         }
     })
+}
 
-    const widths = new Map<string, number>(nodes.flatMap(n => n.data.outputs.map(p => [`${n.id}.${p.name}`, p.width] as const)))
+/** Every component's top-left corner by id: its place in `layout`, or a default one. */
+export function positionsOf(circuit: ReadonlyCircuit, layout: Layout): Record<string, { x: number; y: number }> {
+    const placed = placeUnpositioned(circuit, layout)
+    return Object.fromEntries(circuit.components.map(({ id }) => {
+        const { x, y } = layout.nodes[id] ?? placed[id]
+        return [id, { x, y }]
+    }))
+}
 
-    const edges: WireEdge[] = circuit.wires.map(w => {
+/**
+ * A React Flow edge for each wire. They don't depend on the layout, so moving a component
+ * makes no new ones. Handle ids are port names. Edge ids are the wire's `to` port, which is
+ * unique because an input has exactly one driver.
+ */
+export function toEdges(circuit: ReadonlyCircuit): WireEdge[] {
+    const typeOf = new Map(circuit.components.map(c => [c.id, c.type]))
+    const widths = new Map<string, number>(circuit.components.flatMap(c =>
+        describe(c.type, c.params).outputs.map(p => [`${c.id}.${p.name}`, p.width] as const)))
+
+    return circuit.wires.map(w => {
         const [source, sourceHandle] = split(w.from)
         const [target, targetHandle] = split(w.to)
         const width = widths.get(w.from)
         if (width === undefined) throw new Error(`Wire from unknown output "${w.from}"`)
-        const control = isControlSource(byId.get(source)?.type ?? '')
+        const control = isControlSource(typeOf.get(source) ?? '')
         return {
             id: w.to,
             type: 'wire',
@@ -79,6 +92,4 @@ export function toFlow(circuit: CircuitFile): { nodes: ComponentNode[]; edges: W
             data: { from: w.from, width, control, signal: sourceHandle },
         }
     })
-
-    return { nodes, edges }
 }

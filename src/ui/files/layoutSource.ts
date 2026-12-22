@@ -1,5 +1,6 @@
-import type { CircuitFile, ComponentPos } from '#src/sim/types.ts'
-import type { Bends } from './layout.ts'
+import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
+import type { ComponentPos, Layout } from '#src/sim/types.ts'
+import type { Bends } from '#src/session/layout.ts'
 
 /**
  * The `layout` block of a template as TypeScript source, for pasting into a template
@@ -15,7 +16,11 @@ import type { Bends } from './layout.ts'
  * @param bends current bend points keyed by the wire's `to` port; by default the
  * circuit layout's own
  */
-export function layoutSource(circuit: CircuitFile, positions: Record<string, { x: number; y: number }>, bends: Bends = circuit.layout.wires ?? {}): string {
+export function layoutSource(
+    circuit: ReadonlyCircuit & { readonly layout: Layout },
+    positions: Record<string, { x: number; y: number }>,
+    bends: Bends = circuit.layout.wires ?? {},
+): string {
     const rows = circuit.components.map(({ id }) => {
         const old: ComponentPos | undefined = circuit.layout.nodes[id]
         const p = positions[id] ?? old

@@ -2,7 +2,9 @@
 title: "Circuit Document"
 ---
 
-Settled 2026-12-22. **Not built yet:** this note records choices that several issues build on, so they are made once. How each is coded is decided in its own issue.
+Settled 2026-12-22. This note records choices that several issues build on, so they are made once. How each is coded is decided in its own issue.
+
+**Built so far (#140):** the document, its layout edits, and the program as part of it ([Session](../Code/Session.md)). Broken circuits staying open, and names, come next.
 
 The **circuit document** is the one copy of the open circuit, which every edit goes through (#140). It belongs to the Session [layer](Layers.md), beside the cycles, because an edit made mid-run needs both.
 
@@ -16,6 +18,16 @@ The **circuit document** is the one copy of the open circuit, which every edit g
 | **The program is part of the document**, and later the instruction set is too. | They then save, share and undo with the circuit. The file format stays as it is until people can write their own programs. | #47, #140 |
 | **What a component is can be read as data**: its one-line description, and each setting's type, default and limits. | The component library (#31) and the Inspector's form (#33) can be built from it. | #139 |
 | **The instruction set is handed in**, with MIPS as the default, not built in. | Another instruction set can be supplied later (#110) without redoing the work. | #142 |
+
+## How it's built
+
+Settled 2026-12-22 (#140).
+
+- **Three parts**: the circuit (components and wires), the layout and the program. A part that is still the same object hasn't changed, so a layout edit can't disturb the run, and a part of the screen can listen to one part only.
+- **One way to change it**: `session.edit(…)`, given a named edit such as `move`. Undo, checking and saving can then attach in one place.
+- **Saving follows it.** Every edit is written to the autosave. A template's layout is kept only while it isn't the one in its code (#128).
+- **Picking a program is an edit**, by the rule in [Live Edit](Live%20Edit.md): if it's saved in the circuit file, Undo covers it. It starts the run again at cycle 0.
+- **Repeated and unusable ids are still refused**, unlike other errors, once broken circuits can open: wires, positions and values are all looked up by id.
 
 ## The instruction set and the decode tables are kept apart
 

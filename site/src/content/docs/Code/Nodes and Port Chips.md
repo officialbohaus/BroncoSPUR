@@ -29,7 +29,7 @@ Also here: `isControlSource(type)` (true for `Control`, `AluControl` and `Switch
 
 ## Circuit to React Flow: `toFlow.ts`
 
-`toFlow(circuit)` returns React Flow `nodes` and `edges`:
+`toNodes(circuit, layout)` and `toEdges(circuit)` make React Flow's nodes and edges. They're apart so that moving a component makes no new edges. When the layout changes, `Canvas` moves the nodes it has to `positionsOf(circuit, layout)`, which keeps what React Flow measured and what's selected.
 
 - **Nodes**: one per component, at its `layout.nodes` position (top-left corner, in canvas pixels). Its data carries the registry entry and the ports from `describe(type, params)`. A component with no layout entry is placed by `placeUnpositioned` (`defaultLayout.ts`): in circuit order, in rows of a near-square grid of 384 × 256px cells, below any positioned components. So a new circuit can start with `layout: { nodes: {} }`.
 - **Edges**: one per wire. Handles are identified by **port name**, so a wire `pc.q → add.a` becomes `source: 'pc', sourceHandle: 'q', target: 'add', targetHandle: 'a'`.

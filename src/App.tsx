@@ -1,38 +1,44 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { DEFAULT_TEMPLATE, templates } from '#src/templates/index.ts'
 import { Canvas } from '#src/ui/canvas/Canvas.tsx'
 import { Icon } from '#src/ui/shared/Icon.tsx'
 import { Inspector } from '#src/ui/panels/Inspector.tsx'
+import { loadProgram } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
 import { SessionProvider } from '#src/ui/workbench/SessionProvider.tsx'
-import { useCycle, useSession } from '#src/ui/workbench/SessionContext.ts'
+import { useCycle, useProgram, useSession } from '#src/ui/workbench/SessionContext.ts'
 import { setTheme, useTheme } from '#src/ui/shared/theme.ts'
 import { DataMemorySection, RegistersSection, SimpleSection } from '#src/ui/panels/StatePanel.tsx'
 import { ProgramStrip } from '#src/ui/program/ProgramStrip.tsx'
 import { ModeContext, ownsKeys, pressKey, type Clock, type Mode } from '#src/ui/workbench/mode.ts'
-import { forget, loadAutosave, markOpen, openFrom, openImported, openTemplate, remember, saveAutosave, type AutosaveEntry, type OpenCircuit } from '#src/ui/files/autosave.ts'
+import { loadAutosave, onEdit, openFrom, remember, saveAutosave, withImported, type AutosaveEntry } from '#src/ui/files/autosave.ts'
 import { parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { circuitName, withLayout } from '#src/ui/files/layout.ts'
-import type { Layout } from '#src/sim/types.ts'
+import { circuitName } from '#src/ui/files/fileNames.ts'
+import type { Program } from '#src/templates/programs.ts'
 import { FileMenu } from '#src/ui/files/FileMenu.tsx'
 import { cx } from '#src/ui/shared/cx.ts'
 
-/** The value of the Circuit picker's option for the imported circuit. */
-const IMPORTED = -1
+/**
+ * The value of the Circuit picker's option for the imported circuit, which the autosave names
+ * null. Every other option's value is a template's name.
+ */
+const IMPORTED = ''
+
+/** Opens another circuit: the one the changed autosave says is open. */
+type OpenAnother = (change: (autosave: AutosaveEntry) => AutosaveEntry) => void
 
 /**
- * The root: holds which circuit is open and renders a Workbench for it. The layout
- * of the screen is in Workbench; how it works is in site/src/content/docs/Code/UI Overview.md.
- * The open circuit, its layout included, is autosaved on every change and reopened on
- * the next visit; each template keeps its own layout (autosave.ts).
+ * The root: holds the autosave, which says which circuit is open, and renders a Workbench for
+ * it. The layout of the screen is in Workbench; how it works is in
+ * site/src/content/docs/Code/UI Overview.md. While a circuit is open the Workbench's Session
+ * holds it, and each edit is written back to the autosave, so it reopens on the next visit;
+ * each template keeps its own layout (autosave.ts).
  */
 function App() {
-    // What's saved (autosave.ts): which circuit is open, each template's layout, the imported circuit.
     const [autosave, setAutosave] = useState<AutosaveEntry>(() => loadAutosave(templates))
-    const [open, setOpen] = useState<OpenCircuit>(() => openFrom(autosave, templates, DEFAULT_TEMPLATE))
     // Goes up each time another circuit is opened. Workbench is keyed by it, so opening
-    // starts over with a new simulator, selection and panel state.
+    // starts over with a new Session, selection and panel state.
     const [workbenchKey, setWorkbenchKey] = useState(0)
     // Held here, not in Workbench, so the mode survives picking another circuit.
     const [mode, setMode] = useState<Mode>('simulate')
@@ -40,37 +46,14 @@ function App() {
     // An effect, so every change to the saved entry is written, whichever setter made it.
     useEffect(() => saveAutosave(autosave), [autosave])
 
-    const setOpenAndSave = (next: OpenCircuit) => {
-        setOpen(next)
-        setAutosave(a => remember(a, next, templates))
-    }
-    // Opening records which circuit is open; a template's layout is saved only after a layout edit.
-    const openCircuit = (next: OpenCircuit) => {
-        setOpen(next)
-        setAutosave(a => markOpen(a, next, templates))
+    const open: OpenAnother = next => {
+        setAutosave(next)
         setWorkbenchKey(k => k + 1)
-    }
-    const pick = (i: number) => {
-        if (i !== IMPORTED) openCircuit(openTemplate(templates, i, autosave.layouts))
-        else if (autosave.imported) openCircuit(openFrom({ ...autosave, open: null }, templates, DEFAULT_TEMPLATE))
-    }
-    // A layout edit (moving a component or bend point) changes the open circuit's layout,
-    // but isn't a new opening.
-    const editLayout = (layout: Layout) => setOpenAndSave({ ...open, circuit: withLayout(open.circuit, layout) })
-    // Reset layout goes back home: a template forgets its saved layout and follows its code
-    // layout again; an imported circuit goes back to the layout it was imported with.
-    const reset = () => {
-        const next = { ...open, circuit: open.home }
-        if (next.template === null) return setOpenAndSave(next)
-        const name = templates[next.template].name
-        setOpen(next)
-        setAutosave(a => forget(a, name))
     }
 
     return (
         <ModeContext value={mode}>
-            <Workbench key={workbenchKey} open={open} importedName={autosave.imported?.name ?? null} onPick={pick}
-                onOpen={openCircuit} onLayout={editLayout} onReset={reset} mode={mode} onMode={setMode} />
+            <Workbench key={workbenchKey} autosave={autosave} onAutosave={setAutosave} onOpen={open} mode={mode} onMode={setMode} />
         </ModeContext>
     )
 }
@@ -80,30 +63,31 @@ function App() {
 // (PUBLISHED_DOCS_URL, defined in vite.config.ts).
 const DOCS_URL = import.meta.env.DEV ? import.meta.env.PUBLISHED_DOCS_URL : `${import.meta.env.BASE_URL}docs/`
 
-/** Everything for one circuit: the header, the side panel, the canvas and the strip under it. */
-function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode, onMode }: {
-    open: OpenCircuit; importedName: string | null; onPick(i: number): void; onOpen(o: OpenCircuit): void
-    onLayout(layout: Layout): void; onReset(): void
+/**
+ * Everything for one circuit: the header, the side panel, the canvas and the strip under it.
+ * @param autosave says which circuit to open. Read once, when this Workbench is made: from then
+ * on the Session has the circuit, and the autosave follows it
+ * @param onAutosave changes the autosave after an edit
+ * @param onOpen opens another circuit
+ */
+function Workbench({ autosave, onAutosave, onOpen, mode, onMode }: {
+    autosave: AutosaveEntry; onAutosave: Dispatch<SetStateAction<AutosaveEntry>>; onOpen: OpenAnother
     mode: Mode; onMode(m: Mode): void
 }) {
-    // Read once, when this circuit is opened: a layout edit changes `open.circuit`'s layout, not the sim.
-    const [{ circuit, programs, home }] = useState(() => ({ circuit: open.circuit, programs: open.programs, home: open.home }))
-    const [programIndex, setProgramIndex] = useState(0)
+    const [open] = useState(() => openFrom(autosave, templates, DEFAULT_TEMPLATE))
     // One Session per Workbench: App keys Workbench by circuit, so another circuit gets a new one.
-    const [session] = useState(() => new Session(circuit, programs[0]?.words))
+    const [session] = useState(() => new Session(open.document))
     const [selected, setSelected] = useState<string | null>(null)
     const [importError, setImportError] = useState<string | null>(null)
 
     useClockKeys(session, mode)
 
-    const choose = (i: number) => {
-        setProgramIndex(i)
-        session.load(programs[i].words)
-    }
+    useEffect(() => onEdit(session, document => onAutosave(a => remember(a, open, document))), [session, open, onAutosave])
 
     const importFile = async (file: File) => {
         try {
-            onOpen(openImported(circuitName(file.name), parseCircuit(await file.text())))
+            const circuit = parseCircuit(await file.text())
+            onOpen(a => withImported(a, circuitName(file.name), circuit))
         } catch (e) {
             setImportError(e instanceof Error ? e.message : String(e))
         }
@@ -127,18 +111,17 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
                     <ModeToggle mode={mode} onMode={onMode} />
                     <label className="program-select">
                         <span>Circuit</span>
-                        <select value={open.template ?? IMPORTED} onChange={e => onPick(Number(e.target.value))}>
-                            {importedName !== null && <option value={IMPORTED}>{importedName} (imported)</option>}
-                            {templates.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
+                        <select value={open.imported ? IMPORTED : open.name}
+                            onChange={e => {
+                                const name = e.target.value
+                                onOpen(a => ({ ...a, open: name === IMPORTED ? null : name }))
+                            }}>
+                            {autosave.imported && <option value={IMPORTED}>{autosave.imported.name} (imported)</option>}
+                            {templates.map(t => <option key={t.name} value={t.name}>{t.name}</option>)}
                         </select>
                     </label>
-                    {programs.length > 0 && <label className="program-select">
-                        <span>Program</span>
-                        <select value={programIndex} onChange={e => choose(Number(e.target.value))}>
-                            {programs.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
-                        </select>
-                    </label>}
-                    <FileMenu open={open} onImport={importFile} />
+                    {open.programs.length > 0 && <ProgramPicker programs={open.programs} />}
+                    <FileMenu circuitName={open.name} onImport={importFile} />
                     <TextSize />
                     <ThemeToggle />
                 </header>
@@ -153,7 +136,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
 
                 <main className="canvas">
                     <ReactFlowProvider>
-                        <Canvas onSelect={setSelected} home={home} onLayout={onLayout} onReset={onReset} />
+                        <Canvas onSelect={setSelected} home={open.home.layout} />
                     </ReactFlowProvider>
                     <ActionError />
                     {importError && (
@@ -169,6 +152,20 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
                 <ProgramStrip />
             </div>
         </SessionProvider>
+    )
+}
+
+/** The header's program picker: shows the document's program, and loads another. */
+function ProgramPicker({ programs }: { programs: Program[] }) {
+    const session = useSession()
+    const program = useProgram()
+    return (
+        <label className="program-select">
+            <span>Program</span>
+            <select value={program?.name} onChange={e => session.edit(loadProgram(programs.find(p => p.name === e.target.value)!))}>
+                {programs.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
+            </select>
+        </label>
     )
 }
 

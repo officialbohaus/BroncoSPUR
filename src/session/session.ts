@@ -1,7 +1,8 @@
 import type { Cycle } from '#src/sim/cycle.ts'
 import { Simulator } from '#src/sim/simulator.ts'
-import type { CircuitFile } from '#src/sim/types.ts'
 import { changedSince } from './changes.ts'
+import type { CircuitDocument } from './document.ts'
+import type { Edit } from './edits.ts'
 import { atProgramEnd } from './program.ts'
 import { cycleRecord, type CycleRecord } from './cycleRecord.ts'
 import { perCycle } from './perCycle.ts'
@@ -11,13 +12,14 @@ export type SessionError = { action: 'step' | 'set' | 'reset'; message: string }
 
 /**
  * What the current cycle looks like: everything the UI's `useCycle()` gives. A new object
- * after every change to the Session, so a reader can tell that something changed; the same object until then.
+ * after every change to the run, so a reader can tell that something changed; the same object until then.
+ * An edit to the layout doesn't change it.
  */
 export type CycleView = {
     /** The current cycle: read values with `get` and `input`, and state with `inspect`. */
     cycle: Cycle
     /**
-     * Goes up whenever the current cycle is replaced: Step, Back, Reset, load and set, so a reader
+     * Goes up whenever the current cycle is replaced: Step, Back, Reset, set and loading a program, so a reader
      * can tell a new cycle from the same one.
      */
     version: number
@@ -36,7 +38,7 @@ export type CycleView = {
     canStep: boolean
     /** False at cycle 0, and once every cycle kept has been undone. */
     canBack: boolean
-    /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, load, `dismissError()` or a Reset that works. */
+    /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, loading a program, `dismissError()` or a Reset that works. */
     error: SessionError | null
 }
 
@@ -44,19 +46,19 @@ export type CycleView = {
 const recordOf = perCycle(cycle => cycleRecord(cycle.circuit, cycle))
 
 /**
- * One circuit being simulated: its simulator and the list of cycles run so far, the current
- * one last. Step adds a cycle, Back drops the last, and everything the UI shows is worked
- * out from the list. It knows nothing about the screen: the UI reads it through
- * `useSession()` and `useCycle()` (ui/workbench/SessionContext.ts), and `subscribe` tells them when it changed.
+ * One open circuit being simulated: its document (document.ts), its simulator, and the list of
+ * cycles run so far, the current one last. Step adds a cycle, Back drops the last, and `edit`
+ * replaces the document; everything the UI shows is worked out from the two. It knows nothing
+ * about the screen: the UI reads it through the hooks in ui/workbench/SessionContext.ts, and
+ * `subscribe` tells them when it changed.
  *
  * The actions are arrow-function fields, so they can be passed on directly (`onClick={session.back}`).
  */
 export class Session {
-    /** The circuit as loaded (components, wires and layout). Fixed for the Session's life. */
-    readonly circuit: CircuitFile
     /** Goes up on Reset and on loading a program, so the UI can clear what belonged to the old run (pins). */
     epoch = 0
 
+    private doc: CircuitDocument
     private readonly sim: Simulator
     /** How many cycles Back can undo. */
     private readonly backLimit: number
@@ -70,16 +72,21 @@ export class Session {
     private readonly listeners = new Set<() => void>()
 
     /**
-     * @param program words to load at start, if any (see Simulator.start)
+     * @param document the circuit to open; its program, if any, is loaded at cycle 0
      * @param backLimit how many cycles Back can undo; older ones are forgotten
      */
-    constructor(circuit: CircuitFile, program?: number[], backLimit = 1000) {
-        this.circuit = circuit
+    constructor(document: CircuitDocument, backLimit = 1000) {
+        this.doc = document
         this.backLimit = backLimit
-        this.sim = new Simulator(circuit)
-        this.first = this.sim.start(program)
+        this.sim = new Simulator(document.circuit)
+        this.first = this.sim.start(document.program?.words)
         this.cycles = [this.first]
         this.current = this.makeView()
+    }
+
+    /** The open circuit as it is now: the same object until the next edit that changes something. */
+    get document(): CircuitDocument {
+        return this.doc
     }
 
     /** The current cycle's view: the same object until the next change. */
@@ -121,9 +128,25 @@ export class Session {
         if (next) this.restart(next)
     }
 
-    /** Loads a program (see Simulator.start): cycle 0, no earlier cycles, changes and the error cleared. */
-    load = (words: number[]): void => {
-        this.first = this.sim.start(words)
+    /**
+     * Changes the open circuit, e.g. `edit(move({ alu: { x: 160, y: 80 } }))` (edits.ts). The only
+     * way the document changes. A new layout leaves the run as it is; a new program starts again
+     * at cycle 0, with no earlier cycles and the error cleared.
+     * @throws if the circuit can't hold the program (see Simulator.start); the document is then unchanged
+     */
+    edit = (change: Edit): void => {
+        const before = this.doc
+        const after = change(before)
+        if (after === before) return
+        // Rebuilding the simulator is #7. Until then such an edit would leave it running the old circuit.
+        if (after.circuit !== before.circuit) throw new Error('edit(): components and wires can’t be changed yet')
+        if (after.program === before.program) {
+            this.doc = after
+            this.tell()
+            return
+        }
+        this.first = this.sim.start(after.program?.words)
+        this.doc = after
         this.restart(this.first)
     }
 
@@ -157,7 +180,7 @@ export class Session {
         }
     }
 
-    // Starts again from this cycle 0, after reset() or load().
+    // Starts again from this cycle 0, after a reset or a new program.
     private restart(cycle: Cycle): void {
         this.error = null
         this.epoch++
@@ -177,7 +200,7 @@ export class Session {
             version: this.version,
             changed: changedSince(this.cycles.at(-2), cycle),
             records: this.cycles.map(recordOf).filter(r => r !== undefined),
-            canStep: !this.error && !atProgramEnd(this.circuit, cycle),
+            canStep: !this.error && !atProgramEnd(this.doc.circuit, cycle),
             canBack: this.cycles.length > 1,
             error: this.error,
         }
@@ -186,6 +209,10 @@ export class Session {
     // A new view, then every listener told.
     private notify(): void {
         this.current = this.makeView()
+        this.tell()
+    }
+
+    private tell(): void {
         for (const l of this.listeners) l()
     }
 }

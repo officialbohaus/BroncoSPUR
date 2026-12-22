@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 import type { Circuit } from '#src/sim/types.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo, sumLoop } from '#src/templates/programs.ts'
+import { documentOf } from '#src/session/document.ts'
+import { loadProgram } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
 
 // The Session's list of cycles: Step adds one, Back drops the last, and only so many are kept.
@@ -51,7 +53,7 @@ const shiftChain: Circuit = {
 
 const CYCLE_CAP = 1000
 
-const open = (circuit: Circuit, backLimit?: number) => new Session({ ...circuit, layout: { nodes: {} } }, undefined, backLimit)
+const open = (circuit: Circuit, backLimit?: number) => new Session(documentOf({ ...circuit, layout: { nodes: {} } }), backLimit)
 const at = (s: Session) => s.view.cycle
 const stepN = (s: Session, n: number) => { for (let i = 0; i < n; i++) s.step() }
 const outputs = (s: Session, ...ports: string[]) => ports.map(p => at(s).get(p))
@@ -69,7 +71,7 @@ const backTo = (s: Session, to: number) => {
 
 describe('Read-only cycles', () => {
     test('Stepping leaves earlier cycles alone', () => {
-        const s = new Session(mips, demo.words)
+        const s = new Session(documentOf(mips, demo))
         stepN(s, 7)                                  // the sw is next
         const kept = at(s)
         const values = new Map(kept.values), states = structuredClone(new Map(kept.states))
@@ -82,7 +84,7 @@ describe('Read-only cycles', () => {
     })
 
     test('Back returns to the same cycle', () => {
-        const s = new Session(mips, demo.words)
+        const s = new Session(documentOf(mips, demo))
         stepN(s, 3)
         const { cycle, changed, records } = s.view
         s.step()
@@ -173,7 +175,7 @@ describe('Back', () => {
     })
 
     test('undoes a register write and a memory write', () => {
-        const s = new Session(mips, demo.words)
+        const s = new Session(documentOf(mips, demo))
         while (s.canStep) {
             if (at(s).number >= CYCLE_CAP) throw new Error(`didn't finish in ${CYCLE_CAP} cycles`)
             s.step()
@@ -285,7 +287,7 @@ describe('Reset', () => {
     })
 
     test('keeps the program that was loaded last, and the switches as they are', () => {
-        const s = new Session(mips, demo.words)
+        const s = new Session(documentOf(mips, demo))
         const word = at(s).get('imem.instr')
         stepN(s, 4)
         s.reset()
@@ -333,10 +335,10 @@ describe('Reset', () => {
 
 describe('Loading a program', () => {
     test('after stepping gives cycle 0 with nothing to go back to', () => {
-        const s = new Session(mips, demo.words)
+        const s = new Session(documentOf(mips, demo))
         stepN(s, 3)
         expect(s.view.canBack).toBe(true)
-        s.load(sumLoop.words)
+        s.edit(loadProgram(sumLoop))
         expect(at(s).number).toBe(0)
         expect(s.view.canBack).toBe(false)
     })

@@ -3,9 +3,8 @@ import { formatValue } from '../shared/format.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { InstrHex, InstrTokens } from '../tracing/InstrTokens.tsx'
 import { pcPort } from '#src/session/program.ts'
-import { useCycle, useSession } from '../workbench/SessionContext.ts'
-import type { Cycle } from '#src/sim/cycle.ts'
-import type { Circuit } from '#src/sim/types.ts'
+import { useCircuit, useCycle, useSession } from '../workbench/SessionContext.ts'
+import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
 import type { CycleRecord } from '#src/session/cycleRecord.ts'
 import { cx } from '../shared/cx.ts'
 import { cycleText } from './cycleText.ts'
@@ -33,7 +32,8 @@ type Leaving = { row: CycleRecord; how: 'drop' | 'fade' }
  * program loads jump without animating.
  */
 export function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord }) {
-    const { circuit, back } = useSession()
+    const { back } = useSession()
+    const circuit = useCircuit()
     const { cycle, canBack } = useCycle()
     const behind = prev && canBack ? prev : undefined
     // The rows last shown, to tell which way the cycle moved (React's "store information
@@ -66,7 +66,7 @@ export function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord 
 }
 
 /** The first and last loaded instruction addresses, or undefined with no program. */
-function programSpan(cycle: Cycle, circuit: Circuit): { first?: number; last?: number } {
+function programSpan(cycle: Cycle, circuit: ReadonlyCircuit): { first?: number; last?: number } {
     const imem = pcPort(circuit)?.imem
     const addrs = [...(imem ? cycle.inspect<Map<number, number>>(imem)?.keys() ?? [] : [])]
     return addrs.length ? { first: Math.min(...addrs), last: Math.max(...addrs) } : {}

@@ -16,7 +16,7 @@ The code has three layers. Each may import only from the ones above it in this t
 
 To place something, ask: **would a version with no screen need this?** If yes, it doesn't go in the UI. Hover, pins, number formats, wire routing and node sizes stay in the UI.
 
-The UI uses the Session in two ways: it sends commands (`step`, `back`, `set`), and it reads the current view. It keeps no copy of anything the Session owns.
+The UI uses the Session in two ways: it sends commands (`step`, `back`, `set`, `edit`), and it reads the current view and the open circuit. It keeps no copy of anything the Session owns.
 
 The built-in circuits (`src/templates/`) are plain data for the simulator, so they keep to the simulator's rule.
 
@@ -40,4 +40,3 @@ The React hooks that read the Session are in `src/ui/workbench/`, not a second f
 ## Not there yet
 
 - **Used wires and field traces** are worked out in the UI (`src/ui/tracing/`). They move out once each component says which inputs it uses and whether it's a control source (#139).
-- **The open circuit** is held in several places. It becomes one document in the Session layer (#140): [Circuit Document](Circuit%20Document.md).

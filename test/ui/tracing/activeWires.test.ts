@@ -4,13 +4,15 @@ import { Simulator } from '#src/sim/simulator.ts'
 import type { CircuitFile } from '#src/sim/types.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo, sumLoop } from '#src/templates/programs.ts'
+import { documentOf } from '#src/session/document.ts'
+import { loadProgram } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
 import { activeInputs, activity, dependencies } from '#src/ui/tracing/activeWires.ts'
 import { traceFields } from '#src/ui/tracing/fieldTrace.ts'
 
 describe('activity', () => {
     test('is kept with its cycle: Back finds the same answer', () => {
-        const s = new Session(mips, demo.words)
+        const s = new Session(documentOf(mips, demo))
         const before = activity(s.view.cycle)
         s.step()
         expect(activity(s.view.cycle)).not.toBe(before)
@@ -19,7 +21,7 @@ describe('activity', () => {
     })
 
     test('two Sessions keep separate answers', () => {
-        const a = new Session(mips, demo.words), b = new Session(mips, sumLoop.words)
+        const a = new Session(documentOf(mips, demo)), b = new Session(documentOf(mips, sumLoop))
         const ofA = activity(a.view.cycle), ofB = activity(b.view.cycle)
         expect(activity(a.view.cycle)).toBe(ofA)
         expect(activity(b.view.cycle)).toBe(ofB)
@@ -43,7 +45,7 @@ describe('used wires and field traces after Reset, load and set', () => {
 
     /** Steps to Demo's `add` (cycle 2), asks for both answers, acts, then compares with a fresh Simulator's cycle. */
     const check = (circuit: CircuitFile, act: (s: Session) => void, fresh: (sim: Simulator) => Cycle) => {
-        const s = new Session(circuit, demo.words)
+        const s = new Session(documentOf(circuit, demo))
         s.step()
         s.step()
         const before = answers(s.view.cycle)
@@ -60,7 +62,7 @@ describe('used wires and field traces after Reset, load and set', () => {
     })
 
     test('load', () => {
-        check(mips, s => s.load(sumLoop.words), sim => sim.start(sumLoop.words))
+        check(mips, s => s.edit(loadProgram(sumLoop)), sim => sim.start(sumLoop.words))
     })
 
     test('set', () => {

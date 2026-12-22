@@ -14,7 +14,7 @@ What the screen should do is decided in [UI](../Decisions/UI.md). These pages ex
 
 ## Four ideas
 
-**1. The simulation lives outside React, in a Session that tells React when it changed.** The `Simulator` (`src/sim/`) turns one read-only `Cycle` into the next. A `Session` (`src/session/session.ts`), which `Workbench` creates once, keeps the list of cycles, the current one last. Each action (Step, Back, Reset, load, set) changes the list and tells the Session's subscribers, so every component that calls `useCycle()` re-renders. Hover, pins and formats are in contexts of their own, so a hover re-renders only what reads hover. The UI changes the simulation only through those actions. It reads the current cycle with `cycle.get("id.port")` and `cycle.inspect(id)`.
+**1. The simulation lives outside React, in a Session that tells React when it changed.** The `Simulator` (`src/sim/`) turns one read-only `Cycle` into the next. A `Session` (`src/session/session.ts`), which `Workbench` creates once, keeps the open circuit and the list of cycles, the current one last. Each action (Step, Back, Reset, set, loading a program) changes the list and tells the Session's subscribers, so every component that calls `useCycle()` re-renders. A layout edit changes only the open circuit, so it re-renders only what reads the layout. Hover, pins and formats are in contexts of their own, so a hover re-renders only what reads hover. The UI changes the simulation only through those actions. It reads the current cycle with `cycle.get("id.port")` and `cycle.inspect(id)`.
 
 **2. Values are read during render, not stored.** Components keep no sim values in their own state. Each render reads them from the current cycle. React state holds only choices the user makes in the UI: which wire is pinned, which chips are collapsed, display formats, which sections are open, which registers are shown. So there is no copy of the sim's values that can go stale.
 
@@ -35,7 +35,7 @@ There is one history, the `Session`'s list of cycles. Changes and cycle records 
 
 ```
 main.tsx
-└─ App                       holds the open circuit (a template or an imported file) and autosaves it
+└─ App                       holds the autosave, which says which circuit is open
    └─ Workbench              keyed by each opening, so switching circuits starts from scratch
       └─ <SessionProvider session={session}>   the Session, made once (Workbench keeps it in useState)
          ├─ header           Docs link (subtitle, DOCS_URL) · Circuit picker · Program picker · File menu (Import/Export) · A−/A+ · theme
@@ -49,7 +49,7 @@ main.tsx
                              (ClockStrip instead for a circuit with no InstrMem)
 ```
 
-Everything below `Workbench` reads the sim through the hooks in `SessionContext.ts`: `useCycle()` for the current cycle, `useSession()` for the actions. The one exception is the Inspector's selected node: `Canvas` reports it to `Workbench` through `onSelect`, and `Workbench` passes it to `Inspector` as a prop. React Flow keeps its own copy of the selection, which `WireEdge` reads from the React Flow store.
+Everything below `Workbench` reads the sim through the hooks in `SessionContext.ts`: `useCycle()` for the current cycle, `useCircuit()`, `useLayout()` and `useProgram()` for the open circuit, `useSession()` for the actions. The one exception is the Inspector's selected node: `Canvas` reports it to `Workbench` through `onSelect`, and `Workbench` passes it to `Inspector` as a prop. React Flow keeps its own copy of the selection, which `WireEdge` reads from the React Flow store.
 
 ## What happens when you press Step
 
@@ -65,7 +65,7 @@ Everything below `Workbench` reads the sim through the hooks in `SessionContext.
    - The Registers and Data memory panels read the new cycle. Data memory opens itself the first time an `lw` or `sw` is the current instruction.
 6. When the program ends (the PC is past the last loaded word), `canStep` becomes false and Step is disabled.
 
-**Back** drops the last cycle, so the one before is current again, exactly as it was. `version` still goes up: it counts changes, not cycles. **Reset** and **load** start the list over from cycle 0 and clear the pins and the error. **`set(id, key, value)`** (a SwitchBank switch) changes an input between clock edges. The new cycle takes the current one's place in the list.
+**Back** drops the last cycle, so the one before is current again, exactly as it was. `version` still goes up: it counts changes, not cycles. **Reset** and **loading a program** start the list over from cycle 0 and clear the pins and the error. **`set(id, key, value)`** (a SwitchBank switch) changes an input between clock edges. The new cycle takes the current one's place in the list.
 
 ## What happens when you point at something
 
@@ -101,6 +101,8 @@ When a wire carries several traces, their hues alternate in stripes (`stripes()`
 | Concern | Files |
 |---|---|
 | App shell, pickers, text size, theme | `App.tsx`, `shared/theme.ts`, `src/templates/index.ts` |
+| The open circuit and its edits | `src/session/document.ts`, `src/session/edits.ts`, `src/session/layout.ts` |
+| Opening, saving, file names | `files/autosave.ts`, `files/fileNames.ts`, `files/FileMenu.tsx` |
 | Session ↔ React bridge | `src/session/session.ts` (the `Session`), `workbench/SessionContext.ts` (the hooks), `workbench/SessionProvider.tsx` |
 | History for lime and for the strip | `src/session/changes.ts`, `src/session/cycleRecord.ts` |
 | Finding parts without assuming ids | `src/session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
@@ -128,6 +130,8 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 **Add a circuit.** Write a `CircuitFile` in `src/templates/`, and add it to `templates` in `src/templates/index.ts` with its programs, or `[]`. A circuit without an InstrMem gets the clock strip instead of the program strip. The layout can start empty, `layout: { nodes: {} }`: components without a position are placed in a grid in circuit order (`canvas/defaultLayout.ts`). To lay it out, drag nodes on the canvas, click **Copy layout**, and paste the result over the template's `layout` block. Leave about 40px between columns so the router can keep wires apart.
 
+**Add an edit.** Write it in `src/session/edits.ts` as a function that returns an `Edit`, and call it with `session.edit(…)`. It must leave the document it's given alone, keep the parts it doesn't change as the same objects, and return the same document when there's nothing to do. Add it to the list in `test/session/edits.test.ts`, which checks all three.
+
 **Add UI state that several components share.** Hold it in `SessionProvider` and share it through a context in `SessionContext.ts`: an existing one if it changes on the same events, or a new one if it changes on its own, so readers of the others don't re-render with it. Setters go in `HoverActions` or a stable context of their own. If it shouldn't survive Reset or a program load, clear it where `SessionProvider` sees the `Session`'s `epoch` change, as the pins are.
 
 **Add a panel section.** Use `Section` (state managed by the caller) or `SimpleSection` (manages its own) from `StatePanel.tsx`. Return `null` when the circuit has nothing to show, as `RegistersSection` and `DataMemorySection` do.
@@ -144,4 +148,4 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Tests
 
-The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `workbench/mode`, `program/effectText`, `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/` (`activeWires`, `fieldTrace`), and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).
+The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `workbench/mode`, `program/effectText`, `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `fileNames`, `layoutSource`), `panels/registers`, `tracing/` (`activeWires`, `fieldTrace`), and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).

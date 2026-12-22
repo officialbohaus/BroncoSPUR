@@ -3,7 +3,7 @@ import { AvoidLib, type Avoid } from 'libavoid-js'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { Side } from '../registry.ts'
 import type { WireData } from '../toFlow.ts'
-import type { Bends } from '../../files/layout.ts'
+import type { Bends } from '#src/session/layout.ts'
 import { findHops, junctions, type Hop, type Pt } from './geometry.ts'
 import { routeWires, type NodeGeom } from './route.ts'
 

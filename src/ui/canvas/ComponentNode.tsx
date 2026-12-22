@@ -2,7 +2,7 @@ import { Handle, Position, useStore, useUpdateNodeInternals, type NodeProps } fr
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Icon } from '../shared/Icon.tsx'
 import { isControlSource, type Side } from './registry.ts'
-import { useCycle, useFormats, useHoverActions, useSession } from '../workbench/SessionContext.ts'
+import { useCycle, useFormats, useHoverActions, useCircuit } from '../workbench/SessionContext.ts'
 import type { ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { ValueText } from '../shared/ValueText.tsx'
 import { chipsFor, layoutNode, OUT, portsFor, type Chip } from './nodeLayout.ts'
@@ -30,7 +30,7 @@ const BODY = '#body'
  */
 export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) {
     const { visual, id, params, type } = data
-    const { circuit } = useSession()
+    const circuit = useCircuit()
     const { cycle, version, changed } = useCycle()
     const { setHoveredPort } = useHoverActions()
     const { formatOf, cycleFormat } = useFormats()
