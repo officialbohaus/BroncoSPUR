@@ -4,6 +4,8 @@ import { Session } from '#src/session/session.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 
+const CYCLE_CAP = 100
+
 /** What the import check says about `code`, as if it were the file at `filePath`. */
 async function importErrors(filePath: string, code: string): Promise<string[]> {
     const [result] = await new ESLint().lintText(code, { filePath })
@@ -16,7 +18,10 @@ describe('The Session is its own layer', () => {
     test('The Session runs without a screen', () => {
         const session = new Session(mips, demo.words)
         const start = session.view.cycle
-        while (session.canStep) session.step()
+        while (session.canStep) {
+            if (session.view.cycle.number >= CYCLE_CAP) throw new Error('never ended')
+            session.step()
+        }
         expect(session.view.cycle.number).toBe(8)
         session.back()
         expect(session.view.cycle.number).toBe(7)
@@ -33,7 +38,11 @@ describe('The Session is its own layer', () => {
 
     test.each([
         ['src/session/example.ts', '#src/ui/shared/format.ts'],
+        ['src/session/example.ts', '#src/App.tsx'],
+        ['src/session/example.ts', '#src/main.tsx'],
         ['src/session/example.ts', 'react'],
+        ['src/session/example.ts', 'lucide-react'],
+        ['src/session/example.ts', 'libavoid-js'],
         ['test/session/example.ts', '#src/ui/shared/format.ts'],
         ['src/sim/example.ts', '../session/session.ts'],
         ['src/sim/example.ts', '#src/ui/shared/format.ts'],

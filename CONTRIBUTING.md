@@ -70,7 +70,7 @@ Every issue also has a **Track**, a **Priority** and a **Status** on the Roadmap
 
 | Field | Values | Meaning |
 |---|---|---|
-| **Track** | Sim, UI, Docs, Infra, ISA | The part of the project it touches. **Sim** is the simulator and components (`src/sim/`). **UI** is the React app (`src/ui/`). **Docs** is `site/src/content/docs/` and pages like this one. **Infra** covers CI, tooling and the repo. **ISA** is the instruction-set work: formats, decode tables, assembler and disassembler. |
+| **Track** | Sim, UI, Docs, Infra, ISA | The part of the project it touches. **Sim** is the simulator and components (`src/sim/`), and the Session (`src/session/`). **UI** is the React app (`src/ui/`). **Docs** is `site/src/content/docs/` and pages like this one. **Infra** covers CI, tooling and the repo. **ISA** is the instruction-set work: formats, decode tables, assembler and disassembler. |
 | **Priority** | Now, Next, Later | When, relative to everything else. **Now** is being worked on or ready to pick up. **Next** comes after the Now work. **Later** is the backlog. There are no dates: the order is what matters. |
 | **Status** | Todo, In progress, In review, Done | Where it is. **Todo** means nobody has started. **In progress** means someone has claimed it. **In review** means a pull request is open. **Done** means it's merged or closed. |
 

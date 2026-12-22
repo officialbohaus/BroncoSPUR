@@ -18,6 +18,7 @@ The `Simulator` turns one read-only `Cycle` into the next, but doesn't know whic
 
 - Every action (`step`, `back`, `reset`, `load`, `set`) changes the list, bumps `version`, and calls its subscribers. Step adds a cycle and Back drops the last. At most 1000 earlier cycles are kept (`backLimit`); the oldest go first.
 - **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
+- **`dismissError()`** clears the error and calls the subscribers. The list of cycles and `version` stay as they are.
 - **`subscribe(listener)`** calls `listener` after every change, and returns the function that stops it.
 - **`epoch`** goes up on `reset()` and `load()`, so a reader can clear what belonged to the old run.
 
@@ -33,7 +34,7 @@ Its user does two things: sends it actions, and reads `session.view`. It should 
 - **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
 - **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
 - **`canBack`** is false at cycle 0, and once every cycle kept has been undone.
-- **`error`** says which action threw (Step, Reset or `set`) and gives its message. A failed action makes no cycle, so the Session is still on the same one. Back, load and a Reset that works clear it.
+- **`error`** says which action threw (Step, Reset or `set`) and gives its message. A failed action makes no cycle, so the Session is still on the same one. Back, load, `dismissError()` and a Reset that works clear it.
 
 ## Change tracking: `changes.ts`
 

@@ -8,7 +8,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 // The three layers (site/src/content/docs/Decisions/Layers.md): simulator, then Session, then UI. Each may
 // import only from the ones before it. The patterns match both `#src/ui/…` and `../ui/…`.
 const noUi = {
-    regex: '(^|/)ui/|^react(-dom)?(/|$)|^@xyflow/',
+    // App.tsx and main.tsx are UI outside src/ui/; lucide-react draws icons and libavoid-js routes wires, both only for the screen.
+    regex: '(^|/)ui/|(^|/)(App|main)\\.tsx$|^(react(-dom)?|lucide-react|libavoid-js)(/|$)|^@xyflow/',
     message: 'This layer has to work without a screen, so it can\'t import from the UI or React (Decisions/Layers.md).',
 }
 const noSession = {

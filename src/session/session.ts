@@ -17,13 +17,12 @@ export type CycleView = {
     /** The current cycle: read values with `get` and `input`, and state with `inspect`. */
     cycle: Cycle
     /**
-     * Goes up whenever the current cycle is replaced: Step, Back, Reset, load and set. As part of
-     * a React key it replays the "updated" flash, and it lets ComponentNode tell a new cycle from
-     * a re-render, for the control chips' pulse.
+     * Goes up whenever the current cycle is replaced: Step, Back, Reset, load and set, so a reader
+     * can tell a new cycle from the same one.
      */
     version: number
     /**
-     * What changed on the last clock edge, drawn in lime: output ports ("id.port"),
+     * What changed on the last clock edge: output ports ("id.port"),
      * and registers and memory words (`stateKey(id, index)`, e.g. "regs[8]").
      */
     changed: ReadonlySet<string>
@@ -37,7 +36,7 @@ export type CycleView = {
     canStep: boolean
     /** False at cycle 0, and once every cycle kept has been undone. */
     canBack: boolean
-    /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, load or a Reset that works. */
+    /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, load, `dismissError()` or a Reset that works. */
     error: SessionError | null
 }
 
