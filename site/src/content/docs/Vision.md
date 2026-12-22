@@ -8,7 +8,7 @@ What BroncoSPUR is becoming, who it's for and the ideas that shape it. What's be
 
 BroncoSPUR is a tool for **building [datapaths](Glossary.md#datapath) and watching them run**. You place [components](Glossary.md#component) such as registers, an ALU, muxes and memories, wire them together, load a program, and step it one [clock edge](Glossary.md#clock-edge) at a time while every wire, [control signal](Glossary.md#control-signal), register and memory location shows its value. You can step back, too.
 
-It comes with **presets**, starting with the MIPS single-cycle datapath from Patterson & Hennessy, so you can study a working design before changing it or building your own. The instruction set is meant to be yours to define as well: instruction formats, control signals and the decode table, with the assembler and disassembler following the definition.
+It comes with **presets**, starting with the MIPS single-cycle datapath from Patterson & Hennessy, so you can study a working design before changing it or building your own. A multi-cycle datapath is planned to join it later, running the same programs. The instruction set is meant to be yours to define as well: instruction formats, control signals and the decode table, with the assembler and disassembler following the definition.
 
 It runs entirely in the browser. There's nothing to install and no account, and a [circuit](Glossary.md#circuit) is a plain JSON file you can save, share and reopen.
 
@@ -34,7 +34,7 @@ These have come up and been set aside. Any of them can come back as an initiativ
 - Designing your own components from gates.
 - Benchmarking programs.
 - Sharing a circuit by link.
-- Multi-cycle, pipelined or RISC-V presets.
+- Pipelined or RISC-V presets.
 - A server or user accounts.
 
 ## Where it came from
