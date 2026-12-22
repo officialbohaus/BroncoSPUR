@@ -8,7 +8,7 @@ The interface between the sim and the UI. Changes to it are made by pull request
 
 - **Port references** are strings of the form `"componentId.portName"`, e.g. `"alu.out"`. Component ids can't contain `.`.
 - **Values** are plain JS `number`s, **unsigned**, and already truncated to the port's width (a 32-bit value is between `0` and `0xFFFFFFFF`). The UI handles signed display with `toSigned(v, width)` from `#sim/bits`.
-- **Errors** are thrown as plain `Error` with a readable message. Structured errors (a `code` plus the culprit's id) are planned in #8.
+- **Errors** are thrown as `Error` with a readable message. A circuit that can't be built throws a `CircuitError`, which also lists its [problems](#problems-simcheckcircuit).
 - **Cycles are read-only.** Nothing a `Cycle` gives may be changed: cycles share their state. The types enforce it.
 - **Import paths** use the `#sim/*` alias (`#sim/simulator`, `#sim/types`, `#sim/bits`, …).
 
@@ -55,7 +55,7 @@ cycle = sim.step(cycle)                     // cycle 1; the old one is untouched
 cycle.get('pc.q')
 ```
 
-The constructor checks and orders the circuit. It throws on an unknown type, a duplicate or malformed id, a missing port, a width mismatch, an input driven twice, or a combinational loop. The `Simulator` holds no current cycle and no history: every method returns a new `Cycle` and leaves the one it was given as it was.
+The constructor checks and orders the circuit. If the check finds an error, it throws a `CircuitError` listing every [problem](#problems-simcheckcircuit). Warnings don't stop it. The `Simulator` holds no current cycle and no history: every method returns a new `Cycle` and leaves the one it was given as it was.
 
 | Member | Returns | What it does |
 |---|---|---|
@@ -63,6 +63,41 @@ The constructor checks and orders the circuit. It throws on an unknown type, a d
 | `sim.step(cycle)` | `Cycle` | The next cycle: one clock edge. Every stateful component computes its next state from the same values, then everything settles once. **Throws** if a component throws (e.g. a misaligned `DataMem` access); `cycle` is untouched, so the UI can show the error and carry on. |
 | `sim.set(cycle, id, key, value)` | `Cycle` | `cycle` with one hand-set input changed (a `SwitchBank` signal) and everything settled to match. Its number stays the same. **Throws** if the component doesn't exist or can't be set by hand, or has no input `key`. |
 | `sim.reset(first, now)` | `Cycle` | Cycle 0 again: `first`, which `start` returned, with the hand-set inputs as they are in `now`. |
+
+## Problems (`#sim/checkCircuit`)
+
+```ts
+checkCircuit(circuit: Circuit): Problem[]      // everything wrong with it; empty when nothing is
+
+type Problem = {
+  severity: 'error' | 'warning'                // an error stops it from simulating; a warning doesn't
+  code: ProblemCode
+  message: string                              // for a person to read
+  components: string[]                         // ids at fault, to highlight
+  wires: Wire[]                                // wires at fault, to highlight
+  port?: string                                // unconnected-input only, e.g. "add.b"
+}
+
+class CircuitError extends Error { problems: readonly Problem[] }   // what new Simulator() throws
+```
+
+| Code | When | Points at |
+|---|---|---|
+| `bad-id` | An id is empty or contains `.` | the component |
+| `duplicate-id` | Several components share an id (one problem per id) | that id |
+| `unknown-type` | The type isn't in the library | the component |
+| `unknown-param` | A param the type doesn't declare (one problem per param) | the component |
+| `bad-params` | The component refuses its params, e.g. a `Slice` of bits 40 to 0 from a 32-bit input | the component |
+| `missing-port` | A wire names a port that doesn't exist | the wire |
+| `wrong-direction` | A wire doesn't run from an output to an input | the wire |
+| `width-mismatch` | A wire's two ends have different widths | the wire |
+| `driven-twice` | An input has more than one wire, even if some of them are faulty | all of those wires |
+| `loop` | Components feed each other with no register between them (one problem per loop) | the components in the loop, and the wires between them |
+| `unconnected-input` | **Warning.** Nothing is wired to an input, so it reads 0 | the component, and `port` |
+
+`checkCircuit` never runs the circuit, so a fault that depends on values, such as a misaligned address, is thrown by `start` or `step` instead. A mistake is listed once, at its cause: wires on a component whose type or params are wrong aren't checked until that is fixed. They still count towards `driven-twice`.
+
+`checkCircuit` **throws** a plain `Error` only when a component's own file is wrong (its `combInputs` names something that isn't an input).
 
 ## `Cycle` (`#sim/cycle`)
 
@@ -156,7 +191,7 @@ parseCircuit(text: string): CircuitFile        // reads it back; throws a readab
 | Function | Notes |
 |---|---|
 | `circuitJson` | Writes only the four file keys, so anything else on the object (a template's name, say) never reaches the file. |
-| `parseCircuit` | **Strict about the circuit:** throws on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and anything `new Simulator()` or its `start()` throws on (e.g. a misaligned address), with that message. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
+| `parseCircuit` | **Strict about the circuit:** throws on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and anything `new Simulator()` or its `start()` throws on (e.g. a misaligned address), with that message, or a list when the circuit has several errors. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
 
 ## Who does what (UI side)
 
@@ -189,3 +224,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-11: `Layout.wires` is used: bend points are edited on the canvas, autosaved, exported, and written by Copy layout (#16). The shape is unchanged.
 - 2026-12-22: Read-only cycles (#138). `start`, `step`, `set` and `reset` each return a new `Cycle`, which has `get`, `inspect` and the new `input`. `load(words)` becomes `start(words)`. `back`, `canBack`, `cycle` and `HISTORY_SIZE` leave the `Simulator`: the `Session` keeps the list of cycles. `inspect` returns the state itself, typed read-only, instead of a copy.
 - 2026-12-22: `cycle.inputs(id)` is added: all of a component's inputs at once, with 0 for unconnected ones (#138, #129).
+- 2026-12-22: Structured problems (#8). `checkCircuit`, `Problem` and `CircuitError` are added in `#sim/checkCircuit`. `new Simulator()` throws a `CircuitError` listing every problem instead of an `Error` for the first one, and the messages are reworded. An empty component id is now always an error.

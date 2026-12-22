@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest"
+import { checkCircuit, CircuitError } from '#src/sim/checkCircuit.ts'
 import type { Cycle } from '#src/sim/cycle.ts'
 import { Simulator } from "#src/sim/simulator.ts"
 import type { Circuit } from '#src/sim/types.ts'
@@ -335,12 +336,34 @@ describe('params', () => {
     const one = (params: Record<string, any>) => ({ version: 1 as const, wires: [], components: [{ id: 'rs', type: 'Slice', params }] })
 
     test('a param the type does not declare is an error naming the ones it does', () => {
-        expect(() => new Simulator(one({ high: 25 }))).toThrow('Slice "rs": unknown param "high" (takes width, hi, lo)')
+        expect(() => new Simulator(one({ high: 25 }))).toThrow('"rs" (Slice) has no param called "high". It takes width, hi, lo.')
     })
 
     test('declared params are fine, and a type with none says so', () => {
         expect(() => new Simulator(one({ hi: 25, lo: 21 }))).not.toThrow()
         expect(() => new Simulator({ version: 1, wires: [], components: [{ id: 'ac', type: 'AluControl', params: { x: 1 } }] }))
-            .toThrow('AluControl "ac": unknown param "x" (takes no params)')
+            .toThrow('"ac" (AluControl) has no param called "x". It takes no params.')
+    })
+})
+
+describe('a circuit with problems', () => {
+    test('is refused with one CircuitError that lists them all', () => {
+        const broken: Circuit = {
+            version: 1,
+            components: [{ id: 'a', type: 'Flux' }, { id: 'b', type: 'Register', params: { w: 1 } }],
+            wires: [],
+        }
+        let thrown: unknown
+        try { new Simulator(broken) } catch (e) { thrown = e }
+        expect(thrown).toBeInstanceOf(CircuitError)
+        expect((thrown as CircuitError).problems).toEqual(checkCircuit(broken))
+        expect((thrown as CircuitError).message.split('\n')).toHaveLength(2)
+    })
+
+    test('still builds and steps when they are only warnings', () => {
+        const circuit: Circuit = { version: 1, wires: [], components: [{ id: 'r', type: 'Register', params: { initial: 5 } }] }
+        expect(checkCircuit(circuit).map(p => p.severity)).toEqual(['warning'])
+        const sim = new Simulator(circuit)
+        expect(sim.step(sim.start()).get('r.q')).toBe(0)
     })
 })

@@ -4,6 +4,7 @@
 // the code that writes and checks it lives here. The editor's Import and Export use it,
 // and so does its autosave (src/ui/files/autosave.ts), so a file and a saved circuit are read by
 // the same checks.
+import { CircuitError, errorsIn } from '#src/sim/checkCircuit.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import type { CircuitFile, ComponentInstance, ComponentPos, Layout, Wire, WirePoint } from '#src/sim/types.ts'
 
@@ -16,7 +17,8 @@ export function circuitJson(circuit: CircuitFile): string {
 /**
  * Reads a circuit file's text. Throws an `Error` with a message a person can act on when
  * the text isn't JSON, isn't shaped like a circuit file, is from a newer version, or
- * describes a circuit the Simulator can't build (an unknown type, a width mismatch, …).
+ * describes a circuit the Simulator can't build (an unknown type, a width mismatch, …), in
+ * which case the message lists every error, one to a line.
  *
  * The layout is forgiving, since it's only where things are drawn: it may be missing or
  * leave components out (they're placed by defaultLayout.ts), entries for ids that aren't
@@ -44,9 +46,16 @@ export function parseCircuit(text: string): CircuitFile {
         // start() too: some faults (a misaligned address) only show once the values settle
         new Simulator(circuit).start()
     } catch (e) {
-        throw new Error(`This circuit can’t be simulated: ${e instanceof Error ? e.message : String(e)}`, { cause: e })
+        throw new Error(cannotSimulate(e), { cause: e })
     }
     return circuit
+}
+
+/** Why a circuit was refused: the one reason in a sentence, or several as a list. */
+function cannotSimulate(e: unknown): string {
+    const errors = e instanceof CircuitError ? errorsIn(e.problems) : []
+    if (errors.length < 2) return `This circuit can’t be simulated: ${e instanceof Error ? e.message : String(e)}`
+    return [`This circuit can’t be simulated. ${errors.length} problems:`, ...errors.map(p => `• ${p.message}`)].join('\n')
 }
 
 /** True for a plain JSON object: not null, and not an array (`typeof` says "object" for both). */

@@ -1,11 +1,10 @@
 import { trunc } from "./bits.ts";
 import { Cycle, readInputs, type Wiring } from "./cycle.ts";
-import { library } from "./library.ts";
-import { checkParams } from "./params.ts";
-import type { Circuit, ComponentDef, Port, PortType, Wire } from "./types.ts";
+import { analyze, CircuitError, errorsIn, type Analysis } from "./checkCircuit.ts";
+import type { Circuit, ComponentDef, Port } from "./types.ts";
 
 /**
- * The machine that runs one circuit: it checks and orders the circuit once, then turns one
+ * The machine that runs one circuit: it has the circuit checked and ordered once, then turns one
  * {@link Cycle} into the next. It holds no current cycle and no history: `start`, `step`,
  * `set` and `reset` each return a new Cycle and leave the one they were given as it was.
  * @example
@@ -20,26 +19,26 @@ export class Simulator {
      * Contains all component definitions in this circuit. `ComponentDef`s are accessible 
      * by using `defs.get(id)`, where `id` is the `string` id of the requested component.
      */
-    private defs = new Map<string, ComponentDef>();
+    private readonly defs: Analysis['defs']
     /**
      * Manages all ports of components within this circuit. Because ports exist only on components, 
      * ports are accessed with the `id` of the component, and the `name` of the port to be accessed.
      * As such, port information is retrieved through `ports.get('id.portname')`.
-     * @returns object {port: {@link Port}, type: {@link PortType}}
+     * @returns object {id: string, port: {@link Port}, type: `PortType`}
      */
-    private ports = new Map<string, {port: Port, type: PortType}>()
+    private readonly ports: Analysis['ports']
     /**
      * The map relating destination ports to source ports. Calling `driver.get('id.portname')` will return the 
      * `id.portname` that "drives", or provides input value-- if any. A port may only have 1 or 0 drivers.
      */
-    private driver = new Map<string, string>();
+    private readonly driver: Analysis['driver']
     /**
      * The simulation order of circuits. Simulation constraints require sequential execution of circuit components,
      * meaning if we're waiting for input from a component that will be evaluated later, we will either wait forever
      * or read an invalid value. To circumvent this, the components are topologically sorted and then simulated.
      * With this, preceding components are computed before proceding ones and in-cycle hazards are avoided. 
      */
-    private order: string[]
+    private readonly order: Analysis['order']
 
     /** The circuit as given, which every cycle carries. */
     private readonly circuit: Circuit
@@ -71,152 +70,17 @@ export class Simulator {
      * @see {@link Circuit}
      * @see {@link ComponentInstance}
      * @see {@link Wire}
+     * @throws a {@link CircuitError} listing every problem, if any is an error. Warnings
+     * (an unconnected input) don't stop it; `checkCircuit` lists those without building.
      */
     constructor(circuit: Circuit) {
+        const { problems, defs, ports, driver, order } = analyze(circuit)
+        if (errorsIn(problems).length > 0) throw new CircuitError(problems)
         this.circuit = circuit
-        this.instantiate(circuit)
-        this.connect(circuit)
-        this.order = this.topoSort()
-    }
-
-    /**
-     * Defines each component described in the provided {@link Circuit} object. 
-     * Uses {@link library} to pair each {@link ComponentInstance} with the library value
-     * corresponding the the `ComponentInstance` `type` value. If found, the library will
-     * return a method that constructs a {@link ComponentDef} which defines the inner logic
-     * of this component. 
-     * Both component objects are used as needed to:
-     * 1. Define a new component, with an `id` and `def`
-     * 2. Define the input / output `ports` of each component in this object's `port` list
-     * 3. Validates the component interactions requested are possible and not same-cycle circular
-     * @param circuit the circuit provided during construction
-     */
-    private instantiate(circuit: Circuit) {
-        const { components } = circuit
-        for (const {id, type, params} of components) {
-            this.validateID(id)
-            const factory = library[type]
-            if (!factory) { throw new Error(`Unknown component type: ${type}`) }
-            checkParams(factory, params, `${type} "${id}"`)
-            const def = factory(params)
-            this.defs.set(id, def)
-
-            for (const inPort of def.inputs) {
-                const portName = `${id}.${inPort.name}`
-                this.ports.set(portName, {port: inPort, type: "input"})
-            }
-
-            for (const outPort of def.outputs) {
-                const portName = `${id}.${outPort.name}`
-                this.ports.set(portName, {port: outPort, type: "output"})
-            }
-
-            // confirm all combInputs are valid input ports
-            for (const combIn of def.combInputs) {
-                if (!def.inputs.some((port) => port.name === combIn )) {
-                    throw new Error(`${type} "${id}" combInputs lists "${combIn}", which isn't an input`)
-                }
-            }
-        }
-    }
-
-    /**
-     * Adds each wire defined in `circuit` to the object's `driver`. The `driver` is responsible for
-     * simulating the wires transferring data. It sends component outputs to component inputs during the
-     * `settle` steps.
-     * @param circuit 
-     */
-    private connect(circuit: Circuit) {
-        for (const wire of circuit.wires) {
-            const {path, from, to} = this.parseWire(wire)
-            if (this.driver.has(to))
-                throw new Error(`${path}: "${to}" is already driven to by "${this.driver.get(to)}"`)
-            this.driver.set(to, from)
-        }
-    }
-
-    /**
-     * Tests an `id` string for any illegal `.` characters. These characters are used for
-     * `component.port` delimitting. Also confirms the id is uniquely named from other ids.
-     * @param id the string to be tested for id compatibility
-     * @throws if it has a `.` or is already taken
-     */
-    private validateID(id: string): void {
-        if (id.includes(".")) {
-            throw new Error(`Component id "${id}" can't contain "."`)
-        }
-        if (this.defs.has(id)) {
-            throw new Error(`Duplicate component id "${id}"`)
-        }
-    }
-
-    /**
-     * Creates a string representation of the wire path, and parses out the endpoints for
-     * easier access in code. Also confirms that the endpoints exist for the wire to connect
-     * to.
-     * @param wire A {@link Wire} object that defined a `from` port and `to` port. 
-     * @returns A parse object containing `path`, `from`, and `to` strings in order.
-     */
-    private parseWire({from, to}: Wire): {path: string, from: string, to: string} {
-        const path = `wire[${from} -> ${to}]`
-            
-        const src = this.ports.get(from)
-        const dest = this.ports.get(to)
-        if (!src) throw new Error(`${path}: port ${from} doesn't exist`)
-        if (!dest) throw new Error(`${path}: port ${to} doesn't exist`)
-        if (src.type !== 'output') throw new Error(`${path}: "${from}" is an input, not an output`);
-        if (dest.type !== 'input') throw new Error(`${path}: "${to}" is an output, not an input`);
-        if (src.port.width !== dest.port.width) throw new Error(`${path}: width mismatch (${src.port.width} bits -> ${dest.port.width} bits)`);
-    
-        return {path: path, from: from, to: to}
-    }
-
-    // use toposort to ensure all component dependencies are in compatible order
-    private topoSort(): string[] {
-        const edges = new Map<string, Set<string>>()
-        const inputCount = new Map<string, number>()
-        // init
-        for (const id of this.defs.keys()) {
-            edges.set(id, new Set())
-            inputCount.set(id, 0)
-        }
-
-        // calculate the inputCount for each component
-        for (const [to, from] of this.driver) {
-            const [toComp, toPort] = parseRef(to)
-            const [fromComp] = parseRef(from)
-            
-            // check for cycles-- only possible from combInputs
-            if (!this.defs.get(toComp)!.combInputs.includes(toPort)) continue
-
-            // many outputs to one input counts only as one edge
-            if (edges.get(fromComp)!.has(toComp)) continue
-
-            edges.get(fromComp)!.add(toComp)
-            inputCount.set(toComp, inputCount.get(toComp)! + 1)
-        }
-
-        // Kahn's algo: repeatedly take the next component with no unadded inputs
-        const queue = [...inputCount]
-            .filter(([, count]) => count === 0)
-            .map(([id]) => id)
-
-        const order: string[] = [];
-        while (queue.length > 0) {
-            const id = queue.shift()!
-            order.push(id)
-            for (const next of edges.get(id)!) {
-                inputCount.set(next, inputCount.get(next)! -1)
-                if (inputCount.get(next) === 0)
-                    queue.push(next)
-            }
-        }
-
-        if (order.length < this.defs.size) {
-            const remaining = [...this.defs.keys()].filter((id) => !order.includes(id))
-            throw new Error(`Combinational loop: these components are in a loop, or depend on one in a loop: ${remaining.join(", ")}`)
-        }
-        return order
+        this.defs = defs
+        this.ports = ports
+        this.driver = driver
+        this.order = order
     }
 
     /**
@@ -303,13 +167,6 @@ export class Simulator {
         return targets[0]
     }
 }
-
-function parseRef(ref: string): [string, string] {
-    const parts = ref.split(".")
-    if (parts.length !== 2 || !parts[0] || !parts[1])
-        throw new Error(`Bad port reference "${ref}" (expected "component.port")`);
-    return [parts[0], parts[1]];
-    }
 
 function refStr(id: string, port: Port) {
     return `${id}.${port.name}`

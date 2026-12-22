@@ -9,7 +9,7 @@ title: "Simulator"
 | Field | Type | Holds |
 |---|---|---|
 | `defs` | `Map<id, ComponentDef>` | Each component's definition, from `library[type](params)` |
-| `ports` | `Map<"id.port", { port, type }>` | Every port with its width and whether it's an input or an output |
+| `ports` | `Map<"id.port", { id, port, type }>` | Every port with its component, its width and whether it's an input or an output |
 | `driver` | `Map<"id.port", "id.port">` | For each connected input, the output that drives it |
 | `order` | `string[]` | Component ids in evaluation order (topological) |
 | `circuit` | `Circuit` | The circuit as given, which every cycle carries |
@@ -27,11 +27,20 @@ Only outputs have stored values. An input's value is always its driver's value, 
 
 ## Building: the constructor
 
-`new Simulator(circuit)` runs three steps, and any of them can throw a readable `Error`:
+The checking is in `src/sim/checkCircuit.ts`, in one function with two ways in:
 
-1. **`instantiate`**: for each component, checks the id (no `.`, no duplicates), looks up its factory in `library` (unknown type → error), calls it with `params`, stores the def, and registers its ports. It also checks every name in `combInputs` is a real input.
-2. **`connect`**: for each wire, `parseWire` checks both ends exist, the source is an output, the destination is an input, and the widths match exactly. Then it records `driver[to] = from`, refusing an input that already has a driver.
-3. **`topoSort`**: orders the components so each one is evaluated after everything it combinationally depends on (see below). A combinational loop is an error that names the components involved.
+- **`checkCircuit(circuit)`** returns the list of everything wrong with a circuit, without building anything.
+- **`new Simulator(circuit)`** runs the same check. If any problem is an error, it throws one `CircuitError` carrying the list. Otherwise it keeps the definitions, ports, drivers and order that the check worked out.
+
+Both call `analyze`, which works in this order:
+
+1. **`readComponents`**: for each component, checks the id (not empty, no `.`, no duplicates), looks up its factory in `library`, checks its params are ones the type declares, and calls the factory and its `initState`. A component that fails any of the last three, or shares its id, is *unreadable*: nobody knows its ports.
+2. **`checkWires`**: for each wire, checks that both ends exist, that it runs from an output to an input, and that the widths match exactly. Then it looks for inputs with more than one wire, counting every wire that ends there, even a faulty one.
+3. **`sortByEdges`**: orders the components so each one is evaluated after everything it combinationally depends on (see below).
+4. **`findLoops`**: if some components couldn't be ordered, finds the loops among them.
+5. **`unconnectedInputs`**: a warning for each input with nothing wired to it.
+
+**A mistake is reported once, at its cause.** Wires on an unreadable component are skipped (they only count towards an input having more than one wire), and an input whose wire is at fault isn't also called unconnected. So a misspelled type gives one problem, not one for each of its wires.
 
 Nothing has run yet. **`start(words?, base = 0)`** makes cycle 0: every component's `initState()`, settled once. A fault that only shows in the values, such as a misaligned address, throws here.
 
@@ -39,7 +48,9 @@ Nothing has run yet. **`start(words?, base = 0)`** makes cycle 0: every componen
 
 Not every wire is a same-cycle dependency. A `Register`'s `q` output depends only on its stored state, not on its `d` input in the same cycle. Each `ComponentDef` says which inputs affect its outputs immediately through `combInputs` (the Register's is `[]`; the Adder's is `['a', 'b']`).
 
-`topoSort` builds a graph with an edge from component A to component B only when A drives one of B's **combinational** inputs, then runs Kahn's algorithm: repeatedly take a component with no remaining incoming edges. This is why feedback through a register (the PC loop in every datapath) is fine, while a loop through only combinational parts is rejected: its components never reach zero incoming edges, and are listed in the error.
+`analyze` builds a graph with an edge from component A to component B only when A drives one of B's **combinational** inputs, then `sortByEdges` runs Kahn's algorithm: repeatedly take a component with no remaining incoming edges. This is why feedback through a register (the PC loop in every datapath) is fine, while a loop through only combinational parts is rejected: its components never reach zero incoming edges.
+
+Components that only come *after* a loop never reach zero either. `findLoops` tells them apart: two components are in the same loop when each can be reached from the other. It uses Tarjan's algorithm, which finds every loop in one pass over the components and wires, so a very large circuit is still checked quickly. The problem names only those, with the wires between them.
 
 ## Settling
 
@@ -81,7 +92,11 @@ These are on the `Cycle`:
 
 ## Errors
 
-Every error is a plain `Error` with a message naming the culprit, e.g. `wire[pc.q -> add.c]: port add.c doesn't exist` or `Combinational loop: … a, b`. Structured errors (a code plus the culprit's id, for highlighting in an editor) are planned in #8.
+A circuit that can't be built throws a `CircuitError`. Its `problems` each have a `code` and the components or wires at fault, for an editor to highlight; the codes are in the [API Contract](../API%20Contract.md#problems-simcheckcircuit). Its message is every error's message, one to a line.
+
+A mistake in a component's own file isn't a problem with the circuit, so it isn't listed: if `combInputs` names something that isn't an input, `checkCircuit` and `new Simulator` throw a plain `Error`.
+
+Everything else is also a plain `Error` with a readable message: a fault while running, such as a misaligned address, or asking a `Cycle` for a port that doesn't exist.
 
 ## Tests
 
@@ -94,5 +109,6 @@ Every error is a plain `Error` with a message naming the culprit, e.g. `wire[pc.
 - **`input`**: the driver's value, `undefined` when unconnected
 - **`inputs`**: all of a component's inputs, 0 when unconnected, empty for a component without inputs
 - **`inspect`**: a register's state on each cycle, `undefined` for stateless components
+- **a circuit with problems**: one `CircuitError` with all of them; warnings alone still build
 
-Programs and InstrMem are tested in `test/sim/memory.test.ts`, and Back and its limit in `test/session/history.test.ts`. See [Testing](Testing.md).
+Each kind of problem is tested in `test/sim/checkCircuit.test.ts`. Programs and InstrMem are tested in `test/sim/memory.test.ts`, and Back and its limit in `test/session/history.test.ts`. See [Testing](Testing.md).

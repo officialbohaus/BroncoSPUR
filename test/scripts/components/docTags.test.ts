@@ -64,6 +64,6 @@ describe('the scaffold template', () => {
         const factory = (await import('data:text/javascript,export default ({ width = 32 } = {}) => ({ inputs: [{ name: "in", width }], outputs: [{ name: "out", width }], combInputs: ["in"], evaluate: ({ in: v }) => ({ out: v }) })')).default
         const runtime: ComponentRuntime = { factory, inputs: [{ name: 'in', width: 32 }], outputs: [{ name: 'out', width: 32 }], stateful: false, params: ['width'] }
         // Its example names a type the library doesn't have yet, so only that and the TODO may fail.
-        expect(docProblems('Shifter', doc, runtime).filter(p => !p.includes('Unknown component type'))).toEqual(['a TODO is left in the doc comment'])
+        expect(docProblems('Shifter', doc, runtime).filter(p => !p.includes('unknown type'))).toEqual(['a TODO is left in the doc comment'])
     })
 })

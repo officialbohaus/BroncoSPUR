@@ -100,7 +100,7 @@ The [API Contract](../API%20Contract.md) lists each type's ports for the UI; add
 | The generator | `scripts/gen-components.ts`, `scripts/components/` | Writes both generated files. Runs as `npm run gen:components`, and before `npm run docs:build`. It runs in plain Node, which strips the types itself. |
 | The dev-server plugin | `scripts/components/vitePlugin.ts`, in `vite.config.ts` | While `npm run dev` (or watch-mode tests) runs, any change to a component file regenerates the index within a couple of seconds, so a new type works straight away. It writes only when the index's text changes. It doesn't touch the reference sheet. |
 | The scaffold | `scripts/new-component.ts` | `npm run new:component`. |
-| Param checking | `src/sim/params.ts` | Reads each type's params from its factory, and makes the `Simulator` reject a param a type doesn't declare. |
+| Param checking | `src/sim/params.ts` | Reads each type's params from its factory, and finds the params a type doesn't declare, which `checkCircuit` reports as errors. |
 | Guard tests | `test/scripts/components/` | See below. |
 
 **Generated files are never edited by hand.** Both say so at the top; change the component files and regenerate.
@@ -148,8 +148,8 @@ export const myCircuit: CircuitDesign = {
 | `… the file name is the type name, so it must be PascalCase` | The file name starts in lowercase or has other characters | Rename the file |
 | `Type "X" is defined more than once` | Two categories have a file with the same name | Rename one: type names are global |
 | `… the default export must be the component's factory function` | The file has no default export, or it isn't a function | `export default (…) => ({ … })` |
-| `Unknown component type: X` | A circuit uses a type that isn't registered | Check the spelling, or regenerate the index |
-| `X "id": unknown param "p" (takes a, b)` | A circuit (or an `@example`) passes a param the type doesn't declare | Use one of the listed params. If the factory reads the param but doesn't destructure it in its signature, destructure it there. |
+| `"id" has an unknown type, "X"` (or `Unknown component type: X`) | A circuit uses a type that isn't registered | Check the spelling, or regenerate the index |
+| `"id" (X) has no param called "p". It takes a, b.` | A circuit (or an `@example`) passes a param the type doesn't declare | Use one of the listed params. If the factory reads the param but doesn't destructure it in its signature, destructure it there. |
 | `src/sim/components/<file>:` followed by a list, from `docTags.test.ts` | The doc comment is incomplete | Fix each listed item; the tag table above says what each needs |
 | `[components] index not regenerated: …` in the dev server's log | The plugin found a naming problem, and kept the last good index | Fix what the rest of the message says |
 | `"x" isn't a valid type name` / `isn't a valid category` (scaffold) | The name or category isn't PascalCase | Use PascalCase, with hyphens only between nested categories |

@@ -27,14 +27,10 @@ export function declaredParams(factory: (params?: any) => ComponentDef): readonl
 }
 
 /**
- * Throws if `params` has any key the type doesn't declare, so a misspelled param fails
+ * The keys of `params` that the type doesn't declare, so a misspelled param is reported
  * instead of being ignored in favour of its default.
- * @param where how to name the component in the message, e.g. `Slice "rs"`
  */
-export function checkParams(factory: (params?: any) => ComponentDef, params: Record<string, unknown> | undefined, where: string): void {
-    if (!params) return
+export function unknownParams(factory: (params?: any) => ComponentDef, params: Record<string, unknown> | undefined): string[] {
     const declared = declaredParams(factory)
-    for (const key of Object.keys(params))
-        if (!declared.includes(key))
-            throw new Error(`${where}: unknown param "${key}" (${declared.length ? `takes ${declared.join(', ')}` : 'takes no params'})`)
+    return Object.keys(params ?? {}).filter(key => !declared.includes(key))
 }
