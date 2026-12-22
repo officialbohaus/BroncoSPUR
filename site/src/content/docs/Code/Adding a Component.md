@@ -29,13 +29,20 @@ You can also create the file by hand. The rules are the same, and the tests chec
 
 ### 2. Write the factory
 
-It returns a `ComponentDef`: `inputs` and `outputs` (name and width), `combInputs` (the inputs that affect outputs in the same cycle), `evaluate`, and for a component with state `initState` and `clock`. [Component Library](Component%20Library.md) explains each field. Validate params in the factory and throw a message that names the component, so a bad circuit fails when it's built:
+It returns a `ComponentDef`: `inputs` and `outputs` (name and width), `combInputs` (the inputs that affect outputs in the same cycle), `evaluate`, and for a component with state `initState`, `clock` and `clockUses`. [Component Library](Component%20Library.md) explains each field. Validate params in the factory and throw a message that names the component, so a bad circuit fails when it's built:
 
 ```ts
 if (hi < lo) throw new Error(`Slice: need lo <= hi, got [${hi}:${lo}]`)
 ```
 
 **Never change the state you're given.** `clock` and `set` return new state, and `evaluate` only reads it. Cycles already run share that state, so changing it would rewrite them. Copy an array or a `Map` before you write to it.
+
+**Say which inputs it uses**, so the canvas highlights the right wires and instruction traces stop in the right place:
+
+- **If it has a `clock`:** `clockUses(inputs)` gives the inputs the clock edge uses. A register file that isn't writing uses only `regWrite`. A test fails while it's missing.
+- **If an output ignores some inputs depending on their values:** `outputUses(output, inputs)` gives the ones it depends on this cycle. A mux uses `sel` and the input it picks. Left out, an output uses everything in `combInputs`, which is right for most components.
+
+**If some outputs are control signals**, list them in `controlOutputs`. Their wires are drawn amber and broken. There's no list for inputs: an input is a control input when a control output drives it.
 
 ### 3. Write the doc comment
 
@@ -75,9 +82,7 @@ export default ({ width = 32, hi = width - 1, lo = 0 } = {}): ComponentDef => { 
 The sim knows nothing visual ([Datamodel](../Decisions/Datamodel.md)), so the UI keeps its own entry per type:
 
 1. **Required:** an entry in `src/ui/canvas/registry.ts`, with its title, `card` or `pill`, and every port by side. `test/ui/canvas/registry.test.ts` fails until it exists and places exactly the ports the component reports.
-2. **If it keeps state, or an output ignores some inputs depending on their values:** a rule in `RULES` in `src/ui/tracing/activeWires.ts`, so the canvas highlights the right wires and instruction traces stop in the right place.
-3. **If its outputs are control signals:** add its type to `CONTROL_SOURCES` in `src/ui/canvas/registry.ts`.
-4. **Optionally, its own drawing:** a `BodyDef` in `src/ui/canvas/bodies/`, added to `TABLE` in its `index.ts`.
+2. **Optionally, its own drawing:** a `BodyDef` in `src/ui/canvas/bodies/`, added to `TABLE` in its `index.ts`.
 
 [UI Overview](UI%20Overview.md) ("Common changes") has the details.
 
@@ -135,6 +140,7 @@ export const myCircuit: CircuitDesign = {
 | `test/scripts/components/docs.test.ts`, `scan.test.ts` | The doc-comment parser or the folder rules themselves change |
 | `test/ui/canvas/registry.test.ts` | A type has no UI registry entry, or the entry doesn't place exactly its ports |
 | `test/sim/simulator.test.ts` ("params") | Unknown params stop being rejected |
+| `test/sim/usedInputs.test.ts` | A component with a `clock` has no `clockUses`, or an input it says it didn't use changes an output or its next state. It can't tell when a component lists an input it doesn't need. |
 | `test/sim/readOnly.test.ts` | A component changes the state it's given instead of returning new state |
 
 ## Troubleshooting
@@ -150,6 +156,7 @@ export const myCircuit: CircuitDesign = {
 | `… the default export must be the component's factory function` | The file has no default export, or it isn't a function | `export default (…) => ({ … })` |
 | `"id" has an unknown type, "X"` (or `Unknown component type: X`) | A circuit uses a type that isn't registered | Check the spelling, or regenerate the index |
 | `"id" (X) has no param called "p". It takes a, b.` | A circuit (or an `@example`) passes a param the type doesn't declare | Use one of the listed params. If the factory reads the param but doesn't destructure it in its signature, destructure it there. |
+| `X: controlOutputs lists "p", which isn't an output` | `controlOutputs` names a port the component doesn't have, or an input | Use the output's exact name |
 | `src/sim/components/<file>:` followed by a list, from `docTags.test.ts` | The doc comment is incomplete | Fix each listed item; the tag table above says what each needs |
 | `[components] index not regenerated: …` in the dev server's log | The plugin found a naming problem, and kept the last good index | Fix what the rest of the message says |
 | `"x" isn't a valid type name` / `isn't a valid category` (scaffold) | The name or category isn't PascalCase | Use PascalCase, with hyphens only between nested categories |

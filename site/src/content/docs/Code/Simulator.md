@@ -94,7 +94,7 @@ These are on the `Cycle`:
 
 A circuit that can't be built throws a `CircuitError`. Its `problems` each have a `code` and the components or wires at fault, for an editor to highlight; the codes are in the [API Contract](../API%20Contract.md#problems-simcheckcircuit). Its message is every error's message, one to a line.
 
-A mistake in a component's own file isn't a problem with the circuit, so it isn't listed: if `combInputs` names something that isn't an input, `checkCircuit` and `new Simulator` throw a plain `Error`.
+A mistake in a component's own file isn't a problem with the circuit, so it isn't listed: if `combInputs` names something that isn't an input, or `controlOutputs` something that isn't an output, `checkCircuit` and `new Simulator` throw a plain `Error`.
 
 Everything else is also a plain `Error` with a readable message: a fault while running, such as a misaligned address, or asking a `Cycle` for a port that doesn't exist.
 

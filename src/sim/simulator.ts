@@ -48,6 +48,7 @@ export class Simulator {
         typeOf: port => this.ports.get(port)?.type,
         driverOf: input => this.driver.get(input),
         inputsOf: id => this.defs.get(id)?.inputs.map(p => p.name),
+        defOf: id => this.defs.get(id),
     }
 
     /**

@@ -83,8 +83,9 @@ async function main() {
 
 Next:
   1. Write the factory, and replace every TODO in its doc comment (the tests fail while any is left).
-  2. Add how it's drawn to src/ui/canvas/registry.ts (form, ports by side). If it keeps state, or an
-     output ignores some inputs depending on their values, add a rule in src/ui/tracing/activeWires.ts.
+     With a clock, it needs clockUses. If an output ignores some inputs depending on their values, add
+     outputUses. If any outputs are control signals, list them in controlOutputs.
+  2. Add how it's drawn to src/ui/canvas/registry.ts (form, ports by side).
   3. Run \`${GEN_COMMAND}\` to update the reference sheet, then \`npx vitest run\`.
 See site/src/content/docs/Code/Adding a Component.md.`)
 }

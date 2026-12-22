@@ -2,7 +2,8 @@ import type { Edge, Node } from '@xyflow/react'
 import { tryDescribe } from '#src/sim/checkCircuit.ts'
 import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
 import type { Layout, Port } from '#src/sim/types.ts'
-import { isControlSource, visualFor, type Visual } from './registry.ts'
+import { controlPorts } from '#src/session/program.ts'
+import { visualFor, type Visual } from './registry.ts'
 import { placeUnpositioned } from './defaultLayout.ts'
 
 /** What each React Flow node carries: the component, how it's drawn, and its ports. */
@@ -36,7 +37,7 @@ export type WireData = {
     from: string
     /** Bit width of the driving port, or 0 when its component can't be read. */
     width: number
-    /** Driven by a Control/AluControl output: drawn thin and amber with an always-on label. */
+    /** Driven by a control signal: drawn thin and amber with an always-on label. */
     control: boolean
     /** The driving port's name, used as the control label (`ALUSrc = 1`). */
     signal: string
@@ -79,7 +80,7 @@ export function toNodes(circuit: ReadonlyCircuit, layout: Layout): CanvasNode[] 
             id,
             type: 'component',
             position: positions[id],
-            data: { id, type, params, visual: visualFor(type), ...ports },
+            data: { id, type, params, visual: visualFor(type), inputs: ports.inputs, outputs: ports.outputs },
         }
     })
 }
@@ -103,7 +104,6 @@ export function positionsOf(circuit: ReadonlyCircuit, layout: Layout): Record<st
  * that can't be read counts as there, so the wire is drawn if its other end is right.
  */
 export function toEdges(circuit: ReadonlyCircuit): WireEdge[] {
-    const typeOf = new Map(circuit.components.map(c => [c.id, c.type]))
     const portsOf = new Map(circuit.components.map(c => [c.id, tryDescribe(c)]))
     /** A port's width: 0 on a component that can't be read, undefined when there's no such port. */
     const widthOf = (id: string, side: 'inputs' | 'outputs', port: string) => {
@@ -119,7 +119,7 @@ export function toEdges(circuit: ReadonlyCircuit): WireEdge[] {
         if (width === undefined || widthOf(target, 'inputs', targetHandle) === undefined) return []
         const nth = (into.get(w.to) ?? 0) + 1
         into.set(w.to, nth)
-        const control = isControlSource(typeOf.get(source) ?? '')
+        const control = controlPorts(circuit).has(w.from)
         return [{
             id: nth === 1 ? w.to : `${w.to}#${nth}`,
             type: 'wire',

@@ -7,8 +7,8 @@ import { demo, sumLoop } from '#src/templates/programs.ts'
 import { documentOf } from '#src/session/document.ts'
 import { loadProgram } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
-import { activeInputs, activity, dependencies } from '#src/ui/tracing/activeWires.ts'
-import { traceFields } from '#src/ui/tracing/fieldTrace.ts'
+import { activeInputs, activity } from '#src/session/activity.ts'
+import { traceFields } from '#src/session/fieldTrace.ts'
 
 describe('activity', () => {
     test('is kept with its cycle: Back finds the same answer', () => {
@@ -74,12 +74,5 @@ describe('used wires and field traces after Reset, load and set', () => {
         }
         check(switched, s => s.set('sw', 'sel', 1),
             sim => sim.set(sim.step(sim.step(sim.start(demo.words))), 'sw', 'sel', 1))
-    })
-})
-
-describe('dependencies', () => {
-    test('a mux with nothing wired to sel reads 0, so its output depends on a', () => {
-        const mux: CircuitFile = { version: 1, components: [{ id: 'm', type: 'Mux2' }], wires: [], layout: { nodes: {} } }
-        expect(dependencies(new Simulator(mux).start(), 'm', 'out')).toEqual(['sel', 'a'])
     })
 })

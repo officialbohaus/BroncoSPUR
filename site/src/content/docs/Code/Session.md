@@ -12,8 +12,10 @@ title: "Session"
 | `layout.ts` | A layout matched to the circuit it belongs to |
 | `changes.ts` | What changed on the last clock edge |
 | `cycleRecord.ts` | A cycle's PC, instruction and effect |
-| `program.ts` | Finds the PC, the register file and data memory; the end of the program |
+| `program.ts` | Finds the PC, the register file and data memory; control outputs; the end of the program |
 | `perCycle.ts` | Works something out once per cycle |
+| `activity.ts` | Which inputs are used this cycle |
+| `fieldTrace.ts` | Where each instruction field's value goes this cycle |
 
 ## The open circuit: `document.ts`
 
@@ -88,10 +90,16 @@ There is one **cycle record** per cycle in the `Session`'s list. It's worked out
 - **`pcPort(circuit)`** finds the `InstrMem` and follows the wire into its `addr` input back to its driver, which is the PC's output (`pc.q` in MIPS). It doesn't assume the PC's id.
 - **`atProgramEnd(circuit, cycle)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
 - **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, cycle)`** is true while the DataMem's `memRead` or `memWrite` is 1.
+- **`controlPorts(circuit)`** is every output that is a control signal, from each component's `controlOutputs`. It's worked out once per circuit.
 
 ## Worked out once per cycle: `perCycle.ts`
 
-**`perCycle(compute)`** wraps a function of a cycle so each cycle's answer is worked out on first use and kept as long as the cycle is. A cycle never changes, so the answer can't go out of date. Cycle records use it, and so do the UI's used wires and field traces ([Nodes and Port Chips](Nodes%20and%20Port%20Chips.md)).
+**`perCycle(compute)`** wraps a function of a cycle so each cycle's answer is worked out on first use and kept as long as the cycle is. A cycle never changes, so the answer can't go out of date. Cycle records use it, and so do used inputs and field traces.
+
+## Used inputs and field traces: `activity.ts`, `fieldTrace.ts`
+
+- **`activity(cycle)`** gives the inputs used this cycle and the outputs something uses. It starts from the inputs each component's clock edge uses (`cycle.usedByClock`), and walks back: the output driving a used input is live, and a live output uses the inputs it depends on (`cycle.usedByOutput`). Each component says which those are, in its own definition ([Components](../Concepts/Components.mdx)).
+- **`traceFields(cycle, groups)`** follows instruction fields forward along those used inputs. The rule is in [UI Architecture](UI%20Architecture.md#linking-the-instruction-to-the-datapath-fieldlinkts).
 
 ## Tests
 

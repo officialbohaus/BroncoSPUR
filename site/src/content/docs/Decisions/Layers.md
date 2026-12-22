@@ -37,6 +37,10 @@ ESLint fails when a file imports from a layer below its own, and names the impor
 
 The React hooks that read the Session are in `src/ui/workbench/`, not a second folder called `session`, so the name means one thing.
 
-## Not there yet
+## Used inputs and field traces
 
-- **Used wires and field traces** are worked out in the UI (`src/ui/tracing/`). They move out once each component says which inputs it uses and whether it's a control source (#139).
+Settled 2026-12-22 (#139). They used to be worked out in the UI, from a table of rules by type.
+
+- **Each component says which inputs it uses**, in two small functions beside `evaluate` and `clock` (`outputUses`, `clockUses`). Having `evaluate` return them was rejected: every component would have to change, and an adder would list what's obvious. Because the functions state the behaviour a second time, a test checks them against it for every component.
+- **Each component lists its control outputs** (`controlOutputs`), instead of having one flag, because a component can have both kinds of output. Inputs aren't listed: the wiring already says which are driven by a control signal, and a second list could disagree with it. Using the `Control/` folder was rejected, because categories are only for browsing.
+- **Following the wires** is the Session's (`activity.ts`, `fieldTrace.ts`). Colours, stripes and hover stay in the UI.

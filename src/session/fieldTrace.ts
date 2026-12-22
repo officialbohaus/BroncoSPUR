@@ -5,13 +5,13 @@
 // Several traces are computed together, each named by a key (its token's first field:
 // `rs`, or `opcode` for the mnemonic, which also traces `funct` on R-type). Every port
 // gets the set of keys that reach it. The rule: a trace enters every input its outputs
-// drive that is used this cycle (tracing/activeWires.ts). An output is traced when it
+// drive that is used this cycle (activity.ts). An output is traced when it
 // depends on a traced input this cycle. It carries the keys of its traced *non-control*
 // inputs, plus `other` if some non-control input it depends on isn't traced: so `rs`
 // meeting an untraced operand at the ALU goes on as `rs` + `other`, and two traces that
 // meet go on together as a combination (`rs` + `rt` through the ALU). `other` has no
 // hue: it's the part of the value that came from something not traced. Control inputs
-// (driven by Control or AluControl) don't count as combining and don't pass their keys
+// (driven by a control signal) don't count as combining and don't pass their keys
 // on, so a mux passes data through its selected input; an output with no non-control
 // inputs carries its traced control inputs' keys, so the mnemonic's trace runs through
 // Control to its signals and stops at the ports they drive. Where a key stops is an end
@@ -19,10 +19,9 @@
 import { describe } from '#src/sim/library.ts'
 import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
-import { activity, dependencies } from './activeWires.ts'
-import { perCycle } from '#src/session/perCycle.ts'
-import { pcPort } from '#src/session/program.ts'
-import { isControlSource } from '../canvas/registry.ts'
+import { activity } from './activity.ts'
+import { perCycle } from './perCycle.ts'
+import { controlPorts, pcPort } from './program.ts'
 
 /** The instruction bits each field occupies, as P&H numbers them. */
 export const FIELD_BITS: Record<Field, [hi: number, lo: number]> = {
@@ -75,8 +74,6 @@ export function sliceFor(circuit: ReadonlyCircuit, field: Field): string | undef
 
 /** "alu.out" → "alu". */
 const idOf = (port: string) => port.slice(0, port.indexOf('.'))
-/** "alu.out" → "out". */
-const nameOf = (port: string) => port.slice(port.indexOf('.') + 1)
 /** The distinct keys, in KEY_ORDER. */
 const ordered = <K extends TraceKey>(keys: Iterable<K>): K[] => {
     const set = new Set<TraceKey>(keys)
@@ -110,13 +107,12 @@ function compute(cycle: Cycle, groups: readonly TraceGroup[]): Traces {
     for (const w of circuit.wires) consumers.set(w.from, [...consumers.get(w.from) ?? [], w.to])
     const isControl = (input: string) => {
         const src = driver.get(input)
-        return src !== undefined && isControlSource(comps.get(idOf(src))?.type ?? '')
+        return src !== undefined && controlPorts(circuit).has(src)
     }
     const outputsOf = (id: string) => {
         const c = comps.get(id)!
         return describe(c.type, c.params).outputs.map(p => `${id}.${p.name}`)
     }
-    const depsOf = (out: string) => dependencies(cycle, idOf(out), nameOf(out)).map(d => `${idOf(out)}.${d}`)
 
     // Keys per port, recomputed from a component's inputs whenever they change rather
     // than only added to, so a combination that completes later (rt reaching the ALU
@@ -150,7 +146,7 @@ function compute(cycle: Cycle, groups: readonly TraceGroup[]): Traces {
             if (seeded.has(out)) continue
             let next: TraceKey[] = []
             if (act.live.has(out)) {
-                const deps = depsOf(out)
+                const deps = cycle.usedByOutput(out)
                 const data = deps.filter(d => !isControl(d))
                 const tracedData = data.filter(d => keys.has(d))
                 const from = tracedData.length ? tracedData : data.length ? [] : deps.filter(d => keys.has(d))
@@ -173,7 +169,7 @@ function compute(cycle: Cycle, groups: readonly TraceGroup[]): Traces {
     const inputs = [...keys.keys()].filter(p => !outputsOf(idOf(p)).includes(p))
     for (const input of inputs) {
         const onward = new Set(outputsOf(idOf(input))
-            .filter(out => keys.has(out) && depsOf(out).includes(input))
+            .filter(out => keys.has(out) && cycle.usedByOutput(out).includes(input))
             .flatMap(out => [...keys.get(out)!]))
         const stop = [...keys.get(input)!].filter(k => !onward.has(k))
         if (stop.length) ends.set(input, ordered(stop))

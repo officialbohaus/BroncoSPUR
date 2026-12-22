@@ -36,6 +36,7 @@ export default ({ table = MIPS_CONTROL }: { table?: Record<number, ControlRow> }
     inputs: [{ name: 'opcode', width: 6 }],
     outputs: CONTROL_SIGNALS.map(name => ({ name, width: width(name) })),
     combInputs: ['opcode'],
+    controlOutputs: [...CONTROL_SIGNALS],
     evaluate: ({ opcode }) => {
         const row = table[opcode]
         if (!row) return NO_OP

@@ -37,6 +37,8 @@ export default ({ init = {} }: { init?: Record<number, number> } = {}): Componen
         ],
         outputs: [{ name: 'readData', width: 32 }],
         combInputs: ['addr', 'memRead'],
+        outputUses: (_output, { memRead }) => memRead ? ['memRead', 'addr'] : ['memRead'],
+        clockUses: ({ memWrite }) => memWrite ? ['memWrite', 'addr', 'writeData'] : ['memWrite'],
         initState: () => new Map(start),
         evaluate: ({ addr, memRead }, mem) => {
             if (!memRead) return { readData: 0 }

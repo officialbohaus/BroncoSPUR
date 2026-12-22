@@ -54,6 +54,7 @@ export const comp = ({ width = 32, initial = 0 } = {}): ComponentDef<number> => 
     initState: () => initial,            // optional: state at cycle 0
     evaluate: ({ in1 }, state) => ({ out1: in1 + state }),  // inputs + state → outputs
     clock: ({ in1 }, state) => state + in1,                 // optional: inputs + state → next state
+    clockUses: () => ['in1'],            // with a clock: the inputs the clock edge uses
 })
 ```
 
@@ -85,3 +86,15 @@ Computes the outputs from the current inputs and state. It receives **one object
 ### `clock?(inputs, state): S`
 
 What happens on the [clock edge](../Glossary.md#clock-edge). It returns the *next* state, computed from the current inputs and state. Components without it are purely combinational. See [Simulation Semantics](../Decisions/Simulation%20Semantics.md) for how all clocks commit together.
+
+### `clockUses?(inputs): string[]`
+
+The inputs the clock edge uses, given this cycle's values. A register file uses `writeReg` and `writeData` only while `regWrite` is 1. Every component with a `clock` needs it, and a test fails without it: the canvas works back from these inputs to find which wires matter this cycle.
+
+### `outputUses?(output, inputs): string[]`
+
+The inputs one output depends on, given this cycle's values. A mux uses `sel` and only the input `sel` picks. Left out, an output uses everything in `combInputs`.
+
+### `controlOutputs?: string[]`
+
+The outputs that are [control signals](../Glossary.md#control-signal). Their wires are drawn amber and broken. A component can have both kinds of output, so each control output is named.

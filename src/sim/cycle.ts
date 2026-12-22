@@ -1,4 +1,4 @@
-import type { Circuit, Layout, PortType, Values } from './types.ts'
+import type { Circuit, ComponentDef, Layout, PortType, Values } from './types.ts'
 
 /** A component's state as the outside sees it: arrays and Maps lose the methods that change them. */
 export type ReadonlyState<T> =
@@ -24,6 +24,8 @@ export type Wiring = {
     driverOf(input: string): string | undefined
     /** The names of a component's inputs, or `undefined` if there's no such component. */
     inputsOf(id: string): readonly string[] | undefined
+    /** A component's definition, or `undefined` if there's no such component. */
+    defOf(id: string): ComponentDef | undefined
 }
 
 /**
@@ -102,6 +104,30 @@ export class Cycle {
      */
     inputs(id: string): Values {
         return readInputs(this.wiring, id, this.values)
+    }
+
+    /**
+     * Returns the inputs an output depends on this cycle, e.g. `usedByOutput("mux.out")` →
+     * `["mux.sel", "mux.b"]` while `sel` is 1: the ones whose values decided it.
+     * @throws if `port` doesn't exist, or names an input port
+     */
+    usedByOutput(port: string): string[] {
+        if (this.wiring.typeOf(port) !== 'output') throw new Error(`usedByOutput("${port}"): no such output port`)
+        const dot = port.indexOf('.')
+        const id = port.slice(0, dot)
+        const def = this.wiring.defOf(id)!
+        const names = def.outputUses?.(port.slice(dot + 1), this.inputs(id)) ?? def.combInputs
+        return names.map(name => `${id}.${name}`)
+    }
+
+    /**
+     * Returns the inputs the next clock edge uses in a component, e.g. `usedByClock("pc")` →
+     * `["pc.d"]`: the ones that can change its state. None for a component with no `clock`.
+     * @throws if `id` isn't a component in this circuit
+     */
+    usedByClock(id: string): string[] {
+        const inputs = this.inputs(id)
+        return (this.wiring.defOf(id)!.clockUses?.(inputs) ?? []).map(name => `${id}.${name}`)
     }
 
     /**

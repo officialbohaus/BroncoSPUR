@@ -11,8 +11,9 @@ type GateParams = { width?: number, widthA?: number, widthB?: number }
 /**
  * A two-input gate factory for `op`. A narrower input is zero-extended, so the output
  * is as wide as the wider input, and the result is truncated to that width.
+ * @param rest what this gate says about itself besides its operation, e.g. `outputUses`
  */
-export const gate2 = (op: (a: number, b: number) => number) =>
+export const gate2 = (op: (a: number, b: number) => number, rest: Pick<ComponentDef, 'outputUses'> = {}) =>
     ({ width = 32, widthA = 0, widthB = 0 }: GateParams = {}): ComponentDef => {
         const wA = widthA > 0 ? widthA : width
         const wB = widthB > 0 ? widthB : width
@@ -22,5 +23,6 @@ export const gate2 = (op: (a: number, b: number) => number) =>
             outputs: [{ name: 'out', width: outWidth }],
             combInputs: ['a', 'b'],
             evaluate: ({ a, b }) => ({ out: trunc(op(a, b), outWidth) }),
+            ...rest,
         }
     }

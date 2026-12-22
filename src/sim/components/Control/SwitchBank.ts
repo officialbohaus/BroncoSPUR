@@ -16,8 +16,8 @@ import type { ComponentDef } from "#src/sim/types.ts"
  *    signal's width, and a name that isn't a signal throws. Clock edges don't change the
  *    values. Back restores the values a cycle had; Reset keeps the current ones.
  * @example { id: 'control', type: 'SwitchBank', params: { signals: { sel: 1, ALUOp: 2 } } }
- * @note It counts as a control source, like Control: its wires are drawn as amber control
- *    wires (`CONTROL_SOURCES` in `src/ui/canvas/registry.ts`).
+ * @note Every output is a control signal, like Control's (`controlOutputs`), so its wires are
+ *    drawn as amber control wires.
  */
 export default ({ signals = { out: 1 }, initial = {} }: {
     signals?: Record<string, number>
@@ -28,6 +28,7 @@ export default ({ signals = { out: 1 }, initial = {} }: {
         inputs: [],
         outputs: names.map(name => ({ name, width: signals[name] })),
         combInputs: [],
+        controlOutputs: names,
         initState: () => Object.fromEntries(names.map(n => [n, trunc(initial[n] ?? 0, signals[n])])),
         evaluate: (_in, state) => ({ ...state }),
         set: (state, key, value) => {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/templates/stub.ts'
-import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId, touchesMemory } from '#src/session/program.ts'
+import { atProgramEnd, controlPorts, dataMemId, driverOf, pcPort, regFileId, touchesMemory } from '#src/session/program.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import type { Circuit } from '#src/sim/types.ts'
@@ -79,5 +79,17 @@ describe('circuit lookups', () => {
 
     test('touchesMemory is false for a circuit without a DataMem', () => {
         expect(touchesMemory(stub, new Simulator(stub).start())).toBe(false)
+    })
+})
+
+describe('controlPorts', () => {
+    test('every output that is a control signal, and the same answer for the same circuit', () => {
+        expect([...controlPorts(stub)]).toEqual(['control.sel'])
+        expect(controlPorts(stub)).toBe(controlPorts(stub))
+    })
+
+    test('none from a component that can’t be read', () => {
+        const circuit = { version: 1 as const, components: [{ id: 'c', type: 'Control', params: { tabel: {} } }], wires: [] }
+        expect(controlPorts(circuit).size).toBe(0)
     })
 })

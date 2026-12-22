@@ -13,6 +13,19 @@ export interface ComponentDef<S = any> {
 
     // for inputs that affect outputs on same cycle
     combInputs: string[];
+
+    // the outputs that are control signals: they steer the datapath instead of carrying its
+    // data. None if left out.
+    controlOutputs?: string[];
+
+    // the inputs `output` depends on this cycle, given the inputs' values: a mux, its `sel` and
+    // the input `sel` picks. If left out, every input in `combInputs`.
+    outputUses?(output: string, inputs: Values): string[];
+
+    // the inputs the next clock edge uses, given the inputs' values: a register file's write
+    // inputs only while it's writing. A component with a `clock` must have this (a test checks).
+    clockUses?(inputs: Values): string[];
+
     initState?: () => S
 
     // the outputs. It only reads the state: cycles already run share it, so neither this,

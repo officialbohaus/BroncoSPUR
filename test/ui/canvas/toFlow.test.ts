@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { stub } from '#src/templates/stub.ts'
 import { checkCircuit } from '#src/sim/checkCircuit.ts'
+import { library } from '#src/sim/library.ts'
 import type { Circuit } from '#src/sim/types.ts'
 import { toEdges, toNodes } from '#src/ui/canvas/toFlow.ts'
-import { isControlSource } from '#src/ui/canvas/registry.ts'
 
 describe('toFlow', () => {
     test('one node per component, positioned from layout', () => {
@@ -28,12 +28,22 @@ describe('toFlow', () => {
         expect(control[0].data!.signal).toBe('sel')
     })
 
-    test('only Control, AluControl and SwitchBank outputs count as control sources', () => {
-        expect(isControlSource('Control')).toBe(true)
-        expect(isControlSource('AluControl')).toBe(true)
-        expect(isControlSource('SwitchBank')).toBe(true)
-        expect(isControlSource('Constant')).toBe(false)
-        expect(isControlSource('Mux2')).toBe(false)
+    test('a component with control and data outputs: only the control ones make control wires', () => {
+        // No built-in type mixes the two yet, so one is added for this test.
+        library.Mixed = () => ({
+            inputs: [], outputs: [{ name: 'data', width: 1 }, { name: 'enable', width: 1 }],
+            combInputs: [], controlOutputs: ['enable'], evaluate: () => ({ data: 0, enable: 0 }),
+        })
+        try {
+            const edges = toEdges({
+                version: 1,
+                components: [{ id: 'm', type: 'Mixed' }, { id: 'mux', type: 'Mux2', params: { width: 1 } }],
+                wires: [{ from: 'm.data', to: 'mux.a' }, { from: 'm.enable', to: 'mux.sel' }],
+            })
+            expect(edges.map(e => [e.id, e.data!.control])).toEqual([['mux.a', false], ['mux.sel', true]])
+        } finally {
+            delete library.Mixed
+        }
     })
 
     test('places components with no layout entry instead of throwing', () => {

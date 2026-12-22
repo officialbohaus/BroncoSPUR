@@ -23,7 +23,7 @@ Slice: { title: 'Slice', form: 'pill', ports: { left: ['in'], right: ['out'] },
 | `summary` | Optional text after the title, from the component's params: a Constant's value, a Slice's bit range |
 | `showValues` | `false` hides values on the outputs, for Constants (the value is in the title) |
 
-Also here: `isControlSource(type)` (true for `Control`, `AluControl` and `SwitchBank`, whose output wires are drawn as control wires), `visualFor(type)` (throws on an unregistered type) and `portsOf(visual, params)`.
+Also here: `visualFor(type)` (throws on an unregistered type) and `portsOf(visual, params)`.
 
 `test/ui/canvas/registry.test.ts` checks that **every library type has an entry** and that **each entry places exactly the ports `describe()` reports**, once each. Adding a sim component makes this fail until its entry is added, by design.
 
@@ -97,7 +97,7 @@ The schematic look (the rules are in [UI](../Decisions/UI.md), "Schematic visual
 | `parts.tsx` | Small components the bodies share (cell values, titles, rows, the component's name) |
 | `bodies.css` | All `body-*` styles, the lime flash and amber pulse animations, reduced-motion fallbacks; `main.tsx` loads it last, after the other sheets |
 
-Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inputs are used this cycle, backwards from the clock edge, and `canvas/ControlBreak.tsx` draws a control wire as two stubs with break marks.
+Two related pieces live elsewhere: `src/session/activity.ts` works out which inputs are used this cycle, backwards from the clock edge, and `canvas/ControlBreak.tsx` draws a control wire as two stubs with break marks.
 
 **A `BodyDef`** gives the body's minimum `size` and a `Body` component, and may override how `ComponentNode` lays the node out:
 
@@ -113,7 +113,7 @@ Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inpu
 
 `Body` receives `BodyProps`: the input values, port positions (`portY`, `portX`) and the body's box so drawings line up with the handles, the component's state (`cycle.inspect`), `isChanged` and `isActive` for coloring, and `version` for replaying animations.
 
-**`activeWires.ts`** has a `RULES` table by type: `clock` lists the inputs consumed on the clock edge (Register's `d`; RegFile's write inputs only while `regWrite` is 1; DataMem's while `memWrite` is 1) and `deps` the inputs an output depends on given this cycle's values (a mux's `sel` and its selected input; an AND with a 0 input needs only that one; AluControl's `funct` only when `ALUOp` is `10`). A type with no `deps` uses every input. `activity()` starts from the clock roots and walks back through drivers, returning the used inputs and live outputs, worked out once per cycle and kept with it (`perCycle`). A new stateful type needs a rule here; see [UI](../Decisions/UI.md), "Arbitrary control sources", item 7.
+**What's used** comes from the [Session](Session.md#used-inputs-and-field-traces-activityts-fieldtracets): `activity(cycle)` gives the used inputs and the live outputs, worked out once per cycle. **Which outputs are control signals** comes from the components too: `controlPorts(circuit)`. Neither is decided per type in the UI.
 
 **Control chip animation.** `ComponentNode` keeps the previous step's control chip states (`lit:value`) with React's "state from previous renders" pattern. Becoming lit or dim is a CSS transition; a new value while lit both before and after re-creates the chip with a `pulse${version}` key so the flare animation plays.
 

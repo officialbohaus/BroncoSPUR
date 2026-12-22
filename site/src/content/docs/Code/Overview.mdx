@@ -86,9 +86,11 @@ flowchart TB
     - edits.ts the edits: move, bend, setLayout, rename, loadProgram
     - layout.ts a layout matched to the circuit it belongs to
     - perCycle.ts works something out once per cycle
+    - activity.ts which inputs are used this cycle (active vs dimmed wires)
+    - fieldTrace.ts where each instruction field's value goes this cycle
     - changes.ts what changed on the last clock edge
     - cycleRecord.ts one cycle record per cycle: PC, instruction tokens, what Step will do
-    - program.ts finds the PC, RegFile and DataMem; end of program; memory access
+    - program.ts finds the PC, RegFile, DataMem and control outputs; end of program; memory access
   - ui/
     - workbench/
       - SessionContext.ts the hooks: useSession, useCircuit, useLayout, useProgram, useCycle, useCanvasHover, useTracedFields, useHoverActions, useFormats
@@ -113,9 +115,7 @@ flowchart TB
         - geometry.ts paths, label points, junction dots, wire jumps
         - useWireRoutes.ts the React hook that reroutes when geometry changes
     - tracing/
-      - fieldTrace.ts where each instruction field's value goes this cycle
       - fieldLink.ts hovered and pinned traces, hues and stripes
-      - activeWires.ts which inputs are used this cycle (active vs dimmed wires)
       - InstrTokens.tsx the current instruction's linked tokens and its hex word
     - program/
       - ProgramStrip.tsx the strip under the canvas: step controls, and the clock strip with no program

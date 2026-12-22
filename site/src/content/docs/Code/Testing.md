@@ -36,6 +36,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
 | `memory.test.ts` | `InstrMem` and programs (`start(words)`): reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, reloading, unsigned words, and circuits with zero or two program-holding components |
 | `readOnly.test.ts` | Every stateful component in the library returns new state and never changes the state it's given |
+| `usedInputs.test.ts` | A mux uses only its selected input, and a register file that isn't writing only `regWrite` (#139); a component with a clock must say which inputs it uses; for every component, changing an input it says it didn't use changes nothing; control outputs are real outputs |
 | `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
 | `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
 | `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
@@ -69,8 +70,10 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `layout.test.ts` | A layout matched to a circuit (`withLayout`): rounded, keeping what an entry doesn't give (rotation), unknown ids and wires dropped, bend points replaced as a whole with no `wires` when none are left |
 | `changes.test.ts` | What changed between two cycles: nothing at cycle 0, the stub's real PC path, and registers and memory words, new addresses included |
 | `cycleRecord.test.ts` | Cycle records for the Demo program, one per cycle with its effect; a branch not taken, then taken; none without an InstrMem |
-| `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
+| `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check; which outputs are control signals |
 | `perCycle.test.ts` | An answer is worked out once per cycle |
+| `activity.test.ts` | Used wires are kept with their cycle, also with two Sessions; they follow the instruction; they and field traces are worked out again after Reset, load and set |
+| `fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |
 | `layer.test.ts` | The Session steps, goes back and resets with no screen; lint fails on an import in the wrong direction and names it ([Layers](../Decisions/Layers.md)) |
 
 ### UI (`test/ui/`)
@@ -79,7 +82,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 |---|---|
 | `canvas/registry.test.ts` | Every library type has a registry entry that places exactly its ports. **Fails whenever a new component is added without one.** |
 | `shared/icon.test.ts` | Every icon the UI and the registry use draws a decorative line icon (`currentColor`, 1.7px, `aria-hidden`); sizes pass through; the hand-drawn ALU; Back and Step never draw like Undo and Redo |
-| `canvas/toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control classification, components without a layout entry placed instead of rejected; unreadable components, wires that can't be drawn, each of them in the list of problems, and two wires into one input |
+| `canvas/toFlow.test.ts` | Nodes positioned from layout, edges keyed by destination port with port-name handles, control wires by output, not by component, components without a layout entry placed instead of rejected; unreadable components, wires that can't be drawn, each of them in the list of problems, and two wires into one input |
 | `files/autosave.test.ts` | The `AutosaveEntry`: broken saves and unknown versions decode as empty, with broken parts dropped; a version 1 autosave read as one layout per template; opening from it, falling back when a template or import is gone, with the reason when an import can't be read; each template keeping its whole layout as edited, bend points included, across switching and a reload; saving after an edit to the circuit or layout, and not after a Step or picking a program; a template never edited, or reset, keeping no layout; a moved component in the document, Export and the autosave (#140), and Reset layout in all of them; a broken circuit still open after a reload (#140), and one whose component type was renamed (#54); a renamed component still named after a reload; the imported circuit kept whole, going home to its layout as imported after a reload (#55); bundled programs only for one `InstrMem` |
 | `files/fileNames.test.ts` | Download and display file names |
 | `canvas/defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
@@ -94,8 +97,6 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `workbench/mode.test.ts` | The clock keys: ← and → are Back and Step in both modes; ⌘Z and ⇧⌘Z (or Ctrl) are Undo and Redo in Edit mode and swallowed in Simulate mode, so ⌘Z never moves the clock; → does nothing while Step is disabled; text fields and selects keep their keys |
 | `program/effectText.test.ts` | `formatEffect`: signed decimal, a load's address, a branch taken or not, and a write to `$zero` shown as discarded |
 | `panels/registers.test.ts` | Which registers are listed (`splitRegisters`): the special ones, those away from their starting value (from `init`), those written; clicks overriding either way; `hiddenLook`'s colours; `writtenRegisters`; `circuitRegisters`, leaving out one that can't be read |
-| `tracing/activeWires.test.ts` | Used wires are kept with their cycle, also with two Sessions; they follow the instruction; they and field traces are worked out again after Reset, load and set; an unconnected `sel` reads as 0 |
-| `tracing/fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |
 
 ### Docs editor (`test/tools/docs-editor/`)
 

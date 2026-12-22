@@ -1,3 +1,4 @@
+import { tryDescribe } from '#src/sim/checkCircuit.ts'
 import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
 
 /**
@@ -39,6 +40,23 @@ export const driverOf = (circuit: ReadonlyCircuit, input: string): string | unde
 /** The component that owns a port ("id.port"), if there is one. */
 export const componentOf = (circuit: ReadonlyCircuit, port: string): ReadonlyCircuit['components'][number] | undefined =>
     circuit.components.find(c => c.id === port.split('.')[0])
+
+// Kept with its circuit, because every node and wire asks on every render. A circuit is never
+// changed (an edit makes a new one), so the answer can't go out of date.
+const controlPortsOf = new WeakMap<ReadonlyCircuit, ReadonlySet<string>>()
+
+/**
+ * Every output ("id.port") that is a control signal, as each component says in its definition.
+ * A component that can't be read has none, since its ports aren't known.
+ */
+export function controlPorts(circuit: ReadonlyCircuit): ReadonlySet<string> {
+    let ports = controlPortsOf.get(circuit)
+    if (!ports) {
+        ports = new Set(circuit.components.flatMap(c => (tryDescribe(c)?.controlOutputs ?? []).map(name => `${c.id}.${name}`)))
+        controlPortsOf.set(circuit, ports)
+    }
+    return ports
+}
 
 /**
  * Whether the current instruction reads or writes data memory (an `lw` or `sw`):

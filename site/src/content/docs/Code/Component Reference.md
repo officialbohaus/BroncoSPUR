@@ -196,8 +196,8 @@ Its state is each signal's value. `Simulator.set(cycle, id, name, value)` change
 
 **Notes**
 
-- It counts as a control source, like Control: its wires are drawn as amber control
-     wires (`CONTROL_SOURCES` in `src/ui/canvas/registry.ts`).
+- Every output is a control signal, like Control's (`controlOutputs`), so its wires are
+     drawn as amber control wires.
 
 ## Logic
 

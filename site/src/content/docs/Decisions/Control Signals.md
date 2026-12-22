@@ -15,7 +15,7 @@ Settled 2026-11-27.
 
 - Control wires are drawn thinner and in a separate color, like P&H's blue control lines.
 - Each control wire has a permanent value label (e.g. `RegDst=1`), shown at all times, not just on hover. Labels with value 0 are dimmed, not hidden, and the color is amber (see [UI](UI.md)).
-- A wire counts as control if its source is a `Control`, `AluControl` or `SwitchBank` component.
+- A wire counts as control if the output it comes from is a control signal, as its component's `controlOutputs` says. *(Changed 2026-12-22, #139; it was every output of `Control`, `AluControl` and `SwitchBank`, which is still what those three list.)*
 - A read-only side panel shows the decode table.
 
 ## How is control edited?

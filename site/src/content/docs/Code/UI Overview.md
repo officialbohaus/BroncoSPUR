@@ -22,8 +22,8 @@ What the screen should do is decided in [UI](../Decisions/UI.md). These pages ex
 
 | Analysis | File | Answers | Used by |
 |---|---|---|---|
-| Activity | `tracing/activeWires.ts` | Which inputs are used this cycle and which outputs feed them, worked back from the clock edge | Wire and chip colors (white when used, gray when not), drawings, traces |
-| Field traces | `fieldTrace.ts` | Where each instruction field's value goes this cycle, and where it stops | Trace hues on wires, chips, Slices, registers and hex digits |
+| Activity | `src/session/activity.ts` | Which inputs are used this cycle and which outputs feed them, worked back from the clock edge | Wire and chip colors (white when used, gray when not), drawings, traces |
+| Field traces | `src/session/fieldTrace.ts` | Where each instruction field's value goes this cycle, and where it stops | Trace hues on wires, chips, Slices, registers and hex digits |
 | Changes | `src/session/changes.ts` (via the `Session`) | Which ports, registers and memory words changed on the last clock edge | Lime highlighting |
 | Cycle records | `src/session/cycleRecord.ts` (via the `Session`) | Each cycle's PC, instruction and effect | Program strip, the Registers panel's "written" list |
 
@@ -90,7 +90,7 @@ Colors carry meaning, and each meaning is a CSS token in `src/index.css` with a 
 | Color | Token | Means | Decided in |
 |---|---|---|---|
 | Lime | `--lime` | Changed on the last clock edge; the selected node's wires; the primary button | `changes.ts`, `Canvas`/`WireEdge` |
-| White / gray | `--wire-active`, `--wire-faint` | Used this cycle / not used | `activeWires.ts` |
+| White / gray | `--wire-active`, `--wire-faint` | Used this cycle / not used | `activity.ts` |
 | Amber | `--amber`, `--control` | A control signal that is used and nonzero | `ControlBreak`, `ComponentNode`, drawings |
 | Field hues | `--trace-opcode`, `-rs`, `-rt`, `-rd`, `-imm` | On that instruction field's trace | `fieldTrace.ts`, `fieldLink.ts` |
 
@@ -105,13 +105,13 @@ When a wire carries several traces, their hues alternate in stripes (`stripes()`
 | Opening, saving, file names | `files/autosave.ts`, `files/fileNames.ts`, `files/FileMenu.tsx` |
 | Session ↔ React bridge | `src/session/session.ts` (the `Session`), `workbench/SessionContext.ts` (the hooks), `workbench/SessionProvider.tsx` |
 | History for lime and for the strip | `src/session/changes.ts`, `src/session/cycleRecord.ts` |
-| Finding parts without assuming ids | `src/session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
+| Finding parts without assuming ids | `src/session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `controlPorts`, `atProgramEnd`, `touchesMemory`) |
 | Circuit → React Flow | `canvas/toFlow.ts`, `canvas/registry.ts` |
 | A node | `canvas/ComponentNode.tsx`, `canvas/UnreadableNode.tsx`, `canvas/nodeLayout.ts`, `canvas/portGrid.ts`, `shared/measure.ts`, `shared/format.ts`, `shared/ValueText.tsx`, `shared/Icon.tsx` |
 | Schematic drawings | `canvas/bodies/`: `index.ts` (`bodyFor` and its table), `types.ts` (`BodyDef`, `BodyProps`), `shapeBodies.tsx` (mux, ALU, Slice), `memoryBodies.tsx`, `controlBody.tsx`, `switchBody.tsx`, `parts.tsx`, `bodies.css` |
-| Which wires are in use | `tracing/activeWires.ts` |
+| Which wires are in use | `src/session/activity.ts` |
 | A wire | `canvas/WireEdge.tsx`, `canvas/ControlBreak.tsx`, `canvas/routing/` |
-| Instruction ↔ datapath linking | `tracing/fieldTrace.ts` (the graph walk), `tracing/fieldLink.ts` (hover/pin → what to draw, hues), `tracing/InstrTokens.tsx` |
+| Instruction ↔ datapath linking | `src/session/fieldTrace.ts` (the graph walk), `tracing/fieldLink.ts` (hover/pin → what to draw, hues), `tracing/InstrTokens.tsx` |
 | A circuit that can't run | `panels/ProblemList.tsx` |
 | Side panel | `panels/Inspector.tsx`, `panels/StatePanel.tsx`, `panels/registers.ts` |
 | Program strip | `program/ProgramStrip.tsx`, `program/CardStack.tsx` (the instruction cards), `program/Listing.tsx` (the program listing) |
@@ -121,11 +121,9 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Common changes
 
-**Show a new sim component type on the canvas.** Adding the type itself is in [Adding a Component](Adding%20a%20Component.md); on the UI side:
+**Show a new sim component type on the canvas.** Adding the type itself is in [Adding a Component](Adding%20a%20Component.md), which inputs it uses and which outputs are control signals included; on the UI side:
 1. Add a `canvas/registry.ts` entry: `title`, `form` (`card` for a major unit, `pill` otherwise), `icon` for a card, and every port by side, in drawing order. `test/ui/canvas/registry.test.ts` fails until each port the type's `describe()` reports is placed exactly once.
-2. If it is stateful, or its outputs ignore some inputs depending on values, add a `RULES` entry in `tracing/activeWires.ts`. Without one, the UI assumes every output depends on every input and nothing is consumed on the clock edge, so its wires won't be highlighted correctly and traces won't stop in the right place.
-3. If its outputs are control signals, add the type to `CONTROL_SOURCES` in `registry.ts`. Its wires are then drawn broken (`ControlBreak`) and left out of routing.
-4. If it holds state worth showing, check that `Inspector`'s `State` table shows it sensibly (a number, a Map or an array).
+2. If it holds state worth showing, check that `Inspector`'s `State` table shows it sensibly (a number, a Map or an array).
 
 **Give a type its own drawing.** Write a `BodyDef` (see `BodyProps` and `BodyDef` in `canvas/bodies/types.ts`) and add it to `TABLE` in `canvas/bodies/index.ts`. Use `portY`/`portX` to line the drawing up with the handles, `isActive` and `isChanged` for colors, and `version` as a key to replay a flash. Following [UI](../Decisions/UI.md), a control input is shown *inside* the part it controls (the mux lever, the ALU's op, the Slice's bit range). Styles go in `canvas/bodies/bodies.css` as `body-*` classes.
 
@@ -149,4 +147,4 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Tests
 
-The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `workbench/mode`, `program/effectText`, `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `fileNames`, `layoutSource`), `panels/registers`, `tracing/` (`activeWires`, `fieldTrace`), and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).
+The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `workbench/mode`, `program/effectText`, `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `fileNames`, `layoutSource`), `panels/registers`, and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).

@@ -135,12 +135,12 @@ function readComponents(components: readonly ComponentInstance[]) {
 }
 
 /**
- * A component's ports, like `describe`, or null when it can't be read: its type is unknown or
+ * A component's ports, like `describe`, and which outputs are control signals; or null when it can't be read: its type is unknown or
  * its params are wrong. The same test `checkCircuit` uses, so what's null here has a problem there.
  */
-export function tryDescribe(component: ComponentInstance): { inputs: Port[]; outputs: Port[] } | null {
+export function tryDescribe(component: ComponentInstance): { inputs: Port[]; outputs: Port[]; controlOutputs: string[] } | null {
     const { def } = define(component)
-    return def ? { inputs: def.inputs, outputs: def.outputs } : null
+    return def ? { inputs: def.inputs, outputs: def.outputs, controlOutputs: def.controlOutputs ?? [] } : null
 }
 
 /** One component's definition, or what's wrong with its type or params. */
@@ -169,6 +169,8 @@ function define({ id, type, params }: ComponentInstance): { def?: ComponentDef; 
     // Thrown, not listed: the mistake is in the component's own file, not in the circuit.
     for (const name of def.combInputs)
         if (!def.inputs.some(p => p.name === name)) throw new Error(`${type}: combInputs lists "${name}", which isn't an input`)
+    for (const name of def.controlOutputs ?? [])
+        if (!def.outputs.some(p => p.name === name)) throw new Error(`${type}: controlOutputs lists "${name}", which isn't an output`)
     return { def, problems: [] }
 }
 

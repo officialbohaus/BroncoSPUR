@@ -32,6 +32,9 @@ export default ({ init = {} }: { init?: Record<number, number> } = {}): Componen
         outputs: [{ name: 'readData1', width: 32 }, { name: 'readData2', width: 32 }],
         // The write inputs only matter on the clock edge.
         combInputs: ['readReg1', 'readReg2'],
+        outputUses: output => [output === 'readData1' ? 'readReg1' : 'readReg2'],
+        // A write to $0 counts as a write, though it's ignored: the instruction still sends the value here.
+        clockUses: ({ regWrite }) => regWrite ? ['regWrite', 'writeReg', 'writeData'] : ['regWrite'],
         initState: () => Array.from({ length: 32 }, (_, r) => r === 0 ? 0 : trunc(init[r] ?? 0, 32)),
         evaluate: ({ readReg1, readReg2 }, regs) => ({ readData1: regs[readReg1], readData2: regs[readReg2] }),
         clock: ({ writeReg, writeData, regWrite }, regs) => {

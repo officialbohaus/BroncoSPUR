@@ -1,15 +1,15 @@
 import { Handle, Position, useStore, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Icon } from '../shared/Icon.tsx'
-import { isControlSource, type Side } from './registry.ts'
+import type { Side } from './registry.ts'
 import { useCycle, useFormats, useHoverActions, useCircuit } from '../workbench/SessionContext.ts'
 import type { ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { ValueText } from '../shared/ValueText.tsx'
 import { chipsFor, layoutNode, OUT, portsFor, type Chip } from './nodeLayout.ts'
 import { nameOf } from '#src/session/document.ts'
-import { componentOf, driverOf } from '#src/session/program.ts'
+import { controlPorts, driverOf } from '#src/session/program.ts'
 import { bodyFor } from './bodies/index.ts'
-import { activity, isActivePort } from '../tracing/activeWires.ts'
+import { activity, isActivePort } from '#src/session/activity.ts'
 import { hueVars, useFieldTraces } from '../tracing/fieldLink.ts'
 import { cx } from '../shared/cx.ts'
 
@@ -53,10 +53,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
 
     const chips = chipsFor(node, {
         driverOf: port => driverOf(circuit, port),
-        isControl: port => {
-            const comp = componentOf(circuit, port)
-            return comp !== undefined && isControlSource(comp.type)
-        },
+        isControl: port => controlPorts(circuit).has(port),
         valueOf: port => cycle?.get(port),
         inputOf: port => cycle?.input(port),
         formatOf, isActive,

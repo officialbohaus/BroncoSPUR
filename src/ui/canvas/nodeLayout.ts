@@ -5,10 +5,10 @@
 import type { Port } from '#src/sim/types.ts'
 import { formatStacked, NO_VALUE, type Format, type StackedValue } from '../shared/format.ts'
 import { measure } from '../shared/measure.ts'
-import type { TraceKey } from '../tracing/fieldTrace.ts'
+import type { TraceKey } from '#src/session/fieldTrace.ts'
 import type { BodyDef } from './bodies/index.ts'
 import { gridCentre, portOffset, portPitch, snapSpan } from './portGrid.ts'
-import { isControlSource, portsOf, type Side, type Visual } from './registry.ts'
+import { portsOf, type Side, type Visual } from './registry.ts'
 
 // Canvas px. Chip text is monospace, so a chip's size follows from its character count.
 const PORT_GAP = { card: 24, pill: 20 }   // minimum distance between neighbouring ports
@@ -64,7 +64,6 @@ export type Chip = {
 /** The component a node draws: what toFlow puts in its data, and its drawn body if it has one. */
 export type NodeSpec = {
     id: string
-    type: string
     params?: Record<string, any>
     visual: Visual
     inputs: Port[]
@@ -76,14 +75,14 @@ export type NodeSpec = {
 export type ChipReads = {
     /** The output port driving an input port, or undefined if it's unconnected. */
     driverOf(port: string): string | undefined
-    /** Whether an output port belongs to a control unit, so its wires are drawn broken and amber. */
+    /** Whether an output port is a control signal, so its wires are drawn broken and amber. */
     isControl(port: string): boolean
     /** The value on an output port, or undefined when the circuit can't run. */
     valueOf(port: string): number | undefined
     /** The value on an input port, or undefined if it's unconnected or the circuit can't run. */
     inputOf(port: string): number | undefined
     formatOf(port: string, width: number): Format
-    /** Used this cycle (activeWires.ts). */
+    /** Used this cycle (src/session/activity.ts). */
     isActive(port: string): boolean
     /** The field traces a port is on. */
     tracedAt(port: string): readonly TraceKey[]
@@ -102,10 +101,10 @@ export const portsFor = (node: NodeSpec): Partial<Record<Side, string[]>> => nod
  * control wire's entry point: an amber chip naming the signal, its value always shown.
  */
 export function chipsFor(node: NodeSpec, reads: ChipReads, collapsed: ReadonlySet<string>): Record<Side, Chip[]> {
-    const { id, type, visual, body } = node
+    const { id, visual, body } = node
     // Outputs show values, except where the value is already on screen:
     // a Constant's title, and control outputs' amber wire labels.
-    const showValues = visual.showValues !== false && !isControlSource(type)
+    const showsValue = (name: string) => visual.showValues !== false && !reads.isControl(`${id}.${name}`)
     const widths = new Map(node.outputs.map(p => [p.name, p.width]))
     const inputWidths = new Map(node.inputs.map(p => [p.name, p.width]))
     const ports = portsFor(node)
@@ -118,7 +117,7 @@ export function chipsFor(node: NodeSpec, reads: ChipReads, collapsed: ReadonlySe
         const source = isInput ? reads.driverOf(port) : port
         const control = isInput && source !== undefined && reads.isControl(source)
         const current = isInput ? reads.inputOf(port) : reads.valueOf(port)
-        const hasValue = isInput ? source !== undefined : showValues
+        const hasValue = isInput ? source !== undefined : showsValue(name)
         const isCollapsed = control ? false : isInput ? !collapsed.has(`>${name}`) : collapsed.has(name)
         const value = hasValue && !isCollapsed && bits !== undefined && source !== undefined
             // A wired port has a value unless the circuit can't run.
@@ -139,7 +138,7 @@ export function chipsFor(node: NodeSpec, reads: ChipReads, collapsed: ReadonlySe
         }
     }
     const needsChip = (name: string, s: Side) => !body?.bareChips && !body?.bareSides?.includes(s) &&
-        (!widths.has(name) || visual.form === 'card' || showValues || portsOn(s).length > 1)
+        (!widths.has(name) || visual.form === 'card' || showsValue(name) || portsOn(s).length > 1)
     return Object.fromEntries(SIDES.map(s => [s, portsOn(s).filter(n => needsChip(n, s)).map(chipFor)])) as Record<Side, Chip[]>
 }
 
