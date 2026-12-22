@@ -31,7 +31,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 | File | Covers |
 |---|---|
-| `simulator.test.ts` | Running small circuits; the two-phase clock; `reset`; `get`; `input` and `inputs`; `inspect`; a throwing step; `set`. Details in [Simulator](Simulator.md). |
+| `simulator.test.ts` | Running small circuits; the two-phase clock; `reset`; `get`; `input` and `inputs`; `inspect`; a throwing step; `set`; refusing a circuit with errors. Details in [Simulator](Simulator.md). |
 | `alu.test.ts` | The P&H codes, ports, each operation, wrapping, unsigned results below zero, signed `slt` (also at narrower widths), `zero` as `beq` uses it, unknown codes throwing |
 | `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
 | `memory.test.ts` | `InstrMem` and programs (`start(words)`): reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, reloading, unsigned words, and circuits with zero or two program-holding components |
@@ -39,7 +39,8 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
 | `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
 | `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
-| `circuitFile.test.ts` | Circuit files: every template round-trips through `circuitJson` and `parseCircuit`; non-JSON, a wrong shape, a newer `version` and circuits the `Simulator` can't build are rejected with a readable reason; a missing layout, stray ids and bad bend points are tidied |
+| `checkCircuit.test.ts` | Every problem code and what it points at; all problems listed at once; knock-on problems left out; a loop names only its own components; the templates have no problems |
+| `circuitFile.test.ts` | Circuit files: every template round-trips through `circuitJson` and `parseCircuit`; non-JSON, a wrong shape, a newer `version` and circuits the `Simulator` can't build are rejected with a readable reason, listing every error; a missing layout, stray ids and bad bend points are tidied |
 
 ### Component registry (`test/scripts/components/`)
 

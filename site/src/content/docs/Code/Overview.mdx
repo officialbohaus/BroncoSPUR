@@ -55,10 +55,11 @@ flowchart TB
 
 - src/
   - sim/
-    - simulator.ts the Simulator class: build, settle, step, back, reset, load, get, inspect
+    - simulator.ts the Simulator class: start, step, set, reset
+    - checkCircuit.ts everything wrong with a circuit, as a list; and its evaluation order
     - types.ts Port, ComponentDef, ComponentInstance, Wire, Circuit, Layout, CircuitFile
     - library.ts type name → factory (the generated index); and describe()
-    - params.ts the params a type declares; rejecting unknown ones
+    - params.ts the params a type declares; finding unknown ones
     - bits.ts mask, trunc, toSigned, bits: unsigned bit helpers
     - components/ one file per component type, in category folders (see Adding a Component)
       - index.ts GENERATED: every type, its category, and the typed ComponentEntry

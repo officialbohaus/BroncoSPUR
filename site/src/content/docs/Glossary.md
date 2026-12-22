@@ -104,6 +104,10 @@ _Avoid_: trace row, trace, log entry
 One circuit being simulated: its simulator and the list of cycles run so far. It's a layer of its own, between the simulator and the UI. Opening another circuit starts a new one; Reset and loading a program start it over.
 _Avoid_: run (a Run steps to the end of the program), sim context
 
+**Problem**:
+One thing wrong with a circuit: a construction error or a warning. It has a code, a message, and the components or wires at fault.
+_Avoid_: issue, diagnostic
+
 **Construction error**:
 A problem that stops the circuit from simulating, such as a width mismatch or a loop with no register; it points at the culprit, and Step is disabled until it's fixed.
 _Avoid_: build error, compile error

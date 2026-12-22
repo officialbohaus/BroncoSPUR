@@ -51,6 +51,23 @@ describe('circuitJson and parseCircuit', () => {
         expect(() => parseCircuit(edited(o => { o.wires[0].to = 'pc.nope' }))).toThrow(/can’t be simulated/)
     })
 
+    test('lists every error of a circuit that has several, but no warnings', () => {
+        // four is unknown, so its wire isn't checked; "spare" has an unconnected input, which is only a warning
+        const text = edited(o => {
+            o.components[0].type = 'Flux'
+            o.components.push({ id: 'rs', type: 'Slice', params: { high: 3 } }, { id: 'spare', type: 'Register' })
+        })
+        expect(() => parseCircuit(text)).toThrow([
+            'This circuit can’t be simulated. 2 problems:',
+            '• "four" has an unknown type, "Flux".',
+            '• "rs" (Slice) has no setting called "high". It takes width, hi, lo.',
+        ].join('\n'))
+    })
+
+    test('accepts a circuit with only warnings', () => {
+        expect(parseCircuit(edited(o => { o.wires = [] })).wires).toEqual([])
+    })
+
     test('a missing layout is empty, and stray or mislabelled entries are tidied', () => {
         expect(parseCircuit(edited(o => { delete o.layout })).layout).toEqual({ nodes: {} })
         const tidied = parseCircuit(edited(o => {

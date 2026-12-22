@@ -31,7 +31,7 @@ Before each `step()`, a snapshot of the `state` map is saved with `structuredClo
 - **Reset** restores the initial state and reloads the program.
 - *Revised 2026-11-30:* decoders never throw. An opcode missing from the decode table gives all-zero control signals (a no-op), and an unknown funct makes the ALU add. InstrMem reads `0x00000000` before a program is loaded and past its end, and settle runs then too, so throwing would break the constructor and the last step. The disassembler shows the word as `unknown`. Running into an unknown instruction becomes a Run-time error in Horizon 2, when Run exists.
 - DataMem checks alignment only while `memRead` or `memWrite` is 1, because the ALU result reaches its address on every instruction.
-- Construction errors are structured: a `code` plus the offending `componentId` or wire, so the editor can highlight the culprit. Unconnected inputs are **warnings** that don't stop the build.
+- Construction errors are structured: a `code` plus the offending `componentId` or wire, so the editor can highlight the culprit. Unconnected inputs are **warnings** that don't stop the build. *Built 2026-12-22 (#8):* `checkCircuit` lists every problem at once, each reported only at its cause, and a loop names only the components in it. The codes are in the [API Contract](../API%20Contract.md#problems-simcheckcircuit).
 
 ## Displaying values
 

@@ -328,7 +328,8 @@ button:disabled { cursor: default; }
 }
 
 .sim-error strong { color: var(--danger); }
-.sim-error > span:not(.muted) { font-family: var(--mono); }
+/* pre-line: a refused circuit lists its problems one to a line. A long list scrolls. */
+.sim-error > span:not(.muted) { font-family: var(--mono); white-space: pre-line; overflow-wrap: anywhere; max-height: 40vh; overflow-y: auto; }
 
 .sim-error-close {
   position: absolute;
