@@ -34,7 +34,7 @@ Also here: `isControlSource(type)` (true for `Control`, `AluControl` and `Switch
 - **Nodes**: one per component, at its `layout.nodes` position (top-left corner, in canvas pixels). Its data carries the registry entry and the ports from `describe(type, params)`. A component with no layout entry is placed by `placeUnpositioned` (`defaultLayout.ts`): in circuit order, in rows of a near-square grid of 384 × 256px cells, below any positioned components. So a new circuit can start with `layout: { nodes: {} }`.
 - **Edges**: one per wire. Handles are identified by **port name**, so a wire `pc.q → add.a` becomes `source: 'pc', sourceHandle: 'q', target: 'add', targetHandle: 'a'`.
 - **An edge's id is its `to` port** (`add.a`). An input has exactly one driver, so this is unique, and it's the same key the layout format uses for wire bend points.
-- **Edge data**: `from` (the driving port, what `sim.get()` reads), `width`, `control` (driven by a control source) and `signal` (the driving port's name, used for the control label).
+- **Edge data**: `from` (the driving port, what `cycle.get()` reads), `width`, `control` (driven by a control source) and `signal` (the driving port's name, used for the control label).
 
 ## A node: `ComponentNode.tsx`
 
@@ -47,7 +47,7 @@ A port chip is a small tab on the node's edge, sticking out 8px (`OUT`), with th
 - **Input chips** also have a value, mirrored (`value │ name`) and collapsed by default; clicking the name opens it.
 - **Control chips** (schematic visuals): an input driven by a control source (`Control`, `AluControl`, `SwitchBank`) is the entry point of its broken control wire. Its label is the signal's name, its value is always shown and can't be cycled, and it's amber only while the signal is used and nonzero (see "Schematic visuals" below).
 - Hovering a chip lights up its wires (see [UI Architecture](UI%20Architecture.md), `hoveredPort`).
-- A value that changed on the last clock edge is lime, including the hatch of a collapsed chip. In the schematic visuals it flashes lime and fades: the chip is re-created with a React key built from the sim `version`, so the CSS animation replays on every step.
+- A value that changed on the last clock edge is lime, including the hatch of a collapsed chip. In the schematic visuals it flashes lime and fades: the chip is re-created with a React key built from the Session's `version`, so the CSS animation replays on every step.
 
 Which ports get a chip (`needsChip` in `chipsFor`): every input; every output on a card; outputs on a pill when there are values to show or more than one output on that side. In practice only a Constant's `out` is drawn as a bare handle.
 
@@ -111,9 +111,9 @@ Two related pieces live elsewhere: `tracing/activeWires.ts` works out which inpu
 | `className` | Swaps the node's outline for a drawn shape (`body-shape-mux`, `body-shape-alu`, `body-shape-slice`) |
 | `startCollapsed` | Whether a collapsible body starts collapsed |
 
-`Body` receives `BodyProps`: the input values, port positions (`portY`, `portX`) and the body's box so drawings line up with the handles, the component's state (`sim.inspect`), `isChanged` and `isActive` for coloring, and `version` for replaying animations.
+`Body` receives `BodyProps`: the input values, port positions (`portY`, `portX`) and the body's box so drawings line up with the handles, the component's state (`cycle.inspect`), `isChanged` and `isActive` for coloring, and `version` for replaying animations.
 
-**`activeWires.ts`** has a `RULES` table by type: `clock` lists the inputs consumed on the clock edge (Register's `d`; RegFile's write inputs only while `regWrite` is 1; DataMem's while `memWrite` is 1) and `deps` the inputs an output depends on given this cycle's values (a mux's `sel` and its selected input; an AND with a 0 input needs only that one; AluControl's `funct` only when `ALUOp` is `10`). A type with no `deps` uses every input. `activity()` starts from the clock roots and walks back through drivers, returning the used inputs and live outputs, cached per sim version. A new stateful type needs a rule here; see [UI](../Decisions/UI.md), "Arbitrary control sources", item 7.
+**`activeWires.ts`** has a `RULES` table by type: `clock` lists the inputs consumed on the clock edge (Register's `d`; RegFile's write inputs only while `regWrite` is 1; DataMem's while `memWrite` is 1) and `deps` the inputs an output depends on given this cycle's values (a mux's `sel` and its selected input; an AND with a 0 input needs only that one; AluControl's `funct` only when `ALUOp` is `10`). A type with no `deps` uses every input. `activity()` starts from the clock roots and walks back through drivers, returning the used inputs and live outputs, cached by cycle. A new stateful type needs a rule here; see [UI](../Decisions/UI.md), "Arbitrary control sources", item 7.
 
 **Control chip animation.** `ComponentNode` keeps the previous step's control chip states (`lit:value`) with React's "state from previous renders" pattern. Becoming lit or dim is a CSS transition; a new value while lit both before and after re-creates the chip with a `pulse${version}` key so the flare animation plays.
 

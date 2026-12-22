@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import type { Cycle } from '#src/sim/cycle.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo, programs } from '#src/templates/programs.ts'
@@ -8,70 +9,59 @@ const CYCLE_CAP = 1000
 
 // Steps until the PC is past the last instruction, the halt condition from
 // Decisions/Simulation Semantics.
-function run(sim: Simulator, words: number[]) {
+function run(sim: Simulator, words: number[]): Cycle {
     const last = 4 * (words.length - 1)
-    while (sim.get('pc.q') <= last) {
-        if (sim.cycle >= CYCLE_CAP) throw new Error(`didn't finish in ${CYCLE_CAP} cycles`)
-        sim.step()
+    let cycle = sim.start(words)
+    while (cycle.get('pc.q') <= last) {
+        if (cycle.number >= CYCLE_CAP) throw new Error(`didn't finish in ${CYCLE_CAP} cycles`)
+        cycle = sim.step(cycle)
     }
+    return cycle
 }
 
 describe('mips template', () => {
     test('builds before a program is loaded (InstrMem reads 0x00000000)', () => {
-        expect(() => new Simulator(mips)).not.toThrow()
+        expect(() => new Simulator(mips).start()).not.toThrow()
     })
 
     test.each(programs.map(p => [p.name, p]))('%s runs to the expected registers and memory', (_, program) => {
         const sim = new Simulator(mips)
-        sim.load(program.words)
-        run(sim, program.words)
+        const cycle = run(sim, program.words)
 
-        const regs = sim.inspect<number[]>('regs')!
+        const regs = cycle.inspect<number[]>('regs')!
         for (const [r, value] of Object.entries(program.expected.regs))
             expect(regs[Number(r)], `register ${r}`).toBe(value)
         expect(regs[0]).toBe(0)
 
-        const mem = sim.inspect<Map<number, number>>('dmem')!
+        const mem = cycle.inspect<Map<number, number>>('dmem')!
         expect(Object.fromEntries(mem)).toEqual(program.expected.mem)
     })
 
     test('the demo takes its beq: it skips one instruction', () => {
         const sim = new Simulator(mips)
-        sim.load(demo.words)
-        run(sim, demo.words)
-        expect(sim.cycle).toBe(demo.words.length - 1)
+        const cycle = run(sim, demo.words)
+        expect(cycle.number).toBe(demo.words.length - 1)
     })
 
     test('a step past the end of the program is a harmless no-op', () => {
         const sim = new Simulator(mips)
-        sim.load(demo.words)
-        run(sim, demo.words)
-        const before = sim.inspect<number[]>('regs')
-        sim.step()
-        expect(sim.inspect<number[]>('regs')).toEqual(before)
+        let cycle = run(sim, demo.words)
+        const before = cycle.inspect<number[]>('regs')
+        cycle = sim.step(cycle)
+        expect(cycle.inspect<number[]>('regs')).toEqual(before)
     })
 
     test.each(programs.map(p => [p.name, p]))('%s is all in the supported subset', (_, program) => {
         for (const word of program.words) expect(disassemble(word)).not.toMatch(/unknown/)
     })
 
-    test('back undoes a register write and a memory write', () => {
-        const sim = new Simulator(mips)
-        sim.load(demo.words)
-        run(sim, demo.words)
-        sim.back()   // undo sw
-        expect(sim.inspect<Map<number, number>>('dmem')!.has(4)).toBe(false)
-        sim.back()   // undo sub
-        expect(sim.inspect<number[]>('regs')![14]).toBe(0)
-    })
-
     test('control wires carry the lw signals while lw is fetched', () => {
         const sim = new Simulator(mips)
-        sim.load(demo.words)
-        for (let i = 0; i < 3; i++) sim.step()   // pc = 0x0C: lw $t3, 0($zero)
-        expect(sim.get('control.MemRead')).toBe(1)
-        expect(sim.get('control.MemtoReg')).toBe(1)
-        expect(sim.get('dmem.readData')).toBe(8)
+        let cycle = sim.start(demo.words)
+        for (let i = 0; i < 3; i++) cycle = sim.step(cycle)   // pc = 0x0C: lw $t3, 0($zero)
+        expect(cycle.get('control.MemRead')).toBe(1)
+        expect(cycle.get('control.MemtoReg')).toBe(1)
+        expect(cycle.get('dmem.readData')).toBe(8)
     })
 
     describe('layout', () => {

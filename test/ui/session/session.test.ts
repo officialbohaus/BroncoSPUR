@@ -4,36 +4,36 @@ import { demo, sumLoop } from '#src/templates/programs.ts'
 import { Session } from '#src/ui/session/session.ts'
 
 const circuit = mips
-const text = (s: Session) => s.cycle.records.at(-1)?.tokens?.map(t => t.text).join('') ?? null
+const text = (s: Session) => s.view.records.at(-1)?.tokens?.map(t => t.text).join('') ?? null
 
 describe('Session', () => {
     test('starts at cycle 0 with one record and nothing changed', () => {
         const s = new Session(circuit, demo.words)
-        expect(s.sim.cycle).toBe(0)
-        expect(s.cycle.records).toHaveLength(1)
-        expect(s.cycle.changed.size).toBe(0)
+        expect(s.view.cycle.number).toBe(0)
+        expect(s.view.records).toHaveLength(1)
+        expect(s.view.changed.size).toBe(0)
         expect(s.canStep).toBe(true)
     })
 
     test('Step pushes a record and lights what changed; Back pops both', () => {
         const s = new Session(circuit, demo.words)
         s.step()
-        expect(s.sim.cycle).toBe(1)
-        expect(s.cycle.records.map(r => r.cycle)).toEqual([0, 1])
-        expect(s.cycle.changed.has('regs[8]')).toBe(true)   // addi $t0, $zero, 5
+        expect(s.view.cycle.number).toBe(1)
+        expect(s.view.records.map(r => r.cycle)).toEqual([0, 1])
+        expect(s.view.changed.has('regs[8]')).toBe(true)   // addi $t0, $zero, 5
         s.back()
-        expect(s.sim.cycle).toBe(0)
-        expect(s.cycle.records.map(r => r.cycle)).toEqual([0])
-        expect(s.cycle.changed.size).toBe(0)
+        expect(s.view.cycle.number).toBe(0)
+        expect(s.view.records.map(r => r.cycle)).toEqual([0])
+        expect(s.view.changed.size).toBe(0)
     })
 
     test('the view is a new object after a change and the same one until then', () => {
         const s = new Session(circuit, demo.words)
-        const before = s.cycle
-        expect(s.cycle).toBe(before)
+        const before = s.view
+        expect(s.view).toBe(before)
         s.step()
-        expect(s.cycle).not.toBe(before)
-        expect(s.cycle.version).toBe(before.version + 1)
+        expect(s.view).not.toBe(before)
+        expect(s.view.version).toBe(before.version + 1)
     })
 
     test('subscribers hear every change until they unsubscribe', () => {
@@ -49,13 +49,13 @@ describe('Session', () => {
 
     test('a failed set keeps the cycle, shows the error and blocks Step until dismissed', () => {
         const s = new Session(circuit, demo.words)
-        const version = s.cycle.version
+        const version = s.view.version
         s.set('nope', 'x', 1)
-        expect(s.cycle.error).toMatch(/no such component/)
-        expect(s.cycle.version).toBe(version)
+        expect(s.view.error).toEqual({ action: 'set', message: expect.stringMatching(/no such component/) })
+        expect(s.view.version).toBe(version)
         expect(s.canStep).toBe(false)
         s.dismissError()
-        expect(s.cycle.error).toBeNull()
+        expect(s.view.error).toBeNull()
         expect(s.canStep).toBe(true)
     })
 
@@ -64,8 +64,8 @@ describe('Session', () => {
         s.step()
         s.step()
         s.reset()
-        expect(s.sim.cycle).toBe(0)
-        expect(s.cycle.records).toHaveLength(1)
+        expect(s.view.cycle.number).toBe(0)
+        expect(s.view.records).toHaveLength(1)
         expect(s.epoch).toBe(1)
         s.load(sumLoop.words)
         expect(s.epoch).toBe(2)

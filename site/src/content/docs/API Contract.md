@@ -9,7 +9,7 @@ The interface between the sim and the UI. Changes to it are made by pull request
 - **Port references** are strings of the form `"componentId.portName"`, e.g. `"alu.out"`. Component ids can't contain `.`.
 - **Values** are plain JS `number`s, **unsigned**, and already truncated to the port's width (a 32-bit value is between `0` and `0xFFFFFFFF`). The UI handles signed display with `toSigned(v, width)` from `#sim/bits`.
 - **Errors** are thrown as plain `Error` with a readable message. Structured errors (a `code` plus the culprit's id) are planned in #8.
-- **The UI never mutates sim objects.** Anything `inspect()` returns is a copy.
+- **Cycles are read-only.** Nothing a `Cycle` gives may be changed: cycles share their state. The types enforce it.
 - **Import paths** use the `#sim/*` alias (`#sim/simulator`, `#sim/types`, `#sim/bits`, …).
 
 ## Data types (`#sim/types`)
@@ -50,22 +50,32 @@ type CircuitFile = Circuit & { layout: Layout } // [!ref] What a template export
 
 ```ts
 const sim = new Simulator(circuit)          // a CircuitFile also works; layout is ignored
-const sim = new Simulator(circuit, 50)      // optional: history buffer length (default 1000)
+let cycle = sim.start(words)                // cycle 0, with a program if given
+cycle = sim.step(cycle)                     // cycle 1; the old one is untouched
+cycle.get('pc.q')
 ```
 
-The constructor builds and settles the circuit, and sets `cycle` to 0. It throws on an unknown type, a duplicate or malformed id, a missing port, a width mismatch, an input driven twice, or a combinational loop.
+The constructor checks and orders the circuit. It throws on an unknown type, a duplicate or malformed id, a missing port, a width mismatch, an input driven twice, or a combinational loop. The `Simulator` holds no current cycle and no history: every method returns a new `Cycle` and leaves the one it was given as it was.
 
-| Member                      | Returns          | What it does                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sim.step()`                | `void`           | Advances one clock edge. Every stateful component computes its next state from the current values, all states commit at once, then everything settles once. `cycle` goes up by 1, and the previous cycle is saved to history. **All or nothing:** if a component throws (e.g. a misaligned `DataMem` access), the sim is left exactly as it was and the error is rethrown, so the UI can show it and carry on. |
-| `sim.back()`                | `void`           | Restores the previous cycle's state and values. `cycle` goes down by 1. **Throws** if `canBack` is false: the UI must check `canBack` first, so reaching that point is a bug.                                                                                                                                                                                                                                  |
-| `sim.canBack`               | `boolean`        | A read-only getter: whether `back()` would succeed. False at cycle 0, after `reset()`, and once the last `HISTORY_SIZE` cycles have all been undone. The UI disables Back based on it.                                                                                                                                                                                                                         |
-| `sim.reset()`               | `void`           | Restores the initial state, clears the history and sets `cycle` to 0. **Does nothing at cycle 0**, so the UI never needs to disable Reset. It works at any cycle count, including past the history cap.                                                                                                                                                                                                        |
-| `sim.cycle`                 | `number`         | The current cycle. Read-only for the UI.                                                                                                                                                                                                                                                                                                                                                                       |
-| `sim.HISTORY_SIZE`          | `number`         | The history buffer length the sim was built with. Read-only.                                                                                                                                                                                                                                                                                                                                                   |
-| `sim.get(port)`             | `number`         | The value on an **output** port, e.g. `get("alu.out")`. **Throws** on a port that doesn't exist, and on an input port. To read an input, find its driving wire and call `get(wire.from)`.                                                                                                                                                                                                                      |
-| `sim.load(words, base = 0)` | `void`           | Loads a program: `words[i]` goes to byte address `base + 4i` in the circuit's program-holding component (`InstrMem`). Then it resets to cycle 0 with an empty history. The program becomes part of the initial state, so `reset()` keeps it, and loading again replaces it. **Throws** if `base` isn't word-aligned, or the circuit doesn't have exactly one component that accepts a program.                 |
-| `sim.inspect<T>(id)`        | `T \| undefined` | A copy of a component's state (changing it doesn't affect the sim). Returns `undefined` for stateless components. **Throws** on an unknown component id. The type parameter is only a cast for convenience, e.g. `inspect<Map<number, number>>("imem")`.                                                                                                                                                       |
+| Member | Returns | What it does |
+|---|---|---|
+| `sim.start(words?, base = 0)` | `Cycle` | Cycle 0, with every component in its initial state. With a program, `words[i]` goes to byte address `base + 4i` in the circuit's program-holding component (`InstrMem`). **Throws** if a component throws on its first values (e.g. a misaligned address), `base` isn't word-aligned, or a program is given and the circuit doesn't have exactly one component that accepts one. |
+| `sim.step(cycle)` | `Cycle` | The next cycle: one clock edge. Every stateful component computes its next state from the same values, then everything settles once. **Throws** if a component throws (e.g. a misaligned `DataMem` access); `cycle` is untouched, so the UI can show the error and carry on. |
+| `sim.set(cycle, id, key, value)` | `Cycle` | `cycle` with one hand-set input changed (a `SwitchBank` signal) and everything settled to match. Its number stays the same. **Throws** if the component doesn't exist or can't be set by hand, or has no input `key`. |
+| `sim.reset(first, now)` | `Cycle` | Cycle 0 again: `first`, which `start` returned, with the hand-set inputs as they are in `now`. |
+
+## `Cycle` (`#sim/cycle`)
+
+One finished, read-only cycle. Going back means using an earlier one again; the UI's `Session` keeps the list.
+
+| Member | Returns | What it gives |
+|---|---|---|
+| `cycle.number` | `number` | The cycle's number, from 0. |
+| `cycle.circuit` | read-only `Circuit` | The circuit it ran on. |
+| `cycle.get(port)` | `number` | The value on an **output** port, e.g. `get("alu.out")`. **Throws** on a port that doesn't exist, and on an input port. |
+| `cycle.input(port)` | `number \| undefined` | The value on an **input** port, e.g. `input("alu.a")`: its driver's value, or `undefined` when nothing is wired to it (the component itself reads 0). **Throws** on a port that doesn't exist, and on an output port. |
+| `cycle.inspect<T>(id)` | read-only `T \| undefined` | A component's state, not a copy. Returns `undefined` for stateless components. **Throws** on an unknown component id. The type parameter is only a cast for convenience, e.g. `inspect<Map<number, number>>("imem")`. |
+| `cycle.values`, `cycle.states` | `ReadonlyMap` | Every output's value by `"id.port"`, and every component's state by id, for comparing whole cycles. |
 
 ### `inspect(id)` return shapes
 
@@ -99,12 +109,12 @@ describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs:
 | `Mux2` | `a`, `b`, `sel` (1 bit; 0→`a`) | `out` | |
 | `Alu` | `a`, `b`, `op` (4 bits, P&H codes) | `out`, `zero` (1 bit) | `ALU_OP` in `shared/aluOps.ts`: `and 0000`, `or 0001`, `add 0010`, `sub 0110`, `slt 0111` (signed). `zero` is 1 when `out` is 0. Throws on an unknown op. |
 | `And`, `Or`, `Xor`, `Nand`, `Nor`, `Xnor`, `Not` | see the [Component Reference](Code/Component%20Reference.md) | `out` | |
-| `InstrMem` | `addr` (32, word-aligned) | `instr` (32) | Reads `0` at unloaded addresses and throws on a misaligned address. Filled by `sim.load()`. |
+| `InstrMem` | `addr` (32, word-aligned) | `instr` (32) | Reads `0` at unloaded addresses and throws on a misaligned address. Filled by `sim.start(words)`. |
 | `Slice` | `in` (`width`, default 32) | `out` (`hi − lo + 1`) | Params `hi`, `lo` (inclusive bit range) default to the whole input. Throws unless 0 ≤ lo ≤ hi < width. Taps instruction fields, e.g. `{ hi: 25, lo: 21 }` for `rs`. |
 | `SignExtend` | `in` (16) | `out` (32) | Params `from` = 16, `to` = 32. |
 | `ShiftLeft2` | `in` (32) | `out` (32) | `in << 2`, top bits dropped. |
 | `RegFile` | `readReg1`, `readReg2`, `writeReg` (5 each), `writeData` (32), `regWrite` (1) | `readData1`, `readData2` (32) | Writes on the clock edge. `$0` reads 0. A same-cycle read returns the old value. Param `init: { [reg]: value }`. |
-| `DataMem` | `addr`, `writeData` (32), `memRead`, `memWrite` (1) | `readData` (32) | `readData` is 0 unless `memRead` is 1. Writes on the clock edge. Throws on a misaligned address only while reading or writing. Param `init: { [byte address]: word }`. Not filled by `load()`. |
+| `DataMem` | `addr`, `writeData` (32), `memRead`, `memWrite` (1) | `readData` (32) | `readData` is 0 unless `memRead` is 1. Writes on the clock edge. Throws on a misaligned address only while reading or writing. Param `init: { [byte address]: word }`. Not filled by `start()`. |
 | `Control` | `opcode` (6) | `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1 each), `ALUOp` (2) | P&H names exactly. The table is in `src/sim/shared/decodeTables.ts`. An unknown opcode gives all zeros and **never throws**. |
 | `AluControl` | `ALUOp` (2), `funct` (6) | `op` (4) | An unknown funct or `ALUOp` gives add and **never throws**. |
 
@@ -119,9 +129,9 @@ disassemble(word: number): string        // e.g. 0x8D090004 → "lw $t1, 4($t0)"
 | Item | Notes |
 |---|---|
 | `disassemble` (`#sim/tools/disassembler`) | A pure function. Covers `add sub and or slt lw sw beq addi`, and returns `"unknown 0x…"` (8 hex digits) for anything else instead of throwing. Immediates are signed decimal, and `beq` shows its raw word offset (`beq $t0, $t1, -2`). `REG_NAMES` is exported too. |
-| Current instruction | In the UI. `disassemble(inspect("imem").get(get("pc.q")))` |
-| End of program | In the UI. Step is disabled when `get("pc.q") > max(inspect("imem").keys())`. |
-| Program loading | `sim.load(words)`. Switching programs in the UI means calling `load()` again on the same `Simulator`. |
+| Current instruction | In the UI. `disassemble(cycle.inspect("imem").get(cycle.get("pc.q")))` |
+| End of program | In the UI. Step is disabled when `cycle.get("pc.q") > max(cycle.inspect("imem").keys())`. |
+| Program loading | `sim.start(words)`. Switching programs in the UI means calling `start()` again on the same `Simulator`. |
 
 ## Templates
 
@@ -145,7 +155,7 @@ parseCircuit(text: string): CircuitFile        // reads it back; throws a readab
 | Function | Notes |
 |---|---|
 | `circuitJson` | Writes only the four file keys, so anything else on the object (a template's name, say) never reaches the file. |
-| `parseCircuit` | **Strict about the circuit:** throws on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and anything `new Simulator()` throws on, with that message. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
+| `parseCircuit` | **Strict about the circuit:** throws on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and anything `new Simulator()` or its `start()` throws on (e.g. a misaligned address), with that message. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
 
 ## Who does what (UI side)
 
@@ -176,3 +186,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-11-30: `step()` is all or nothing: a throw leaves state, values, cycle and history unchanged. `mips` replaces `stub` in the UI.
 - 2026-12-10: Circuit files (#14): `circuitJson` and `parseCircuit` are added in `#sim/tools/circuitFile`. They live on the sim side because the file format is this contract. No existing type or member changes.
 - 2026-12-11: `Layout.wires` is used: bend points are edited on the canvas, autosaved, exported, and written by Copy layout (#16). The shape is unchanged.
+- 2026-12-22: Read-only cycles (#138). `start`, `step`, `set` and `reset` each return a new `Cycle`, which has `get`, `inspect` and the new `input`. `load(words)` becomes `start(words)`. `back`, `canBack`, `cycle` and `HISTORY_SIZE` leave the `Simulator`: the `Session` keeps the list of cycles. `inspect` returns the state itself, typed read-only, instead of a copy.

@@ -26,7 +26,8 @@ const PROGRAM = [0x20080005, 0x01095020, 0xAD0A0004]
 describe('InstrMem', () => {
     test('reads 0 everywhere before a program is loaded', () => {
         const sim = new Simulator(fetch())
-        expect(sim.get('imem.instr')).toBe(0)
+        const cycle = sim.start()
+        expect(cycle.get('imem.instr')).toBe(0)
     })
 
     test('throws on a misaligned address', () => {
@@ -38,74 +39,57 @@ describe('InstrMem', () => {
             ],
             wires: [{ from: 'addr.out', to: 'imem.addr' }],
         }
-        expect(() => new Simulator(misaligned)).toThrow(/misaligned/)
+        expect(() => new Simulator(misaligned).start()).toThrow(/misaligned/)
     })
 })
 
 describe('load', () => {
     test('puts each word at consecutive word addresses, fetched as the PC advances', () => {
         const sim = new Simulator(fetch())
-        sim.load(PROGRAM)
+        let cycle = sim.start(PROGRAM)
         for (const word of PROGRAM) {
-            expect(sim.get('imem.instr')).toBe(word)
-            sim.step()
+            expect(cycle.get('imem.instr')).toBe(word)
+            cycle = sim.step(cycle)
         }
         // past the end of the program, memory reads 0
-        expect(sim.get('imem.instr')).toBe(0)
+        expect(cycle.get('imem.instr')).toBe(0)
     })
 
     test('honours a word-aligned base address', () => {
         const sim = new Simulator(fetch())
-        sim.load(PROGRAM, 8)
-        expect(sim.get('imem.instr')).toBe(0)   // pc = 0
-        sim.step(); sim.step()                  // pc = 8
-        expect(sim.get('imem.instr')).toBe(PROGRAM[0])
+        let cycle = sim.start(PROGRAM, 8)
+        expect(cycle.get('imem.instr')).toBe(0)   // pc = 0
+        cycle = sim.step(cycle); cycle = sim.step(cycle)                  // pc = 8
+        expect(cycle.get('imem.instr')).toBe(PROGRAM[0])
     })
 
     test('throws on a misaligned base address', () => {
         const sim = new Simulator(fetch())
-        expect(() => sim.load(PROGRAM, 2)).toThrow(/word-aligned/)
-    })
-
-    test('resets to cycle 0 with an empty history', () => {
-        const sim = new Simulator(fetch())
-        sim.step(); sim.step()
-        sim.load(PROGRAM)
-        expect(sim.cycle).toBe(0)
-        expect(sim.get('pc.q')).toBe(0)
-        expect(sim.canBack).toBe(false)
+        expect(() => sim.start(PROGRAM, 2)).toThrow(/word-aligned/)
     })
 
     test('reset keeps the loaded program', () => {
         const sim = new Simulator(fetch())
-        sim.load(PROGRAM)
-        sim.step(); sim.step()
-        sim.reset()
-        expect(sim.cycle).toBe(0)
-        expect(sim.get('imem.instr')).toBe(PROGRAM[0])
-    })
-
-    test('back works across a loaded program', () => {
-        const sim = new Simulator(fetch())
-        sim.load(PROGRAM)
-        sim.step(); sim.step()
-        sim.back()
-        expect(sim.get('imem.instr')).toBe(PROGRAM[1])
+        let cycle = sim.start(PROGRAM)
+        cycle = sim.step(cycle); cycle = sim.step(cycle)
+        cycle = sim.reset(sim.start(PROGRAM), cycle)
+        expect(cycle.number).toBe(0)
+        expect(cycle.get('imem.instr')).toBe(PROGRAM[0])
     })
 
     test('loading again replaces the previous program entirely', () => {
         const sim = new Simulator(fetch())
-        sim.load(PROGRAM)
-        sim.load([0x12345678])
-        expect(sim.get('imem.instr')).toBe(0x12345678)
-        sim.step()
-        expect(sim.get('imem.instr')).toBe(0)   // old PROGRAM[1] is gone
+        sim.start(PROGRAM)
+        let cycle = sim.start([0x12345678])
+        expect(cycle.get('imem.instr')).toBe(0x12345678)
+        cycle = sim.step(cycle)
+        expect(cycle.get('imem.instr')).toBe(0)   // old PROGRAM[1] is gone
     })
 
     test('stores words as unsigned 32-bit values', () => {
         const sim = new Simulator(fetch())
-        sim.load([-1])
-        expect(sim.get('imem.instr')).toBe(0xFFFFFFFF)
+        const cycle = sim.start([-1])
+        expect(cycle.get('imem.instr')).toBe(0xFFFFFFFF)
     })
 
     test('throws when the circuit has no component that accepts a program', () => {
@@ -114,7 +98,7 @@ describe('load', () => {
             components: [{ id: 'pc', type: 'Register' }],
             wires: [],
         })
-        expect(() => sim.load(PROGRAM)).toThrow(/no component that accepts a program/)
+        expect(() => sim.start(PROGRAM)).toThrow(/no component that accepts a program/)
     })
 
     test('throws when more than one component accepts a program', () => {
@@ -130,7 +114,7 @@ describe('load', () => {
                 { from: 'zero.out', to: 'imemB.addr' },
             ],
         })
-        expect(() => sim.load(PROGRAM)).toThrow(/more than one.*imemA, imemB/)
+        expect(() => sim.start(PROGRAM)).toThrow(/more than one.*imemA, imemB/)
     })
 })
 
@@ -154,45 +138,51 @@ const regInputs = (r: { r1?: number, r2?: number, w?: number, data?: number, we?
 describe('RegFile', () => {
     test('starts all zero, and inspect returns 32 registers', () => {
         const sim = new Simulator(harness('RegFile', regInputs({})))
-        expect(sim.inspect<number[]>('dut')).toEqual(Array(32).fill(0))
+        const cycle = sim.start()
+        expect(cycle.inspect<number[]>('dut')).toEqual(Array(32).fill(0))
     })
 
     test('init sets starting values, but $0 stays 0', () => {
         const sim = new Simulator(harness('RegFile', regInputs({ r1: 8, r2: 0 }), { init: { 0: 99, 8: 5 } }))
-        expect(sim.get('dut.readData1')).toBe(5)
-        expect(sim.get('dut.readData2')).toBe(0)
+        const cycle = sim.start()
+        expect(cycle.get('dut.readData1')).toBe(5)
+        expect(cycle.get('dut.readData2')).toBe(0)
     })
 
     test('writes on the clock edge when regWrite is 1; a same-cycle read sees the old value', () => {
         const sim = new Simulator(harness('RegFile', regInputs({ r1: 9, w: 9, data: 42, we: 1 })))
-        expect(sim.get('dut.readData1')).toBe(0)       // before the edge: old value
-        sim.step()
-        expect(sim.get('dut.readData1')).toBe(42)
-        expect(sim.inspect<number[]>('dut')![9]).toBe(42)
+        let cycle = sim.start()
+        expect(cycle.get('dut.readData1')).toBe(0)       // before the edge: old value
+        cycle = sim.step(cycle)
+        expect(cycle.get('dut.readData1')).toBe(42)
+        expect(cycle.inspect<number[]>('dut')![9]).toBe(42)
     })
 
     test("doesn't write when regWrite is 0", () => {
         const sim = new Simulator(harness('RegFile', regInputs({ r1: 9, w: 9, data: 42, we: 0 })))
-        sim.step()
-        expect(sim.get('dut.readData1')).toBe(0)
+        let cycle = sim.start()
+        cycle = sim.step(cycle)
+        expect(cycle.get('dut.readData1')).toBe(0)
     })
 
     test('writes to $0 are ignored', () => {
         const sim = new Simulator(harness('RegFile', regInputs({ r1: 0, w: 0, data: 42, we: 1 })))
-        sim.step()
-        expect(sim.get('dut.readData1')).toBe(0)
+        let cycle = sim.start()
+        cycle = sim.step(cycle)
+        expect(cycle.get('dut.readData1')).toBe(0)
     })
 
     test('two independent read ports', () => {
         const sim = new Simulator(harness('RegFile', regInputs({ r1: 1, r2: 2 }), { init: { 1: 11, 2: 22 } }))
-        expect([sim.get('dut.readData1'), sim.get('dut.readData2')]).toEqual([11, 22])
+        const cycle = sim.start()
+        expect([cycle.get('dut.readData1'), cycle.get('dut.readData2')]).toEqual([11, 22])
     })
 
-    test('back undoes a write', () => {
+    test('a write leaves the cycle before it alone', () => {
         const sim = new Simulator(harness('RegFile', regInputs({ r1: 3, w: 3, data: 7, we: 1 })))
-        sim.step()
-        sim.back()
-        expect(sim.get('dut.readData1')).toBe(0)
+        const before = sim.start()
+        sim.step(before)
+        expect(before.get('dut.readData1')).toBe(0)
     })
 
     test('rejects an init register outside 0–31', () => {
@@ -207,43 +197,48 @@ const memInputs = (m: { addr?: number, data?: number, rd?: number, wr?: number }
 describe('DataMem', () => {
     test('reads init contents when memRead is 1, and 0 at untouched addresses', () => {
         const sim = new Simulator(harness('DataMem', memInputs({ addr: 8, rd: 1 }), { init: { 8: 0xCAFE } }))
-        expect(sim.get('dut.readData')).toBe(0xCAFE)
-        const empty = new Simulator(harness('DataMem', memInputs({ addr: 12, rd: 1 })))
+        const cycle = sim.start()
+        expect(cycle.get('dut.readData')).toBe(0xCAFE)
+        const empty = new Simulator(harness('DataMem', memInputs({ addr: 12, rd: 1 }))).start()
         expect(empty.get('dut.readData')).toBe(0)
     })
 
     test('readData is 0 while memRead is 0', () => {
         const sim = new Simulator(harness('DataMem', memInputs({ addr: 8, rd: 0 }), { init: { 8: 0xCAFE } }))
-        expect(sim.get('dut.readData')).toBe(0)
+        const cycle = sim.start()
+        expect(cycle.get('dut.readData')).toBe(0)
     })
 
     test('writes on the clock edge when memWrite is 1', () => {
         const sim = new Simulator(harness('DataMem', memInputs({ addr: 4, data: 0xFFFFFFFF, rd: 1, wr: 1 })))
-        expect(sim.get('dut.readData')).toBe(0)
-        sim.step()
-        expect(sim.get('dut.readData')).toBe(0xFFFFFFFF)
-        expect(sim.inspect<Map<number, number>>('dut')).toEqual(new Map([[4, 0xFFFFFFFF]]))
+        let cycle = sim.start()
+        expect(cycle.get('dut.readData')).toBe(0)
+        cycle = sim.step(cycle)
+        expect(cycle.get('dut.readData')).toBe(0xFFFFFFFF)
+        expect(cycle.inspect<Map<number, number>>('dut')).toEqual(new Map([[4, 0xFFFFFFFF]]))
     })
 
     test('a misaligned address is fine while neither reading nor writing', () => {
         const sim = new Simulator(harness('DataMem', memInputs({ addr: 3 })))
-        expect(() => sim.step()).not.toThrow()
+        const cycle = sim.start()
+        expect(() => sim.step(cycle)).not.toThrow()
     })
 
     test('throws on a misaligned read', () => {
-        expect(() => new Simulator(harness('DataMem', memInputs({ addr: 3, rd: 1 })))).toThrow(/misaligned read/)
+        expect(() => new Simulator(harness('DataMem', memInputs({ addr: 3, rd: 1 }))).start()).toThrow(/misaligned read/)
     })
 
     test('throws on a misaligned write', () => {
         const sim = new Simulator(harness('DataMem', memInputs({ addr: 6, wr: 1 })))
-        expect(() => sim.step()).toThrow(/misaligned write/)
+        const cycle = sim.start()
+        expect(() => sim.step(cycle)).toThrow(/misaligned write/)
     })
 
-    test('back undoes a write', () => {
+    test('a write leaves the cycle before it alone', () => {
         const sim = new Simulator(harness('DataMem', memInputs({ addr: 0, data: 5, rd: 1, wr: 1 })))
-        sim.step()
-        sim.back()
-        expect(sim.get('dut.readData')).toBe(0)
+        const before = sim.start()
+        sim.step(before)
+        expect(before.get('dut.readData')).toBe(0)
     })
 
     test('rejects a misaligned init address', () => {

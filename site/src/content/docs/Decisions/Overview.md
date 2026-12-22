@@ -11,7 +11,7 @@ The design decisions for BroncoSPUR. Each note records what was settled, why, an
 | Decision | What was settled | Dec 2 |
 |---|---|---|
 | [Abstraction Level](Abstraction%20Level.md) | Block level: registers, ALU, muxes, memories. Gates exist only as small helpers. MIPS subset `add sub and or slt lw sw beq j addi`. | `j` is cut, along with `Concat` and the jump mux. |
-| [Simulation Semantics](Simulation%20Semantics.md) | One global clock. `step()` computes every next state, commits them together, then settles once. Back restores saved state. Memories are sparse and word-aligned. | Step, Back, Reset and the value display are kept. Run, structured errors and rebuilding are cut. |
+| [Simulation Semantics](Simulation%20Semantics.md) | One global clock. `step()` computes every next state, commits them together, then settles once. Back returns to the earlier cycle. Memories are sparse and word-aligned. | Step, Back, Reset and the value display are kept. Run, structured errors and rebuilding are cut. |
 | [Control Signals](Control%20Signals.md) | P&H two-level decode: `Control` and `AluControl`, each driven by a decode table stored as data. Control wires are thin, in their own color, and always labeled. | The switch bank and the decode-table panel are cut. |
 | [Datamodel](Datamodel.md) | One versioned JSON file per circuit: `{ version, components, wires, layout }`. Bit fields use `Slice`/`Concat`. The MIPS template is built with `circuitBuilder`. | No assembler; demo programs are hex words plus the disassembler. |
 | [Sharing](Sharing.md) | JSON export/import and localStorage autosave. Share-by-link is deferred. | All cut. |

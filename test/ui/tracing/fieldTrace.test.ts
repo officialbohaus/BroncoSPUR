@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import type { Cycle } from '#src/sim/cycle.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
@@ -9,27 +10,28 @@ import { sliceFor, traceFields, type FieldTrace, type TraceGroup } from '#src/ui
 
 // The app always asks for traces together (traceFields); one trace as sets reads more clearly in these tests.
 /** One trace on its own (a mnemonic is opcode, plus funct for R-type), as sets. */
-function fieldTrace(circuit: Circuit, sim: Simulator, version: number, fields: readonly Field[]): FieldTrace {
-    const t = traceFields(circuit, sim, version, [{ key: fields[0], fields }])
+function fieldTrace(circuit: Circuit, cycle: Cycle, fields: readonly Field[]): FieldTrace {
+    const t = traceFields(circuit, cycle, [{ key: fields[0], fields }])
     return { slices: new Set(t.slices.keys()), wires: new Set(t.wires.keys()), ports: new Set(t.ports.keys()), ends: new Set(t.ends.keys()) }
+}
+
+/** The MIPS template running the Demo program, at cycle `n`. */
+function demoAt(n: number): Cycle {
+    const sim = new Simulator(mips)
+    let cycle = sim.start(demo.words)
+    while (cycle.number < n) cycle = sim.step(cycle)
+    return cycle
 }
 
 // Demo: 0 addi, 2 add, 3 lw, 4 beq (taken), 7 sw.
 function at(cycle: number) {
-    const sim = new Simulator(mips)
-    sim.load(demo.words)
-    for (let i = 0; i < cycle; i++) sim.step()
-    // A fresh version per call, so the activity cache never mixes cycles.
-    const version = Math.random()
-    return (...fields: Field[]) => fieldTrace(mips, sim, version, fields)
+    const now = demoAt(cycle)
+    return (...fields: Field[]) => fieldTrace(mips, now, fields)
 }
 
 function groupsAt(cycle: number) {
-    const sim = new Simulator(mips)
-    sim.load(demo.words)
-    for (let i = 0; i < cycle; i++) sim.step()
-    const version = Math.random()
-    return (...groups: TraceGroup[]) => traceFields(mips, sim, version, groups)
+    const now = demoAt(cycle)
+    return (...groups: TraceGroup[]) => traceFields(mips, now, groups)
 }
 const g = (key: Field, ...more: Field[]): TraceGroup => ({ key, fields: [key, ...more] })
 const sorted = (s: ReadonlySet<string>) => [...s].sort()

@@ -4,7 +4,7 @@ import { Icon } from '../shared/Icon.tsx'
 import { InstrHex, InstrTokens } from '../tracing/InstrTokens.tsx'
 import { pcPort } from '../session/program.ts'
 import { useCycle, useSession } from '../session/SessionContext.ts'
-import type { Simulator } from '#src/sim/simulator.ts'
+import type { Cycle } from '#src/sim/cycle.ts'
 import type { Circuit } from '#src/sim/types.ts'
 import { formatEffect, type CycleRecord } from '../session/cycleRecord.ts'
 import { cx } from '../shared/cx.ts'
@@ -33,8 +33,8 @@ type Leaving = { row: CycleRecord; how: 'drop' | 'fade' }
  */
 export function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord }) {
     const { circuit, back } = useSession()
-    const { sim } = useCycle()
-    const behind = prev && sim.canBack ? prev : undefined
+    const { cycle, canBack } = useCycle()
+    const behind = prev && canBack ? prev : undefined
     // The rows last shown, to tell which way the cycle moved (React's "store information
     // from previous renders" pattern: set state while rendering, not in an effect).
     const [seen, setSeen] = useState<{ row: CycleRecord; behind?: CycleRecord; motion: Motion; leaving: Leaving[] }>(
@@ -48,9 +48,9 @@ export function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord 
             : []
         setSeen({ row, behind, motion, leaving: [...seen.leaving.filter(l => l.row.cycle !== row.cycle && l.row.cycle !== behind?.cycle), ...gone] })
     }
-    const done = (cycle: number) => setSeen(s => ({ ...s, leaving: s.leaving.filter(l => l.row.cycle !== cycle) }))
+    const done = (number: number) => setSeen(s => ({ ...s, leaving: s.leaving.filter(l => l.row.cycle !== number) }))
 
-    const { first, last } = programSpan(sim, circuit)
+    const { first, last } = programSpan(cycle, circuit)
     const card = (r: CycleRecord, place: Place, cls = '', onEnd?: () => void) => (
         <InstrCard key={r.cycle} row={r} place={place} cls={cls} torn={tornEdges(r, first, last)} onBack={back} onEnd={onEnd} />
     )
@@ -65,9 +65,9 @@ export function CardStack({ row, prev }: { row: CycleRecord; prev?: CycleRecord 
 }
 
 /** The first and last loaded instruction addresses, or undefined with no program. */
-function programSpan(sim: Simulator, circuit: Circuit): { first?: number; last?: number } {
+function programSpan(cycle: Cycle, circuit: Circuit): { first?: number; last?: number } {
     const imem = pcPort(circuit)?.imem
-    const addrs = [...(imem ? sim.inspect<Map<number, number>>(imem)?.keys() ?? [] : [])]
+    const addrs = [...(imem ? cycle.inspect<Map<number, number>>(imem)?.keys() ?? [] : [])]
     return addrs.length ? { first: Math.min(...addrs), last: Math.max(...addrs) } : {}
 }
 

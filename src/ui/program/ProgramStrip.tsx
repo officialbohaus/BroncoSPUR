@@ -52,13 +52,13 @@ export function ProgramStrip() {
  * count and the step controls. Step never stops, since there's no program to run off.
  */
 function ClockStrip() {
-    const { sim } = useCycle()
+    const { cycle } = useCycle()
     return (
         <section className="program-strip clock-strip" aria-label="Clock">
             <div className="strip-head-row">
                 <span className="section-head strip-head">
                     Clock
-                    <span className="strip-head-current">Cycle <strong>{cycleText(sim.cycle)}</strong></span>
+                    <span className="strip-head-current">Cycle <strong>{cycleText(cycle.number)}</strong></span>
                     <span className="clock-hint">No program: each Step is one clock edge.</span>
                 </span>
                 <StepControls inline />
@@ -70,13 +70,13 @@ function ClockStrip() {
 /** Back, Step and Reset: a column beside the cards, or a row in the collapsed header. */
 function StepControls({ inline = false }: { inline?: boolean }) {
     const { step, back, reset } = useSession()
-    const { sim, canStep } = useCycle()
+    const { canStep, canBack } = useCycle()
     return (
         <div className={cx('strip-controls', inline && 'inline')} role="group" aria-label="Step controls">
             <button className="tool tool-primary" onClick={step} disabled={!canStep} title="Step one cycle (→)">
                 <Icon name="step" /><span>Step</span>
             </button>
-            <button className="tool" onClick={back} disabled={!sim.canBack} title="Back one cycle (←)">
+            <button className="tool" onClick={back} disabled={!canBack} title="Back one cycle (←)">
                 <Icon name="back" /><span>Back</span>
             </button>
             <button className="tool" onClick={reset} title="Reset to cycle 0">

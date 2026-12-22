@@ -41,7 +41,8 @@ export function parseCircuit(text: string): CircuitFile {
     const ids = new Set(components.map(c => c.id))
     const circuit: CircuitFile = { version: 1, components, wires, layout: layout(data.layout, ids) }
     try {
-        new Simulator(circuit)
+        // start() too: some faults (a misaligned address) only show once the values settle
+        new Simulator(circuit).start()
     } catch (e) {
         throw new Error(`This circuit can’t be simulated: ${e instanceof Error ? e.message : String(e)}`, { cause: e })
     }

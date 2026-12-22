@@ -81,14 +81,14 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
  */
 export function RegistersSection() {
     const { circuit } = useSession()
-    const { sim, changed, records } = useCycle()
+    const { cycle, changed, records } = useCycle()
     const link = useFieldLink()
     const [open, setOpen] = useState(true)
     const [overrides, setOverrides] = useState<Overrides>(new Map())
     const id = regFileId(circuit)
     const standalone = circuitRegisters(circuit)
     if (!id && standalone.length === 0) return null
-    const regs = id ? sim.inspect<number[]>(id) ?? [] : []
+    const regs = id ? cycle.inspect<number[]>(id) ?? [] : []
     const init: Record<number, number> = circuit.components.find(c => c.id === id)?.params?.init ?? {}
     const { listed, hidden } = splitRegisters(regs, init, writtenRegisters(records), overrides)
     const toggle = (r: number, to: 'shown' | 'hidden') => setOverrides(o => new Map(o).set(r, to))
@@ -101,7 +101,7 @@ export function RegistersSection() {
         <Section title="Registers" open={open} onToggle={() => setOpen(o => !o)}>
             {standalone.length > 0 && <div className="reg-grid">
                 {standalone.map(({ id: reg, width }) => {
-                    const v = sim.inspect<number>(reg) ?? 0
+                    const v = cycle.inspect<number>(reg) ?? 0
                     // short hex, like a memory address: these hold the PC, an address
                     const short = formatAddress(v)
                     return (
@@ -170,19 +170,19 @@ export function RegistersSection() {
  */
 export function DataMemorySection() {
     const { circuit } = useSession()
-    const { sim, changed } = useCycle()
+    const { cycle, changed } = useCycle()
     const [open, setOpen] = useState(false)
     const [autoOpened, setAutoOpened] = useState(false)
     const [format, setFormat] = useState<PanelFormat>('hex+dec')
     const id = dataMemId(circuit)
-    const touching = touchesMemory(circuit, sim)
+    const touching = touchesMemory(circuit, cycle)
     // Adjusting state while rendering (not in an effect), so it opens in the same render.
     if (touching && !autoOpened) {
         setAutoOpened(true)
         setOpen(true)
     }
     if (!id) return null
-    const words = [...(sim.inspect<Map<number, number>>(id) ?? new Map<number, number>())].sort(([a], [b]) => a - b)
+    const words = [...(cycle.inspect<Map<number, number>>(id) ?? new Map<number, number>())].sort(([a], [b]) => a - b)
     return (
         <Section title="Data memory" open={open} onToggle={() => { setOpen(o => !o); setAutoOpened(true) }}
             action={<FormatToggle format={format} onChange={setFormat} />}>

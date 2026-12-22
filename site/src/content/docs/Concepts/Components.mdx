@@ -11,7 +11,8 @@ How a [component](../Glossary.md#component) is defined, instantiated and brought
 | `ComponentDef` | The internal logic of a [component type](../Glossary.md#component-type): its [ports](../Glossary.md#port), `evaluate`, and optionally `clock` / `initState`. Comparable to a class in Java. | No |
 | Factory (`adder`, `register`, …) | A function that takes a `params` object and returns a `ComponentDef`. Comparable to a constructor. | No |
 | `ComponentInstance` | A JSON object `{ id, type, params? }` that puts one specific component in a [circuit](../Glossary.md#circuit). | No |
-| `Simulator` | Takes a `Circuit` (`ComponentInstance[]` + `Wire[]`), looks up each `type` in `library`, calls the factory with `params`, and keeps every instance's state and port values in its own Maps. | **Yes** |
+| `Simulator` | Takes a `Circuit` (`ComponentInstance[]` + `Wire[]`), looks up each `type` in `library`, calls the factory with `params`, and turns one [cycle](../Glossary.md#cycle) into the next. | No |
+| `Cycle` | One finished, read-only cycle: every instance's state and every output's value. | **Yes** |
 
 Why have instances at all? Picture two registers in one circuit. Their logic is identical (the same `ComponentDef`), but they are different parts of the circuit. If they shared state, there would be no point in having two. A `ComponentInstance` wraps the logic in a unique `id`, and that id names its ports (`pc.q`, `add.a`).
 

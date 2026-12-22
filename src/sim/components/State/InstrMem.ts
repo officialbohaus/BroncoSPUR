@@ -8,11 +8,11 @@ import type { ComponentDef } from "#src/sim/types.ts"
  * @port addr A byte address, from the PC. Must be word-aligned.
  * @port instr The word at `addr`, or 0 where nothing is loaded.
  * @behavior Its state is a sparse map of byte address → word, empty until
- *    `Simulator.load(words, base)` (the header's program selector) puts word `i` at `base
+ *    `Simulator.start(words, base)` (the header's program selector) puts word `i` at `base
  *    + 4i`. Reads are combinational. A misaligned address throws `InstrMem: misaligned
  *    address 0x…`. Reset keeps the loaded program; loading again replaces it.
  * @example { id: 'imem', type: 'InstrMem' }
- * @note `Simulator.load()` needs exactly one component that accepts a program, so a
+ * @note `Simulator.start(words)` needs exactly one component that accepts a program, so a
  *    circuit has at most one InstrMem.
  */
 export default (): ComponentDef<Map<number, number>> => ({

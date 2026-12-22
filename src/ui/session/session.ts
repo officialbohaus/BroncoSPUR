@@ -1,18 +1,26 @@
-import { describe } from '#src/sim/library.ts'
+import type { Cycle } from '#src/sim/cycle.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import type { CircuitFile } from '#src/sim/types.ts'
-import { changedPorts, popCapped, pushCapped, stateEntries, type Snapshot } from './changes.ts'
+import { changedSince } from './changes.ts'
 import { atProgramEnd } from './program.ts'
 import { cycleRecord, type CycleRecord } from './cycleRecord.ts'
+import { perCycle } from './perCycle.ts'
+
+/** An action that threw, and why. The action is kept so the message can't advise the very thing that failed. */
+export type SessionError = { action: 'step' | 'set' | 'reset'; message: string }
 
 /**
  * What the current cycle looks like: everything `useCycle()` gives. A new object after
  * every change to the Session, so React re-renders its readers; the same object until then.
  */
 export type CycleView = {
-    /** The simulator. Read with `get` and `inspect`; change it only through the Session. */
-    sim: Simulator
-    /** Goes up on every clock edge and every `set`. Caches of per-cycle analyses are keyed by it. */
+    /** The current cycle: read values with `get` and `input`, and state with `inspect`. */
+    cycle: Cycle
+    /**
+     * Goes up whenever the current cycle is replaced: Step, Back, Reset, load and set. As part of
+     * a React key it replays the "updated" flash, and it lets ComponentNode tell a new cycle from
+     * a re-render, for the control chips' pulse.
+     */
     version: number
     /**
      * What changed on the last clock edge, drawn in lime: output ports ("id.port"),
@@ -20,55 +28,63 @@ export type CycleView = {
      */
     changed: ReadonlySet<string>
     /**
-     * One cycle record per cycle so far, the current cycle last (cycleRecord.ts): the current record
+     * One cycle record per cycle kept, the current cycle last (cycleRecord.ts): the current record
      * feeds the program strip's focus, and past records tell which registers were written.
      * Empty for a circuit without an InstrMem.
      */
     records: readonly CycleRecord[]
     /** False at the end of the program, and while `error` is showing. */
     canStep: boolean
-    /** The message from the last action that threw (e.g. a misaligned `lw`); cleared by Back, Reset and load. */
-    error: string | null
+    /** False at cycle 0, and once every cycle kept has been undone. */
+    canBack: boolean
+    /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, load or a Reset that works. */
+    error: SessionError | null
 }
 
+// Each cycle's record, worked out once: `records` lists every cycle's after every change.
+const recordOf = perCycle(cycle => cycleRecord(cycle.circuit, cycle))
+
 /**
- * One circuit being simulated: the simulator and the per-cycle histories kept beside it,
- * a change snapshot and a cycle record per cycle, pushed on Step and popped on Back.
- * Plain TypeScript with no React: `useSession()` and `useCycle()` (SessionContext.ts)
- * read it, and `subscribe` tells them when it changed. Change the sim only through the
- * actions here, so `version` (and every cache keyed by it) moves on.
+ * One circuit being simulated: its simulator and the list of cycles run so far, the current
+ * one last. Step adds a cycle, Back drops the last, and everything the UI shows is worked
+ * out from the list. Plain TypeScript with no React: `useSession()` and `useCycle()`
+ * (SessionContext.ts) read it, and `subscribe` tells them when it changed.
  *
  * The actions are arrow-function fields, so they can be passed on directly (`onClick={session.back}`).
  */
 export class Session {
-    readonly sim: Simulator
     /** The circuit as loaded (components, wires and layout). Fixed for the Session's life. */
     readonly circuit: CircuitFile
     /** Goes up on Reset and on loading a program, so the UI can clear what belonged to the old run (pins). */
     epoch = 0
 
-    private readonly outputs: string[]
-    private snapshots: Snapshot[]
-    private records: CycleRecord[]
+    private readonly sim: Simulator
+    /** How many cycles Back can undo. */
+    private readonly backLimit: number
+    /** Cycle 0 with the program loaded, for Reset: the list drops its oldest cycles at the limit. */
+    private first: Cycle
+    /** The cycles run so far, the current one last. Never empty. */
+    private cycles: readonly Cycle[]
     private version = 0
-    private error: string | null = null
+    private error: SessionError | null = null
     private current: CycleView
     private readonly listeners = new Set<() => void>()
 
-    /** @param program words to load at start, if any (see Simulator.load) */
-    constructor(circuit: CircuitFile, program?: number[]) {
+    /**
+     * @param program words to load at start, if any (see Simulator.start)
+     * @param backLimit how many cycles Back can undo; older ones are forgotten
+     */
+    constructor(circuit: CircuitFile, program?: number[], backLimit = 1000) {
         this.circuit = circuit
+        this.backLimit = backLimit
         this.sim = new Simulator(circuit)
-        if (program) this.sim.load(program)
-        this.outputs = circuit.components.flatMap(c => describe(c.type, c.params).outputs.map(p => `${c.id}.${p.name}`))
-        this.snapshots = [this.snapshot()]
-        const r = this.record()
-        this.records = r ? [r] : []
-        this.current = this.view()
+        this.first = this.sim.start(program)
+        this.cycles = [this.first]
+        this.current = this.makeView()
     }
 
     /** The current cycle's view: the same object until the next change. */
-    get cycle(): CycleView {
+    get view(): CycleView {
         return this.current
     }
 
@@ -83,51 +99,42 @@ export class Session {
         return () => this.listeners.delete(listener)
     }
 
-    /** One clock edge. On an error the sim stays on this cycle and the error is set. */
+    /** One clock edge. On an error the Session stays on this cycle and the error is set. */
     step = (): void => {
-        // step() is all or nothing, so after an error the sim is still on this cycle
-        if (!this.attempt(() => this.sim.step())) return
-        this.snapshots = pushCapped(this.snapshots, this.snapshot(), this.sim.HISTORY_SIZE)
-        const r = this.record()
-        if (r) this.records = pushCapped(this.records, r, this.sim.HISTORY_SIZE)
-        this.version++
-        this.notify()
+        const next = this.attempt('step', () => this.sim.step(this.now))
+        // The new cycle plus the `backLimit` before it. Cut after adding: slice(-0) would keep them all.
+        if (next) this.moveTo([...this.cycles, next].slice(-(this.backLimit + 1)))
     }
 
-    /** Undoes the last clock edge, if the sim's history allows (`sim.canBack`). Clears the error. */
+    /** Undoes the last clock edge, if there's an earlier cycle to go back to. Clears the error. */
     back = (): void => {
-        if (!this.sim.canBack) return
-        this.sim.back()
-        this.snapshots = popCapped(this.snapshots)
-        this.records = popCapped(this.records)
+        if (this.cycles.length < 2) return
         this.error = null
-        this.version++
-        this.notify()
+        this.moveTo(this.cycles.slice(0, -1))
     }
 
-    /** Back to cycle 0 with the program still loaded; changes and the error are cleared. */
+    /**
+     * Back to cycle 0 with the program still loaded; changes and the error are cleared. If cycle 0
+     * can't settle with the switches as they are, the Session stays on this cycle and the error is set.
+     */
     reset = (): void => {
-        this.sim.reset()
-        this.restart()
+        const next = this.attempt('reset', () => this.sim.reset(this.first, this.now))
+        if (next) this.restart(next)
     }
 
-    /** Loads a program (see Simulator.load): cycle 0, empty history, changes and the error cleared. */
+    /** Loads a program (see Simulator.start): cycle 0, no earlier cycles, changes and the error cleared. */
     load = (words: number[]): void => {
-        this.sim.load(words)
-        this.restart()
+        this.first = this.sim.start(words)
+        this.restart(this.first)
     }
 
     /**
      * Sets a hand-set input (a SwitchBank signal) between clock edges (see Simulator.set).
-     * The cycle stays put; the current cycle's snapshot and cycle record are redone.
+     * The clock stays put: the new cycle takes the current one's place.
      */
     set = (id: string, key: string, value: number): void => {
-        if (!this.attempt(() => this.sim.set(id, key, value))) return
-        this.snapshots = [...this.snapshots.slice(0, -1), this.snapshot()]
-        const r = this.record()
-        if (r) this.records = [...this.records.slice(0, -1), r]
-        this.version++
-        this.notify()
+        const next = this.attempt('set', () => this.sim.set(this.now, id, key, value))
+        if (next) this.moveTo([...this.cycles.slice(0, -1), next])
     }
 
     dismissError = (): void => {
@@ -135,54 +142,51 @@ export class Session {
         this.notify()
     }
 
-    // Runs a sim action; if it throws, keeps its message as the error and says it failed.
-    private attempt(action: () => void): boolean {
+    /** The current cycle. */
+    private get now(): Cycle {
+        return this.cycles[this.cycles.length - 1]
+    }
+
+    // Makes a new cycle; if that throws, keeps the action and its message as the error and returns undefined.
+    private attempt(action: SessionError['action'], make: () => Cycle): Cycle | undefined {
         try {
-            action()
-            return true
+            return make()
         } catch (e) {
-            this.error = e instanceof Error ? e.message : String(e)
+            this.error = { action, message: e instanceof Error ? e.message : String(e) }
             this.notify()
-            return false
+            return undefined
         }
     }
 
-    // Starts again from cycle 0, after reset() or load().
-    private restart(): void {
-        this.snapshots = [this.snapshot()]
-        const r = this.record()
-        this.records = r ? [r] : []
+    // Starts again from this cycle 0, after reset() or load().
+    private restart(cycle: Cycle): void {
         this.error = null
         this.epoch++
+        this.moveTo([cycle])
+    }
+
+    private moveTo(cycles: readonly Cycle[]): void {
+        this.cycles = cycles
         this.version++
         this.notify()
     }
 
-    private snapshot(): Snapshot {
-        return new Map([
-            ...this.outputs.map(p => [p, this.sim.get(p)] as [string, number]),
-            ...this.circuit.components.flatMap(c => stateEntries(c.id, this.sim.inspect(c.id))),
-        ])
-    }
-
-    private record(): CycleRecord | undefined {
-        return cycleRecord(this.circuit, this.sim)
-    }
-
-    private view(): CycleView {
+    private makeView(): CycleView {
+        const cycle = this.now
         return {
-            sim: this.sim,
+            cycle,
             version: this.version,
-            changed: changedPorts(this.snapshots),
-            records: this.records,
-            canStep: !this.error && !atProgramEnd(this.circuit, this.sim),
+            changed: changedSince(this.cycles.at(-2), cycle),
+            records: this.cycles.map(recordOf).filter(r => r !== undefined),
+            canStep: !this.error && !atProgramEnd(this.circuit, cycle),
+            canBack: this.cycles.length > 1,
             error: this.error,
         }
     }
 
     // A new view, then every listener told.
     private notify(): void {
-        this.current = this.view()
+        this.current = this.makeView()
         for (const l of this.listeners) l()
     }
 }

@@ -67,9 +67,9 @@ describe('gates in a circuit', () => {
                 { from: 'zero.out', to: 'pcsrc.b' },
             ],
         })
-        expect(new Simulator(circuit(1, 1)).get('pcsrc.out')).toBe(1)
-        expect(new Simulator(circuit(1, 0)).get('pcsrc.out')).toBe(0)
-        expect(new Simulator(circuit(0, 1)).get('pcsrc.out')).toBe(0)
+        expect(new Simulator(circuit(1, 1)).start().get('pcsrc.out')).toBe(1)
+        expect(new Simulator(circuit(1, 0)).start().get('pcsrc.out')).toBe(0)
+        expect(new Simulator(circuit(0, 1)).start().get('pcsrc.out')).toBe(0)
     })
 
     test('every gate is registered in the library', () => {

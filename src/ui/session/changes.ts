@@ -1,40 +1,39 @@
-// Change highlighting (Decisions/UI, "Color"): a port is "changed" when its value
-// differs between the previous cycle and this one. The UI keeps one snapshot of every
-// output per cycle: step() pushes, back() pops, reset() starts over. Comparing the last
-// two snapshots means a given cycle always looks the same, including after Back.
-
-/** Every output port's value at one cycle, keyed "id.port". */
-export type Snapshot = ReadonlyMap<string, number>
+// Change highlighting (Decisions/UI, "Color"): a port is "changed" when its value differs
+// between the previous cycle and this one. Cycles are read-only, so comparing the two always
+// gives the same answer: a given cycle looks the same whenever it's shown, including after Back.
+import type { Cycle } from '#src/sim/cycle.ts'
 
 /**
- * Adds a new cycle's entry (a snapshot, or any per-cycle record) to a history, keeping at
- * most `cap + 1` entries (the sim can only step back `cap` cycles, so older ones are never used again).
+ * What differs between `before` and `now`: output ports ("id.port"), and registers and
+ * memory words (`stateKey(id, index)`). Nothing when there's no cycle before.
  */
-export const pushCapped = <T = Snapshot>(history: T[], snap: T, cap: number): T[] =>
-    [...history.slice(Math.max(0, history.length - cap)), snap]
-
-/** A per-cycle history after stepping back `n` cycles (one by default), always keeping cycle 0's entry. */
-export const popCapped = <T = Snapshot>(history: T[], n = 1): T[] =>
-    history.length > 1 ? history.slice(0, Math.max(1, history.length - n)) : history
-
-/** Ports whose value differs between the last two snapshots (none at cycle 0). */
-export function changedPorts(history: Snapshot[]): ReadonlySet<string> {
-    if (history.length < 2) return new Set()
-    const now = history[history.length - 1], before = history[history.length - 2]
-    return new Set([...now].filter(([port, v]) => before.get(port) !== v).map(([port]) => port))
+export function changedSince(before: Cycle | undefined, now: Cycle): ReadonlySet<string> {
+    const changed = new Set<string>()
+    if (!before) return changed
+    for (const [port, v] of now.values)
+        if (before.values.get(port) !== v) changed.add(port)
+    for (const [id, state] of now.states) {
+        const old = before.states.get(id)
+        // a component that didn't change keeps the same state object, so most stop here
+        if (state === old) continue
+        const was = new Map(stateEntries(id, old))
+        for (const [key, v] of stateEntries(id, state))
+            if (was.get(key) !== v) changed.add(key)
+    }
+    return changed
 }
 
 /**
- * Snapshot entries for a component's state, so registers and memory get change
- * highlighting too. An array (RegFile) gives `id[index]`, and a Map (DataMem) gives
+ * The entries of a component's state that get change highlighting too: registers and
+ * memory words. An array (RegFile) gives `id[index]`, and a Map (DataMem) gives
  * `id[address]`, both in decimal. Anything else gives nothing: a Register's value
  * is already its `q` output.
  */
 export function stateEntries(id: string, state: unknown): [string, number][] {
-    if (Array.isArray(state)) return state.map((v, i) => [`${id}[${i}]`, v])
-    if (state instanceof Map) return [...state].map(([k, v]) => [`${id}[${k}]`, v])
+    if (Array.isArray(state)) return state.map((v, i) => [stateKey(id, i), v])
+    if (state instanceof Map) return [...state].map(([k, v]) => [stateKey(id, k), v])
     return []
 }
 
-/** The snapshot key for one register or memory word: `stateKey('regs', 8)` → `'regs[8]'`. */
+/** The key for one register or memory word: `stateKey('regs', 8)` → `'regs[8]'`. */
 export const stateKey = (id: string, index: number) => `${id}[${index}]`

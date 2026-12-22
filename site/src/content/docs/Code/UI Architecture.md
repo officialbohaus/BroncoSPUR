@@ -2,7 +2,7 @@
 title: "UI Architecture"
 ---
 
-`src/App.tsx` and `src/ui/`. For the big picture, read [UI Overview](UI%20Overview.md) first. How the screen is put together, how React stays in step with a mutable simulator, and where each interaction is handled. The rules for what the screen does are in [UI](../Decisions/UI.md); this page is about how the code does it. Nodes and wires have their own pages: [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) and [Wire Routing](Wire%20Routing.md).
+`src/App.tsx` and `src/ui/`. For the big picture, read [UI Overview](UI%20Overview.md) first. How the screen is put together, how React stays in step with the current cycle, and where each interaction is handled. The rules for what the screen does are in [UI](../Decisions/UI.md); this page is about how the code does it. Nodes and wires have their own pages: [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) and [Wire Routing](Wire%20Routing.md).
 
 ## The screen
 
@@ -20,18 +20,18 @@ title: "UI Architecture"
 
 ## Keeping React in step with the sim: the `Session`
 
-The `Simulator` is an ordinary mutable object; React doesn't know when it changes. A **`Session`** (`src/ui/session/session.ts`) owns it, with no React in it:
+The `Simulator` turns one read-only `Cycle` into the next, but doesn't know which one is current. A **`Session`** (`src/ui/session/session.ts`) does: it keeps the list of cycles run so far, the current one last, with no React in it:
 
-- `Workbench` creates one `Session` per opened circuit (`useState(() => new Session(circuit, program))`). Every action that changes the sim (`step`, `back`, `reset`, `load`, `set`) mutates it, updates the snapshots and cycle records, bumps `version`, and calls its subscribers.
-- **`session.cycle`** is a `CycleView`: a new object after each change, the same object until then. `useCycle()` reads it with `useSyncExternalStore`, so a change re-renders exactly the components that call `useCycle()`.
+- `Workbench` creates one `Session` per opened circuit (`useState(() => new Session(circuit, program))`). Every action (`step`, `back`, `reset`, `load`, `set`) changes the list, bumps `version`, and calls its subscribers. Step adds a cycle and Back drops the last. At most 1000 earlier cycles are kept (`backLimit`); the oldest go first.
+- **`session.view`** is a `CycleView`: a new object after each change, the same object until then. `useCycle()` reads it with `useSyncExternalStore`, so a change re-renders exactly the components that call `useCycle()`.
 - Components never hold on to sim values in their own state; they read them fresh on each render.
 
 `SessionProvider` (`SessionProvider.tsx`) wraps the screen and shares the `Session` and the UI state around it, in contexts split by what changes them. The hooks are in `SessionContext.ts`:
 
 | Hook | Gives | Re-renders its caller on |
 |---|---|---|
-| `useSession()` | The `Session`: `circuit`, `step()`, `back()` (checks `canBack` first), `reset()`, `load(words)`, `set(id, key, value)`, `dismissError()`, `epoch` | Never |
-| `useCycle()` | `sim`, `version`, `changed`, `records`, `canStep`, `error` | Every Session change |
+| `useSession()` | The `Session`: `circuit`, `step()`, `back()` (does nothing when `canBack` is false), `reset()`, `load(words)`, `set(id, key, value)`, `dismissError()`, `epoch` | Never |
+| `useCycle()` | `cycle`, `version`, `changed`, `records`, `canStep`, `canBack`, `error` | Every Session change |
 | `useCanvasHover()` | `hovered` (the wire under the mouse), `hoveredPort` (its wires light up), `hoveredNode` (a traced Slice lights its token), `pinned` (the wire whose value label is pinned) | A hover or pin |
 | `useTracedFields()` | `fieldHover` and `fieldPins`: the hovered instruction token and the pinned ones, named by their first field (`rs`; `opcode` for the mnemonic). Pins name fields, so they stay across Step. | A token hover or pin |
 | `useHoverActions()` | The setters for those two, plus `togglePin` and `clearPins` | Never |
@@ -39,39 +39,35 @@ The `Simulator` is an ordinary mutable object; React doesn't know when it change
 
 More on what they carry:
 
-- **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The cycle stays put; the current cycle's snapshot and cycle record are replaced, not pushed.
+- **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
+- **`version`** goes up whenever the current cycle is replaced: Step, Back, Reset, load and set. As part of a React key it replays the "updated" flash. `ComponentNode` also compares it to tell a new cycle from a re-render, so it knows which control chips pulse.
 - **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
-- **`error`** is the message from a Step that threw. `sim.step()` is all or nothing, so the sim is still on the same cycle; Back, Reset and load clear it.
+- **`error`** says which action threw (Step, Reset or `set`) and gives its message. The error box offers Back or Reset, unless Reset is what failed. A failed action makes no cycle, so the Session is still on the same one. Back, load and a Reset that works clear it.
 - **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
 - **`changed`** is what changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`).
 - **`epoch`** goes up on `reset()` and `load()`. `SessionProvider` clears the pinned wire and the field pins when it does; clicking empty canvas clears them too.
 - `useFieldTraces()` (`tracing/fieldLink.ts`) gives only the traces to draw, for the nodes and the canvas; `useFieldLink()` adds which tokens and registers are lit, which follows the canvas hover.
 
-The Back button is disabled from `sim.canBack`; Step from `canStep`. Reset is never disabled, since `reset()` is a no-op at cycle 0.
+The Back button is disabled from `canBack`; Step from `canStep`. Reset is never disabled: at cycle 0 it gives cycle 0 again.
 
 ## Change tracking: `changes.ts`
 
-Lime means "changed on the last clock edge". To know that, the UI keeps one **snapshot** of every output port's value per cycle:
+Lime means "changed on the last clock edge". `changedSince(before, now)` compares the current cycle with the one before it in the `Session`'s list, and gives nothing at cycle 0. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it.
 
-- On creation: one snapshot of cycle 0.
-- `step()`: push a snapshot of the new cycle (`pushCapped`, capped at `HISTORY_SIZE + 1` entries, since older ones can never be compared again).
-- `back()`: pop the last one (`popCapped`).
-- `reset()`: start over with a fresh cycle-0 snapshot.
-
-`changedPorts(history)` compares the last two snapshots. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it. The functions are pure and tested in `test/ui/session/changes.test.ts`. Registers and memory are in the same snapshots: `stateEntries(id, inspect(id))` turns an array state into `id[i]` entries and a Map state into `id[address]` entries, so a word written for the first time counts as changed.
+Registers and memory are compared too: `stateEntries(id, state)` turns an array state into `id[i]` entries and a Map state into `id[address]` entries, so a word written for the first time counts as changed. The functions are pure and tested in `test/ui/session/changes.test.ts`.
 
 ## Cycle records: `cycleRecord.ts`
 
-Cycle records work like the change snapshots: one **cycle record** per cycle, kept next to them in the `Session` (pushed on `step()`, popped on `back()`, restarted on `reset()` and `load()`, with the same cap). The current record feeds the program strip's focus; past records' effects tell the Registers panel which registers were written.
+There is one **cycle record** per cycle in the `Session`'s list. It's worked out from the cycle once, on first use, and kept as long as the cycle is (`perCycle` in `session/perCycle.ts`). The current record feeds the program strip's focus; past records' effects tell the Registers panel which registers were written.
 
-- **`cycleRecord(circuit, sim)`** takes the record for the current cycle *before* its clock edge: the PC, the instruction word and its tokens (`disassembleTokens`), and its **effect**, what the next Step does. Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, and the strip renders nothing.
+- **`cycleRecord(circuit, cycle)`** takes the record for a cycle *before* its clock edge: the PC, the instruction word and its tokens (`disassembleTokens`), and its **effect**, what the next Step does. Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, and the strip renders nothing.
 - The effect is read from the inputs of the components that change on the edge, found without assuming ids: a register write when the RegFile's `regWrite` is 1 (with the load address if the DataMem's `memRead` is also 1), a store when `memWrite` is 1, and for `beq`, taken when the value into the PC's `d` isn't PC + 4.
 - **`formatEffect`** prints it in signed decimal with hex addresses: `$t3 ← 8 (mem[0x0])`, `mem[0x4] ← 3`, `taken → 0x18`, `$zero ← 6 (discarded)`.
 - **`disassembleTokens(word)`** (`src/sim/tools/disassembler.ts`) splits the text into tokens tagged with the instruction field each comes from (`rs`, `rt`, `rd`, `imm`; `opcode`, plus `funct` for R-type mnemonics). The current instruction's tokens use them to link to the datapath (below).
 
 ## Linking the instruction to the datapath: `fieldTrace.ts`, `fieldLink.ts`
 
-- **`traceFields(circuit, sim, version, groups)`** computes several traces together, each a **key** (its token's first field) and the fields it starts from (the mnemonic is `opcode`, plus `funct` for R-type). It gives every traced port the set of keys reaching it. A trace starts at its fields' Slices (`sliceFor` finds them by bit range, fed by the InstrMem) and enters every input its outputs drive that is used this cycle. An output is traced when it depends on a traced input. It carries the keys of its traced *non-control* inputs, plus **`other`** if some non-control input it depends on isn't traced (or, with no non-control inputs, the keys of its traced control inputs). So a trace runs on through every component to where it's consumed on the clock edge: `rs` alone on an `add` goes through the ALU as `rs` + `other`, and `rs` and `rt` together go on as `rs` + `rt` with no `other`. Keys are recomputed from a component's inputs whenever they change (not only added to), so a combination that completes later replaces the `other` it was first given. "Depends on" is `dependencies()` in `tracing/activeWires.ts`, the same rules that decide what's active. An input is an **end** for each key that no traced output depending on it carries on (a clocked input, or a control input). Keys (`TraceKey`: a field or `other`) are listed in `KEY_ORDER`, so stripes are always in the same order. Results are cached per sim version. `test/ui/tracing/fieldTrace.test.ts` checks the stopping points and the combinations.
+- **`traceFields(circuit, cycle, groups)`** computes several traces together, each a **key** (its token's first field) and the fields it starts from (the mnemonic is `opcode`, plus `funct` for R-type). It gives every traced port the set of keys reaching it. A trace starts at its fields' Slices (`sliceFor` finds them by bit range, fed by the InstrMem) and enters every input its outputs drive that is used this cycle. An output is traced when it depends on a traced input. It carries the keys of its traced *non-control* inputs, plus **`other`** if some non-control input it depends on isn't traced (or, with no non-control inputs, the keys of its traced control inputs). So a trace runs on through every component to where it's consumed on the clock edge: `rs` alone on an `add` goes through the ALU as `rs` + `other`, and `rs` and `rt` together go on as `rs` + `rt` with no `other`. Keys are recomputed from a component's inputs whenever they change (not only added to), so a combination that completes later replaces the `other` it was first given. "Depends on" is `dependencies()` in `tracing/activeWires.ts`, the same rules that decide what's active. An input is an **end** for each key that no traced output depending on it carries on (a clocked input, or a control input). Keys (`TraceKey`: a field or `other`) are listed in `KEY_ORDER`, so stripes are always in the same order. Results are kept for the current cycle. `test/ui/tracing/fieldTrace.test.ts` checks the stopping points and the combinations.
 - **`useFieldLink()`** traces the pinned fields plus the hovered one, together, and gives `labelled(keys)` (values are shown where a pinned key is) and `lit(key)`: whether a token is lit, either because its trace is shown or because the hovered wire, port or Slice is on it.
 - **Hues:** each key has a CSS variable, `--trace-<key>` (`hue(key)`). `hueVars(keys)` puts the first hue in `--tc` for CSS to use, and for several keys a striped gradient (`--tc-stripes`, for chip borders) and a split ring (`--tc-ring`, for end markers). `stripes(keys)` gives the dash settings that draw a combined wire as alternating segments: a solid `base` in the first hue plus one dashed overlay per other key. `other` has no hue (`transparent`); when it's present there's no base, so its slots show the wire as it would look untraced. `withSelected(keys)` adds a lime `selected` stripe (before `other`) for a traced wire of the selected node.
 - **`registers`** (from `useFieldLink()`) maps each register named by a lit `rs`/`rt`/`rd` token, read from the current word's bits, to those fields' keys; `RegistersSection` gives that register's chip (or hidden name) the hues with `hueVars`.
@@ -82,8 +78,8 @@ Cycle records work like the change snapshots: one **cycle record** per cycle, ke
 ## End of program: `program.ts`
 
 - **`pcPort(circuit)`** finds the `InstrMem` and follows the wire into its `addr` input back to its driver, which is the PC's output (`pc.q` in MIPS). It doesn't assume the PC's id.
-- **`atProgramEnd(circuit, sim)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
-- **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, sim)`** is true while the DataMem's `memRead` or `memWrite` is 1.
+- **`atProgramEnd(circuit, cycle)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
+- **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, cycle)`** is true while the DataMem's `memRead` or `memWrite` is 1.
 
 ## The canvas: `Canvas.tsx`
 
@@ -109,10 +105,10 @@ The canvas also renders:
 ## The Inspector: `Inspector.tsx`
 
 Shows the selected component's id and registry type name, then a table of every port:
-- **Outputs** show `sim.get("id.port")`.
+- **Outputs** show `cycle.get("id.port")`.
 - **Inputs** show the value of the output that drives them (found from `circuit.wires`), in that output's format, or "unconnected".
 - Clicking a value cycles its format, the same as clicking it on the canvas.
-- If `sim.inspect(id)` returns state, a State table follows: a number (the PC), a `Map` (memory, sorted by address) or an array (register file, as `$0`…`$31`), all in hex.
+- If `cycle.inspect(id)` returns state, a State table follows: a number (the PC), a `Map` (memory, sorted by address) or an array (register file, as `$0`…`$31`), all in hex.
 
 ## Styling: `index.css` and a sheet per folder
 

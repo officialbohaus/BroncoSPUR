@@ -8,13 +8,13 @@ import { cycleRecord, formatEffect, type CycleRecord } from '#src/ui/session/cyc
 /** Runs a program to the end, taking each cycle's row before stepping, as the UI does. */
 function run(words: number[]): CycleRecord[] {
     const sim = new Simulator(mips)
-    sim.load(words)
+    let cycle = sim.start(words)
     const rows: CycleRecord[] = []
     for (let i = 0; i < 100; i++) {
-        const row = cycleRecord(mips, sim)!
+        const row = cycleRecord(mips, cycle)!
         rows.push(row)
         if (!row.tokens) break
-        sim.step()
+        cycle = sim.step(cycle)
     }
     return rows
 }
@@ -43,7 +43,7 @@ describe('cycleRecord', () => {
     })
 
     test('nothing to trace without an InstrMem', () => {
-        expect(cycleRecord(stub, new Simulator(stub))).toBeUndefined()
+        expect(cycleRecord(stub, new Simulator(stub).start())).toBeUndefined()
     })
 })
 

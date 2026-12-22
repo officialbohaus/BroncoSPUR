@@ -6,6 +6,8 @@ import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import type { Circuit } from '#src/sim/types.ts'
 
+const CYCLE_CAP = 1000
+
 // PC counting by 4 and addressing an InstrMem.
 const fetch: Circuit = {
     version: 1,
@@ -36,19 +38,20 @@ describe('pcPort', () => {
 describe('atProgramEnd', () => {
     test('never ends for a circuit without an InstrMem', () => {
         const sim = new Simulator(stub)
-        for (let i = 0; i < 5; i++, sim.step()) expect(atProgramEnd(stub, sim)).toBe(false)
+        let cycle = sim.start()
+        for (let i = 0; i < 5; i++, cycle = sim.step(cycle)) expect(atProgramEnd(stub, cycle)).toBe(false)
     })
 
     test('ends once the PC passes the last loaded word', () => {
         const sim = new Simulator(fetch)
-        sim.load([0x11, 0x22, 0x33])            // words at 0, 4, 8
-        for (let i = 0; i < 3; i++, sim.step()) expect(atProgramEnd(fetch, sim)).toBe(false)
-        expect(sim.get('pc.q')).toBe(12)
-        expect(atProgramEnd(fetch, sim)).toBe(true)
+        let cycle = sim.start([0x11, 0x22, 0x33])            // words at 0, 4, 8
+        for (let i = 0; i < 3; i++, cycle = sim.step(cycle)) expect(atProgramEnd(fetch, cycle)).toBe(false)
+        expect(cycle.get('pc.q')).toBe(12)
+        expect(atProgramEnd(fetch, cycle)).toBe(true)
     })
 
     test('an empty program is already at its end', () => {
-        expect(atProgramEnd(fetch, new Simulator(fetch))).toBe(true)
+        expect(atProgramEnd(fetch, new Simulator(fetch).start())).toBe(true)
     })
 })
 
@@ -63,14 +66,18 @@ describe('circuit lookups', () => {
 
     test('touchesMemory is true exactly while lw or sw is the current instruction', () => {
         const sim = new Simulator(mips)
-        sim.load(demo.words)
+        let cycle = sim.start(demo.words)
         const touched: boolean[] = []
-        while (!atProgramEnd(mips, sim)) { touched.push(touchesMemory(mips, sim)); sim.step() }
+        while (!atProgramEnd(mips, cycle)) {
+            if (cycle.number >= CYCLE_CAP) throw new Error(`didn't finish in ${CYCLE_CAP} cycles`)
+            touched.push(touchesMemory(mips, cycle))
+            cycle = sim.step(cycle)
+        }
         // addi addi add lw beq slt sub sw (the beq skips one)
         expect(touched).toEqual([false, false, false, true, false, false, false, true])
     })
 
     test('touchesMemory is false for a circuit without a DataMem', () => {
-        expect(touchesMemory(stub, new Simulator(stub))).toBe(false)
+        expect(touchesMemory(stub, new Simulator(stub).start())).toBe(false)
     })
 })

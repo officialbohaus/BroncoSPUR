@@ -15,17 +15,20 @@ export interface ComponentDef<S = any> {
     combInputs: string[];
     initState?: () => S
 
+    // the outputs. It only reads the state: cycles already run share it, so neither this,
+    // `clock` nor `set` may ever change the state it's given.
     evaluate(inputs: Values, state: S): Values;
 
-    // return on next edge
+    // return on next edge: new state, never the given state changed
     clock?(inputs: Values, state: S): S;
 
     // for components that hold a program (e.g. InstrMem): build the state that
-    // holds `words`, starting at byte address `base`. Used by Simulator.load().
+    // holds `words`, starting at byte address `base`. Used by Simulator.start().
     load?(words: number[], base: number): S;
 
     // for components a person sets by hand (e.g. SwitchBank): the state after setting
-    // `key` to `value`. Used by Simulator.set(), between clock edges.
+    // `key` to `value`. Used by Simulator.set(), between clock edges. Returns new state,
+    // never the given state changed.
     set?(state: S, key: string, value: number): S;
 }
 

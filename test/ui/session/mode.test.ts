@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { Simulator } from '#src/sim/simulator.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
-import { keyAction, ownsKeys, pressKey, type Clock, type KeyPress } from '#src/ui/session/mode.ts'
+import { keyAction, ownsKeys, pressKey, type KeyPress } from '#src/ui/session/mode.ts'
+import { Session } from '#src/ui/session/session.ts'
 
 const key = (k: string, mods: Partial<KeyPress> = {}): KeyPress =>
     ({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods })
@@ -10,30 +10,21 @@ const key = (k: string, mods: Partial<KeyPress> = {}): KeyPress =>
 const cmdZ = key('z', { metaKey: true })
 const shiftCmdZ = key('Z', { metaKey: true, shiftKey: true })
 
-/** A Clock over a real simulator, as the workbench's Session is. */
-const clockOf = (sim: Simulator): Clock => ({
-    step: () => sim.step(),
-    back: () => sim.back(),
-    get canStep() { return true },
-})
-
 // Story #30, "Switch between simulating and editing". The UI scenarios ("Simulate mode
 // locks the circuit", "Edit mode adds the editing tools and keeps the clock") need
 // Playwright, which isn't set up yet.
 describe('Switch between simulating and editing', () => {
     test('⌘Z never moves the clock', () => {
-        const sim = new Simulator(mips)
-        sim.load(demo.words)
-        for (let i = 0; i < 4; i++) sim.step()
-        const pc = sim.get('pc.q')
-        const regs = [...sim.inspect<number[]>('regs')!]
+        const session = new Session(mips, demo.words)
+        for (let i = 0; i < 4; i++) session.step()
+        const before = session.view.cycle
 
-        expect(pressKey(cmdZ, 'simulate', clockOf(sim))).toBe(true)
-        expect(pressKey(shiftCmdZ, 'simulate', clockOf(sim))).toBe(true)
+        expect(pressKey(cmdZ, 'simulate', session)).toBe(true)
+        expect(pressKey(shiftCmdZ, 'simulate', session)).toBe(true)
 
-        expect(sim.cycle).toBe(4)
-        expect(sim.get('pc.q')).toBe(pc)
-        expect(sim.inspect<number[]>('regs')).toEqual(regs)
+        // cycles are read-only, so the same one means the same number, values and state
+        expect(before.number).toBe(4)
+        expect(session.view.cycle).toBe(before)
     })
 })
 
@@ -66,12 +57,11 @@ describe('keyAction', () => {
 
 describe('pressKey', () => {
     test('→ steps and ← steps back', () => {
-        const sim = new Simulator(mips)
-        sim.load(demo.words)
-        pressKey(key('ArrowRight'), 'edit', clockOf(sim))
-        expect(sim.cycle).toBe(1)
-        pressKey(key('ArrowLeft'), 'edit', clockOf(sim))
-        expect(sim.cycle).toBe(0)
+        const session = new Session(mips, demo.words)
+        pressKey(key('ArrowRight'), 'edit', session)
+        expect(session.view.cycle.number).toBe(1)
+        pressKey(key('ArrowLeft'), 'edit', session)
+        expect(session.view.cycle.number).toBe(0)
     })
 
     test('→ does nothing when Step is disabled', () => {
