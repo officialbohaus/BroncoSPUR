@@ -43,7 +43,7 @@ export type Chip = {
     hasValue: boolean
     /** Whether the value is folded away to a hatched peek. */
     collapsed: boolean
-    /** The output port whose value, format and change state the chip shows. */
+    /** The output port whose format and change state the chip shows: the port itself, or an input's driver. */
     source: string
     /** The port's name on this component, e.g. `sel`. */
     name: string
@@ -78,7 +78,10 @@ export type ChipReads = {
     driverOf(port: string): string | undefined
     /** Whether an output port belongs to a control unit, so its wires are drawn broken and amber. */
     isControl(port: string): boolean
+    /** The value on an output port. */
     valueOf(port: string): number
+    /** The value on an input port, or undefined if it's unconnected. */
+    inputOf(port: string): number | undefined
     formatOf(port: string, width: number): Format
     /** Used this cycle (activeWires.ts). */
     isActive(port: string): boolean
@@ -114,17 +117,18 @@ export function chipsFor(node: NodeSpec, reads: ChipReads, collapsed: ReadonlySe
         const bits = isInput ? inputWidths.get(name) : widths.get(name)
         const source = isInput ? reads.driverOf(port) : port
         const control = isInput && source !== undefined && reads.isControl(source)
+        const current = isInput ? reads.inputOf(port) : reads.valueOf(port)
         const hasValue = isInput ? source !== undefined : showValues
         const isCollapsed = control ? false : isInput ? !collapsed.has(`>${name}`) : collapsed.has(name)
-        const value = hasValue && !isCollapsed && bits !== undefined && source !== undefined
-            ? formatStacked(reads.valueOf(source), bits, reads.formatOf(source, bits)) : undefined
+        const value = hasValue && !isCollapsed && bits !== undefined && source !== undefined && current !== undefined
+            ? formatStacked(current, bits, reads.formatOf(source, bits)) : undefined
         const size = value ? measure(value) : { width: 0, height: 0 }
         const label = control ? source!.split('.')[1] : body?.labels?.[name] ?? name
         return {
             input: isInput, control, hasValue, collapsed: isCollapsed, source: source ?? port,
             // A control chip is lit only while used and nonzero: a 0 control
             // signal (even a multi-bit one like ALUOp) reads as "off", so it stays dim.
-            active: reads.isActive(port) && !(control && reads.valueOf(source!) === 0),
+            active: reads.isActive(port) && !(control && current === 0),
             traced: reads.tracedAt(port),
             name, label, value, port, bits: bits ?? 0, changed: source !== undefined && reads.changed.has(source),
             width: label.length * CHAR + CHIP_PAD + (value ? DIVIDER + size.width : hasValue ? PEEK : 0),

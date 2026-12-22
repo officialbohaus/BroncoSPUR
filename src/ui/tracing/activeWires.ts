@@ -46,7 +46,7 @@ const RULES: Record<string, Uses> = {
 }
 
 /** The inputs one of a component's outputs depends on, given its inputs' values. */
-const depsOf = (type: string, output: string, inputs: Values): string[] =>
+const inputsBehind = (type: string, output: string, inputs: Values): string[] =>
     RULES[type]?.deps?.(output, inputs) ?? Object.keys(inputs)
 
 /** What's in use this cycle. */
@@ -61,7 +61,7 @@ type Activity = {
 function compute(cycle: Cycle): Activity {
     const { components, wires } = cycle.circuit
     const driver = new Map(wires.map(w => [w.to, w.from]))
-    const typeOf = new Map(components.map(c => [c.id, c.type]))
+    const componentType = new Map(components.map(c => [c.id, c.type]))
 
     const used = new Set<string>()
     const liveOutputs = new Set<string>()
@@ -76,13 +76,13 @@ function compute(cycle: Cycle): Activity {
         }
     }
 
-    for (const [id, type] of typeOf) {
+    for (const [id, type] of componentType) {
         const clock = RULES[type]?.clock
         if (clock) markUsed(id, clock(cycle.inputs(id)))
     }
     while (work.length) {
         const [id, output] = work.pop()!.split('.')
-        markUsed(id, depsOf(typeOf.get(id)!, output, cycle.inputs(id)))
+        markUsed(id, inputsBehind(componentType.get(id)!, output, cycle.inputs(id)))
     }
     return { used, live: liveOutputs }
 }
@@ -94,7 +94,7 @@ function compute(cycle: Cycle): Activity {
  */
 export function dependencies(cycle: Cycle, id: string, output: string): string[] {
     const c = cycle.circuit.components.find(c => c.id === id)
-    return c ? depsOf(c.type, output, cycle.inputs(id)) : []
+    return c ? inputsBehind(c.type, output, cycle.inputs(id)) : []
 }
 
 /** The used inputs and live outputs of a cycle. Worked out once per cycle and shared by every wire and node. */

@@ -19,27 +19,27 @@ export function Inspector({ selected }: { selected: string | null }) {
 
     const { inputs, outputs } = describe(component.type, component.params)
 
-    // Inputs show the value of the output that drives them, in that output's format.
-    const row = (p: Port, source: string | undefined) => {
+    const state = cycle.inspect(component.id)
+    const input = (port: string) => cycle.input(`${component.id}.${port}`)
+
+    // `source` is the output whose format and changed state the row shows: an input's driver, or the output itself.
+    const row = (p: Port, source: string | undefined, value: number | undefined) => {
         const format = source ? formatOf(source, p.width) : undefined
         return (
             <tr key={p.name}>
                 <th>{p.name}<span className="port-width">{p.width}</span></th>
                 <td>
-                    {source && format
+                    {source && format && value !== undefined
                         ? <button className={cx('value-button', changed.has(source) && 'changed')} disabled={p.width === 1}
                             title={p.width > 1 ? `${source} — change format` : source}
                             onClick={() => cycleFormat(source, p.width)}>
-                            {formatValue(cycle.get(source), p.width, format)}
+                            {formatValue(value, p.width, format)}
                           </button>
                         : <span className="muted">unconnected</span>}
                 </td>
             </tr>
         )
     }
-
-    const state = cycle.inspect(component.id)
-    const input = (port: string) => cycle.input(`${component.id}.${port}`)
 
     return (
         <div className="inspector">
@@ -50,9 +50,9 @@ export function Inspector({ selected }: { selected: string | null }) {
             <table className="value-table">
                 <tbody>
                     {inputs.length > 0 && <tr className="table-group"><td colSpan={2}>Inputs</td></tr>}
-                    {inputs.map(p => row(p, driverOf(circuit, `${component.id}.${p.name}`)))}
+                    {inputs.map(p => row(p, driverOf(circuit, `${component.id}.${p.name}`), input(p.name)))}
                     {outputs.length > 0 && <tr className="table-group"><td colSpan={2}>Outputs</td></tr>}
-                    {outputs.map(p => row(p, `${component.id}.${p.name}`))}
+                    {outputs.map(p => row(p, `${component.id}.${p.name}`, cycle.get(`${component.id}.${p.name}`)))}
                 </tbody>
             </table>
             {component.type === 'RegFile' && Array.isArray(state)

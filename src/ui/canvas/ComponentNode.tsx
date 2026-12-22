@@ -55,6 +55,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
             return comp !== undefined && isControlSource(comp.type)
         },
         valueOf: port => cycle.get(port),
+        inputOf: port => cycle.input(port),
         formatOf, isActive,
         tracedAt: port => shown?.ports.get(port) ?? [],
         changed,
@@ -65,7 +66,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     // re-created); a new value while staying used pulses: a strong amber glow that settles.
     // The previous step's state is kept with the "state from previous renders" pattern.
     const controlNow = Object.fromEntries(Object.values(chips).flat()
-        .filter(c => c.control).map(c => [c.port, `${c.active ? 1 : 0}:${cycle.get(c.source)}`]))
+        .filter(c => c.control).map(c => [c.port, `${c.active ? 1 : 0}:${cycle.input(c.port)}`]))
     const controlKey = JSON.stringify(controlNow)
     const [controlTrack, setControlTrack] = useState({ version, now: controlKey, prev: controlKey })
     if (controlTrack.version !== version) setControlTrack({ version, now: controlKey, prev: controlTrack.now })

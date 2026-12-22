@@ -106,7 +106,7 @@ The canvas also renders:
 
 Shows the selected component's id and registry type name, then a table of every port:
 - **Outputs** show `cycle.get("id.port")`.
-- **Inputs** show the value of the output that drives them (found from `circuit.wires`), in that output's format, or "unconnected".
+- **Inputs** show `cycle.input("id.port")`, in the format of the output that drives them (`driverOf`), or "unconnected".
 - Clicking a value cycles its format, the same as clicking it on the canvas.
 - If `cycle.inspect(id)` returns state, a State table follows: a number (the PC), a `Map` (memory, sorted by address) or an array (register file, as `$0`…`$31`), all in hex.
 

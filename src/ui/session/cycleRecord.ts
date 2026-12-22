@@ -25,7 +25,7 @@ export type CycleRecord = {
     word: number | null
     /** The instruction at the PC as tokens, or null past the end of the program. */
     tokens: Token[] | null
-    /** What the next Step does, or null when it writes nothing and isn't a branch. */
+    /** What the next Step does, or null when it writes nothing and isn't a branch, or is a `beq` that can't branch (see `effectOf`). */
     effect: Effect | null
 }
 
