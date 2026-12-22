@@ -71,7 +71,7 @@ function need<T>(value: T | null, hook: string): T {
 /** The Session: its actions (step, back, reset, load, set, dismissError) and its circuit. Never re-renders the caller. */
 export const useSession = (): Session => need(useContext(SessionContext), 'useSession()')
 
-/** The current cycle's view (sim, version, changed, records, canStep, error). Re-renders the caller on every Session change. */
+/** The current cycle's view (cycle, version, changed, records, canStep, canBack, error). Re-renders the caller on every Session change. */
 export function useCycle(): CycleView {
     const session = useSession()
     return useSyncExternalStore(session.subscribe, () => session.cycle)

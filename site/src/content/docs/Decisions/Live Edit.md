@@ -22,11 +22,11 @@ Undo and Redo look different from Back and Step and are used differently:
 | Undo / Redo | curved arrows | ⌘Z / ⇧⌘Z | changes to the circuit |
 | Back / Step | ⏮ ⏭ | ← / → | clock cycles |
 
-⌘Z never moves the clock. The rule a novice learns: **if it's saved in the circuit file, Undo covers it; if it's the clock or a value, Back covers it.** Setting a register or memory word by hand (`Simulator.set`) changes a value, so it belongs to the clock side and isn't undoable.
+⌘Z never moves the clock. The rule a novice learns: **if it's saved in the circuit file, Undo covers it; if it's the clock or a value, Back covers it.** Setting a register or memory word by hand (`Session.set`) changes a value, so it belongs to the clock side and isn't undoable.
 
 ## Revisions
 
-> Brad's working name for this was **snapshot**. The code and docs already use "snapshot" for the state saved for one cycle (`Session` in `src/ui/session/session.ts`, `changes.ts`, [Simulation Semantics](Simulation%20Semantics.md)), so this note calls it a **revision**. _(Amended in #84: `SimContext` became `Session`.)_
+> Brad's working name for this was **snapshot**. The code and docs already use "snapshot" for the state saved for one cycle (`Session` in `src/ui/session/session.ts`, `changes.ts`, [Simulation Semantics](Simulation%20Semantics.md)), so this note calls it a **revision**. _(Amended in #84: `SimContext` became `Session`. Amended in #138: the state saved for one cycle is now just the **cycle**, a read-only object, and "snapshot" is no longer used.)_
 
 A **revision** is one version of the circuit's behaviour together with the cycle history it produced, from the cycle where it began to the last cycle stepped under it.
 
@@ -64,7 +64,7 @@ This includes a param change that the carried state no longer fits, for example 
 
 ## History storage
 
-The single ring buffer becomes a **stack of per-revision cycle arrays**. Revision undo pops the top revision onto the redo stack, which keeps its cycles, so redo just pushes it back. One memory cap (about 1000 cycles) is shared by all revisions. When it's reached the oldest cycles go first, and a revision left with no cycles is merged away.
+The `Session`'s single list of cycles (#138; a ring buffer when this was decided) becomes a **stack of per-revision cycle arrays**. Revision undo pops the top revision onto the redo stack, which keeps its cycles, so redo just pushes it back. One memory cap (about 1000 cycles) is shared by all revisions. When it's reached the oldest cycles go first, and a revision left with no cycles is merged away.
 
 ## Scope
 

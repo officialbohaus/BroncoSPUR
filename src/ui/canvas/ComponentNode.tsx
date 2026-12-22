@@ -31,7 +31,7 @@ const BODY = '#body'
 export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) {
     const { visual, id, params, type } = data
     const { circuit } = useSession()
-    const { sim, version, changed } = useCycle()
+    const { cycle, version, changed } = useCycle()
     const { setHoveredPort } = useHoverActions()
     const { formatOf, cycleFormat } = useFormats()
     const shown = useFieldTraces()
@@ -39,7 +39,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     const bodyDef = bodyFor(type)
     const node = { ...data, body: bodyDef }
     // Active data (used this cycle) is white, inactive gray, changed lime.
-    const act = activity(circuit, sim, version)
+    const act = activity(circuit, cycle)
     const isActive = (port: string) => isActivePort(act, port)
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
     const toggle = (name: string) => setCollapsed(c => {
@@ -54,7 +54,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
             const comp = componentOf(circuit, port)
             return comp !== undefined && isControlSource(comp.type)
         },
-        valueOf: port => sim.get(port),
+        valueOf: port => cycle.get(port),
         formatOf, isActive,
         tracedAt: port => shown?.ports.get(port) ?? [],
         changed,
@@ -65,7 +65,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
     // re-created); a new value while staying used pulses: a strong amber glow that settles.
     // The previous step's state is kept with the "state from previous renders" pattern.
     const controlNow = Object.fromEntries(Object.values(chips).flat()
-        .filter(c => c.control).map(c => [c.port, `${c.active ? 1 : 0}:${sim.get(c.source)}`]))
+        .filter(c => c.control).map(c => [c.port, `${c.active ? 1 : 0}:${cycle.get(c.source)}`]))
     const controlKey = JSON.stringify(controlNow)
     const [controlTrack, setControlTrack] = useState({ version, now: controlKey, prev: controlKey })
     if (controlTrack.version !== version) setControlTrack({ version, now: controlKey, prev: controlTrack.now })
@@ -77,12 +77,12 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
 
     const input = (port: string) => {
         const src = driverOf(circuit, `${id}.${port}`)
-        return src === undefined ? undefined : sim.get(src)
+        return src === undefined ? undefined : cycle.get(src)
     }
     // BODY in `collapsed` means toggled away from the body's starting state.
     const bodyCollapsed = (bodyDef?.startCollapsed ?? false) !== collapsed.has(BODY)
     const bodySize = !bodyDef ? undefined
-        : typeof bodyDef.size === 'function' ? bodyDef.size({ id, params: params ?? {}, collapsed: bodyCollapsed, state: sim.inspect(id), input }) : bodyDef.size
+        : typeof bodyDef.size === 'function' ? bodyDef.size({ id, params: params ?? {}, collapsed: bodyCollapsed, state: cycle.inspect(id), input }) : bodyDef.size
     // Content can make a node wider than minWidth, so top/bottom ports centre on the grid
     // line nearest the middle of its measured width.
     const measuredWidth = useStore(st => st.nodeLookup.get(id)?.measured?.width)
@@ -143,7 +143,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
             {bodyDef ? <bodyDef.Body id={id} params={params ?? {}} input={input} height={height} portY={portY} portX={portX} isActive={isActive}
                 box={{ width: layout.width, padLeft: pad.left, padRight: pad.right }}
                 collapsed={bodyCollapsed} onToggle={() => toggle(BODY)}
-                state={sim.inspect(id)} isChanged={key => changed.has(key)} version={version} /> : <>
+                state={cycle.inspect(id)} isChanged={key => changed.has(key)} version={version} /> : <>
                 {visual.form === 'card' && visual.icon && <span className="node-icon"><Icon name={visual.icon} size="1.25rem" /></span>}
                 <span className="node-text">
                     <span className="node-title">{id}</span>

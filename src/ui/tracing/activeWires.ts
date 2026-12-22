@@ -12,7 +12,7 @@
 // Production version: this belongs on ComponentDef (e.g. `uses(inputs)`), next to
 // `evaluate`, so each component states its own dependencies.
 import { describe } from '#src/sim/library.ts'
-import type { Simulator } from '#src/sim/simulator.ts'
+import type { Cycle } from '#src/sim/cycle.ts'
 import type { Circuit, Values } from '#src/sim/types.ts'
 
 /** How one component type uses its inputs. */
@@ -54,14 +54,14 @@ type Activity = {
 }
 
 /** Marks the clock-edge inputs used, then walks back through drivers and their dependencies. */
-function compute(circuit: Circuit, sim: Simulator): Activity {
+function compute(circuit: Circuit, cycle: Cycle): Activity {
     const driver = new Map(circuit.wires.map(w => [w.to, w.from]))
     const comps = new Map(circuit.components.map(c => [c.id, { ...c, ports: describe(c.type, c.params) }]))
     const valuesOf = (id: string): Values => {
         const v: Values = {}
         for (const p of comps.get(id)!.ports.inputs) {
             const src = driver.get(`${id}.${p.name}`)
-            v[p.name] = src === undefined ? 0 : sim.get(src)
+            v[p.name] = src === undefined ? 0 : cycle.get(src)
         }
         return v
     }
@@ -97,7 +97,7 @@ function compute(circuit: Circuit, sim: Simulator): Activity {
  * as above: a mux only its `sel` and selected input, and so on). Field tracing
  * (fieldTrace.ts) uses it to follow a value forward.
  */
-export function dependencies(circuit: Circuit, sim: Simulator, id: string, output: string): string[] {
+export function dependencies(circuit: Circuit, cycle: Cycle, id: string, output: string): string[] {
     const c = circuit.components.find(c => c.id === id)
     if (!c) return []
     const inputs = describe(c.type, c.params).inputs.map(p => p.name)
@@ -106,22 +106,22 @@ export function dependencies(circuit: Circuit, sim: Simulator, id: string, outpu
     const v: Values = {}
     for (const name of inputs) {
         const src = circuit.wires.find(w => w.to === `${id}.${name}`)?.from
-        v[name] = src === undefined ? 0 : sim.get(src)
+        v[name] = src === undefined ? 0 : cycle.get(src)
     }
     return deps(output, v)
 }
 
-// One computation per sim version, shared by every wire and node.
-let cache: { sim: Simulator; version: number; activity: Activity } | undefined
+// One computation per cycle, shared by every wire and node.
+let cache: { cycle: Cycle; activity: Activity } | undefined
 
-/** The used inputs and live outputs this cycle. Computed once per sim version and shared. */
-export function activity(circuit: Circuit, sim: Simulator, version: number): Activity {
-    if (cache?.sim !== sim || cache.version !== version) cache = { sim, version, activity: compute(circuit, sim) }
+/** The used inputs and live outputs this cycle. Computed once per cycle and shared. */
+export function activity(circuit: Circuit, cycle: Cycle): Activity {
+    if (cache?.cycle !== cycle) cache = { cycle, activity: compute(circuit, cycle) }
     return cache.activity
 }
 
 /** Every input port ("id.port") that is used this cycle. */
-export const activeInputs = (circuit: Circuit, sim: Simulator, version: number) => activity(circuit, sim, version).used
+export const activeInputs = (circuit: Circuit, cycle: Cycle) => activity(circuit, cycle).used
 
 /** Whether a port is active: an input that is used, or an output that something uses. */
 export const isActivePort = (a: Activity, port: string) => a.used.has(port) || a.live.has(port)

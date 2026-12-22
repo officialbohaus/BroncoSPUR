@@ -16,11 +16,11 @@ const PcPointer = () => <><span className="listing-pointer-pc">PC</span>▶</>
  */
 export function Listing({ pc }: { pc: number }) {
     const { circuit } = useSession()
-    const { sim } = useCycle()
+    const { cycle } = useCycle()
     const scroller = useRef<HTMLDivElement>(null)
     const marker = useRef<HTMLDivElement>(null)
     const imem = pcPort(circuit)?.imem
-    const program = [...(imem ? sim.inspect<Map<number, number>>(imem) ?? new Map<number, number>() : new Map<number, number>())]
+    const program = [...(imem ? cycle.inspect<Map<number, number>>(imem) ?? new Map<number, number>() : new Map<number, number>())]
         .sort(([a], [b]) => a - b)
     const ended = program.length === 0 || pc > program[program.length - 1][0]
 

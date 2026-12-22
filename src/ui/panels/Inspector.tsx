@@ -11,7 +11,7 @@ const hex32 = (v: number) => formatValue(v, 32, 'hex')
 /** The selected node's registry name and id, every port's value, and its state if it has any. */
 export function Inspector({ selected }: { selected: string | null }) {
     const { circuit } = useSession()
-    const { sim, changed } = useCycle()
+    const { cycle, changed } = useCycle()
     const { formatOf, cycleFormat } = useFormats()
     const component = selected ? circuit.components.find(c => c.id === selected) : undefined
     if (!component) return <p className="panel-empty">Select a component on the canvas.</p>
@@ -30,7 +30,7 @@ export function Inspector({ selected }: { selected: string | null }) {
                         ? <button className={cx('value-button', changed.has(source) && 'changed')} disabled={p.width === 1}
                             title={p.width > 1 ? `${source} — change format` : source}
                             onClick={() => cycleFormat(source, p.width)}>
-                            {formatValue(sim.get(source), p.width, format)}
+                            {formatValue(cycle.get(source), p.width, format)}
                           </button>
                         : <span className="muted">unconnected</span>}
                 </td>
@@ -38,10 +38,10 @@ export function Inspector({ selected }: { selected: string | null }) {
         )
     }
 
-    const state = sim.inspect(component.id)
+    const state = cycle.inspect(component.id)
     const input = (port: string) => {
         const src = driverOf(port)
-        return src === undefined ? undefined : sim.get(src)
+        return src === undefined ? undefined : cycle.get(src)
     }
 
     return (

@@ -18,6 +18,8 @@ Then `settle()` runs once. This is real edge-triggered behavior: the order of co
 
 Before each `step()`, a snapshot of the `state` map is saved with `structuredClone`. `back()` restores that snapshot and then settles. Wire values are never stored, because they can always be recomputed from state. History is capped at about 1000 cycles. *Revised 2026-12-09:* with live edit, history becomes a stack of per-revision cycle arrays sharing that cap; see [Live Edit](Live%20Edit.md).
 
+*Revised 2026-12-22 (#138):* each cycle is a finished, read-only `Cycle` holding its values and state, and a step makes a new one instead of changing the last. Back returns to the earlier `Cycle` itself, so nothing is copied or settled again. The `Session` in the UI keeps the list, still capped at 1000 cycles back, and the simulator keeps none. In exchange, a component must never change the state it's given; a test checks every one.
+
 ## Memory and register file
 
 - **InstrMem / DataMem:** state is a sparse `Map<address, word>`. Addresses are byte addresses, and only word-aligned access is allowed: a misaligned address is a sim error. There is no byte or half-word access. DataMem writes on the clock edge.

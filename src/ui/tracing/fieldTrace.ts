@@ -17,7 +17,7 @@
 // Control to its signals and stops at the ports they drive. Where a key stops is an end
 // for that key.
 import { describe } from '#src/sim/library.ts'
-import type { Simulator } from '#src/sim/simulator.ts'
+import type { Cycle } from '#src/sim/cycle.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
 import type { Circuit } from '#src/sim/types.ts'
 import { activity, dependencies } from './activeWires.ts'
@@ -83,15 +83,15 @@ const ordered = <K extends TraceKey>(keys: Iterable<K>): K[] => {
     return KEY_ORDER.filter(k => set.has(k)) as K[]
 }
 
-// Traces per sim version, shared by every wire and node that asks.
-let cache: { sim: Simulator; version: number; traces: Map<string, Traces> } | undefined
+// Traces for the current cycle, shared by every wire and node that asks.
+let cache: { cycle: Cycle; traces: Map<string, Traces> } | undefined
 
-/** Several traces together, combining where they meet. Cached per sim version. */
-export function traceFields(circuit: Circuit, sim: Simulator, version: number, groups: readonly TraceGroup[]): Traces {
-    if (cache?.sim !== sim || cache.version !== version) cache = { sim, version, traces: new Map() }
+/** Several traces together, combining where they meet. Cached for the current cycle. */
+export function traceFields(circuit: Circuit, cycle: Cycle, groups: readonly TraceGroup[]): Traces {
+    if (cache?.cycle !== cycle) cache = { cycle, traces: new Map() }
     const key = groups.map(g => `${g.key}:${g.fields.join('+')}`).join(',')
     let t = cache.traces.get(key)
-    if (!t) cache.traces.set(key, t = compute(circuit, sim, version, groups))
+    if (!t) cache.traces.set(key, t = compute(circuit, cycle, groups))
     return t
 }
 
@@ -100,8 +100,8 @@ export function traceFields(circuit: Circuit, sim: Simulator, version: number, g
  * worklist of ports whose keys changed, re-evaluating a component's outputs whenever
  * one of its inputs changes, until nothing does. Then finds the ends.
  */
-function compute(circuit: Circuit, sim: Simulator, version: number, groups: readonly TraceGroup[]): Traces {
-    const act = activity(circuit, sim, version)
+function compute(circuit: Circuit, cycle: Cycle, groups: readonly TraceGroup[]): Traces {
+    const act = activity(circuit, cycle)
     const comps = new Map(circuit.components.map(c => [c.id, c]))
     const driver = new Map(circuit.wires.map(w => [w.to, w.from]))
     const consumers = new Map<string, string[]>()
@@ -114,7 +114,7 @@ function compute(circuit: Circuit, sim: Simulator, version: number, groups: read
         const c = comps.get(id)!
         return describe(c.type, c.params).outputs.map(p => `${id}.${p.name}`)
     }
-    const depsOf = (out: string) => dependencies(circuit, sim, idOf(out), nameOf(out)).map(d => `${idOf(out)}.${d}`)
+    const depsOf = (out: string) => dependencies(circuit, cycle, idOf(out), nameOf(out)).map(d => `${idOf(out)}.${d}`)
 
     // Keys per port, recomputed from a component's inputs whenever they change rather
     // than only added to, so a combination that completes later (rt reaching the ALU

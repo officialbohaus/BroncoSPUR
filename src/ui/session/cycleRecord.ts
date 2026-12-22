@@ -1,11 +1,10 @@
 // A cycle record: one per cycle, with the PC, the instruction and its effect (Decisions/UI,
 // "Program strip"). A row is taken while its cycle is current, before the clock edge,
 // so its effect is what Step is about to do: the program strip's focus shows the
-// current record, and past records tell which registers have been written. The UI keeps one
-// record per cycle next to its change snapshots (the Session, session.ts): step() pushes, back()
-// pops, reset() starts over.
+// current record, and past records tell which registers have been written. The Session
+// (session.ts) works one out for each cycle it keeps.
 import { toSigned } from '#src/sim/bits.ts'
-import type { Simulator } from '#src/sim/simulator.ts'
+import type { Cycle } from '#src/sim/cycle.ts'
 import { disassembleTokens, REG_NAMES, type Token } from '#src/sim/tools/disassembler.ts'
 import type { Circuit } from '#src/sim/types.ts'
 import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId } from './program.ts'
@@ -19,7 +18,7 @@ type Effect =
 
 /** One cycle of the program as the strip shows it, taken while the cycle is current (before its clock edge). */
 export type CycleRecord = {
-    /** The sim's cycle number. */
+    /** The cycle's number. */
     cycle: number
     /** The PC's value. */
     pc: number
@@ -32,17 +31,17 @@ export type CycleRecord = {
 }
 
 /**
- * The row for the sim's current cycle, or undefined for a circuit without an
+ * The row for a cycle, or undefined for a circuit without an
  * InstrMem (nothing to trace).
  */
-export function cycleRecord(circuit: Circuit, sim: Simulator): CycleRecord | undefined {
+export function cycleRecord(circuit: Circuit, cycle: Cycle): CycleRecord | undefined {
     const p = pcPort(circuit)
     if (!p) return undefined
-    const pc = sim.get(p.pc)
-    if (atProgramEnd(circuit, sim)) return { cycle: sim.cycle, pc, word: null, tokens: null, effect: null }
-    const word = sim.get(`${p.imem}.instr`)
+    const pc = cycle.get(p.pc)
+    if (atProgramEnd(circuit, cycle)) return { cycle: cycle.number, pc, word: null, tokens: null, effect: null }
+    const word = cycle.get(`${p.imem}.instr`)
     const tokens = disassembleTokens(word)
-    return { cycle: sim.cycle, pc, word, tokens, effect: effectOf(circuit, sim, pc, tokens) }
+    return { cycle: cycle.number, pc, word, tokens, effect: effectOf(circuit, cycle, pc, tokens) }
 }
 
 /**
@@ -51,11 +50,11 @@ export function cycleRecord(circuit: Circuit, sim: Simulator): CycleRecord | und
  * RegFile's `regWrite` is 1, a store when the DataMem's `memWrite` is 1, and for `beq`,
  * whether the PC's next value is anything but PC + 4.
  */
-function effectOf(circuit: Circuit, sim: Simulator, pc: number, tokens: Token[]): Effect | null {
+function effectOf(circuit: Circuit, cycle: Cycle, pc: number, tokens: Token[]): Effect | null {
     // The value on an input port this cycle (0 if nothing drives it).
     const input = (port: string) => {
         const src = driverOf(circuit, port)
-        return src === undefined ? 0 : sim.get(src)
+        return src === undefined ? 0 : cycle.get(src)
     }
     const regs = regFileId(circuit)
     const dmem = dataMemId(circuit)

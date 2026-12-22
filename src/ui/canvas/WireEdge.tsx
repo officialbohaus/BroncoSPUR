@@ -33,7 +33,7 @@ import { cx } from '../shared/cx.ts'
 export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const { id, source, target, data, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = props
     const { circuit } = useSession()
-    const { sim, version, changed } = useCycle()
+    const { cycle, changed } = useCycle()
     const { pinned, hovered, hoveredPort } = useCanvasHover()
     const { formatOf, cycleFormat } = useFormats()
     const { routes, hops } = useRoutes()
@@ -48,7 +48,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     if (!data) return null
 
     const { from, width, control } = data
-    const value = sim.get(from)
+    const value = cycle.get(from)
     const format = formatOf(from, width)
     const text = formatStacked(value, width, format)
     const isPinned = pinned === id
@@ -66,7 +66,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
         <ControlBreak id={id}
             source={{ x: sourceX, y: sourceY }} sourcePosition={sourcePosition}
             target={{ x: targetX, y: targetY }} targetPosition={targetPosition}
-            lit={lit || selected} traceColor={traced ? hue(keys[0]) : undefined} active={activeInputs(circuit, sim, version).has(id) && value !== 0} />
+            lit={lit || selected} traceColor={traced ? hue(keys[0]) : undefined} active={activeInputs(circuit, cycle).has(id) && value !== 0} />
     )
     const at = { transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }
 
@@ -74,7 +74,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     // cycle (tracing/activeWires.ts), and faint gray otherwise. Hovering, a pin or a
     // selected node wins.
     const stroke = hot || lit ? 'var(--wire-hot)'
-        : activeInputs(circuit, sim, version).has(id) ? 'var(--wire-active)' : 'var(--wire-faint)'
+        : activeInputs(circuit, cycle).has(id) ? 'var(--wire-active)' : 'var(--wire-faint)'
     // A pinned field trace labels its wires with their values (no format toggle there).
     const label = hot || (traced && link.labelled(keys))
 

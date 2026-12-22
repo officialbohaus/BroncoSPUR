@@ -23,7 +23,7 @@ flowchart TB
 
     subgraph sim["Simulator · src/sim/"]
         direction TB
-        build["<b>new Simulator(circuit)</b><br/>simulator.ts"]
+        build["<b>new Simulator(circuit)</b><br/>simulator.ts · cycle.ts"]
         prep["library[type](params) for each component<br/>wires → driver map<br/>topological order"]
         settle["settle()"]
         build --> prep --> settle
@@ -37,11 +37,11 @@ flowchart TB
         toFlow -->|"nodes + edges"| canvas --> routes
     end
 
-    session(["<b>Session</b> · src/ui/session/<br/>owns the Simulator and its histories"])
+    session(["<b>Session</b> · src/ui/session/<br/>owns the Simulator and the list of cycles"])
 
     file -->|"components + wires<br/>(layout ignored)"| build
     file -->|"all of it"| toFlow
-    settle <-->|"step · back · reset<br/>get('alu.out') · inspect('pc')"| session
+    settle <-->|"start · step · set · reset<br/>each returns a read-only Cycle"| session
     routes -->|"reads the cycle;<br/>re-renders when it changes"| session
 
     classDef seam stroke-width:3px
@@ -80,10 +80,11 @@ flowchart TB
     - index.ts the templates the header's circuit picker offers, with their programs
   - ui/
     - session/
-      - session.ts the Session: owns the Simulator and its histories; step/back/reset/load/set
+      - session.ts the Session: owns the Simulator and the list of cycles; step/back/reset/load/set
       - SessionContext.ts the hooks: useSession, useCycle, useCanvasHover, useTracedFields, useHoverActions, useFormats
       - SessionProvider.tsx provides the Session and the shared hover, pin and format state
-      - changes.ts per-cycle snapshots: what changed on the last clock edge
+      - perCycle.ts works something out once per cycle
+      - changes.ts what changed on the last clock edge
       - cycleRecord.ts one cycle record per cycle: PC, instruction tokens, what Step will do
       - program.ts finds the PC, RegFile and DataMem; end of program; memory access
       - mode.ts Simulate and Edit modes
@@ -151,7 +152,7 @@ flowchart TB
 
 | Page | Covers |
 |---|---|
-| [Simulator](Simulator.md) | How a circuit is built, settled, stepped, rewound and reset; history; errors |
+| [Simulator](Simulator.md) | How a circuit is built, settled, stepped and reset; read-only cycles; errors |
 | [Adding a Component](Adding%20a%20Component.md) | How to add a component type: the file, its doc comment, the UI entry, and the generated index and reference behind it |
 | [Component Reference](Component%20Reference.md) | Generated: every component type's params, defaults, ports and examples |
 | [Component Library](Component%20Library.md) | What a component is, the library, `describe()`, [param](../Glossary.md#param) checking, the bit helpers and the types |

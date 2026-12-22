@@ -31,10 +31,11 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 | File | Covers |
 |---|---|
-| `simulator.test.ts` | Running small circuits; the two-phase clock; `back`/`canBack`; `reset`; the history cap and ring-buffer wrap-around; `get`; `inspect`. Details in [Simulator](Simulator.md). |
+| `simulator.test.ts` | Running small circuits; the two-phase clock; `reset`; `get`; `input`; `inspect`; a throwing step; `set`. Details in [Simulator](Simulator.md). |
 | `alu.test.ts` | The P&H codes, ports, each operation, wrapping, unsigned results below zero, signed `slt` (also at narrower widths), `zero` as `beq` uses it, unknown codes throwing |
 | `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
-| `memory.test.ts` | `InstrMem` and `load()`: reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, Back across a program, reloading, unsigned words, and circuits with zero or two program-holding components |
+| `memory.test.ts` | `InstrMem` and programs (`start(words)`): reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, reloading, unsigned words, and circuits with zero or two program-holding components |
+| `readOnly.test.ts` | Every stateful component in the library returns new state and never changes the state it's given |
 | `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
 | `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
 | `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
@@ -68,7 +69,9 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `files/layout.test.ts` | A layout written into a circuit (`withLayout`): rounded, keeping what an entry doesn't give (rotation), unknown ids and wires dropped, bend points replaced as a whole with no `wires` when none are left; download and display file names |
 | `canvas/defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
 | `shared/format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
-| `session/changes.test.ts` | Change snapshots: cycle 0, a step, a cycle looking the same after Back, the cap, and the stub's real PC path |
+| `session/changes.test.ts` | What changed between two cycles: nothing at cycle 0, the stub's real PC path, and registers and memory words, new addresses included |
+| `session/history.test.ts` | The list of cycles: stepping leaves earlier cycles alone, Back returns to the same cycle, a failed step adds none; Back in all its orders; the Back limit; Reset, also past the limit |
+| `session/perCycle.test.ts` | An answer is worked out once per cycle |
 | `session/program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
 | `canvas/portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
 | `files/layoutSource.test.ts` | Copy layout's output: aligned columns, rounding, rotation, a `wires` block for bend points (in wire order, only when there are some), a real template, and a round trip back to positions and bend points |

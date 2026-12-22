@@ -3,43 +3,42 @@ import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/templates/stub.ts'
 
 // The stub with its mux select switched to 1, to drive the pc + 8 path.
-const withSel1 = () => {
-    const sim = new Simulator(stub)
-    sim.set('control', 'sel', 1)
-    return sim
-}
+const withSel1 = (sim: Simulator) => sim.set(sim.start(), 'control', 'sel', 1)
 
 describe('stub template', () => {
     test('builds a valid simulator', () => {
-        expect(() => new Simulator(stub)).not.toThrow()
+        expect(() => new Simulator(stub).start()).not.toThrow()
     })
 
     test('counts by 4 with sel = 0 (pc + 4 through the adder)', () => {
         const sim = new Simulator(stub)
+        let cycle = sim.start()
         for (let i = 0; i < 5; i++) {
-            expect(sim.get('pc.q')).toBe(i * 4)
-            expect(sim.get('pcAdd.sum')).toBe((i + 1) * 4)
-            sim.step()
+            expect(cycle.get('pc.q')).toBe(i * 4)
+            expect(cycle.get('pcAdd.sum')).toBe((i + 1) * 4)
+            cycle = sim.step(cycle)
         }
     })
 
     test('counts by 8 with sel = 1 (pc + 8 through the ALU)', () => {
-        const sim = withSel1()
+        const sim = new Simulator(stub)
+        let cycle = withSel1(sim)
         for (let i = 0; i < 5; i++) {
-            expect(sim.get('pc.q')).toBe(i * 8)
-            expect(sim.get('alu.out')).toBe((i + 1) * 8)
-            sim.step()
+            expect(cycle.get('pc.q')).toBe(i * 8)
+            expect(cycle.get('alu.out')).toBe((i + 1) * 8)
+            cycle = sim.step(cycle)
         }
     })
 
     test('flipping sel mid-run changes the step size from the next edge on', () => {
         const sim = new Simulator(stub)
-        sim.step(); sim.step()                   // pc = 8
-        sim.set('control', 'sel', 1)
-        expect(sim.get('pc.q')).toBe(8)          // setting a switch isn't a clock edge
-        expect(sim.get('mux.out')).toBe(16)
-        sim.step()
-        expect(sim.get('pc.q')).toBe(16)
+        let cycle = sim.start()
+        cycle = sim.step(cycle); cycle = sim.step(cycle)                   // pc = 8
+        cycle = sim.set(cycle, 'control', 'sel', 1)
+        expect(cycle.get('pc.q')).toBe(8)          // setting a switch isn't a clock edge
+        expect(cycle.get('mux.out')).toBe(16)
+        cycle = sim.step(cycle)
+        expect(cycle.get('pc.q')).toBe(16)
     })
 
     describe('layout', () => {

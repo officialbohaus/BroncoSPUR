@@ -1,8 +1,19 @@
 import { trunc } from "./bits.ts";
+import { Cycle, type Wiring } from "./cycle.ts";
 import { library } from "./library.ts";
 import { checkParams } from "./params.ts";
 import type { Circuit, ComponentDef, Port, PortType, Values, Wire } from "./types.ts";
 
+/**
+ * The machine that runs one circuit: it checks and orders the circuit once, then turns one
+ * {@link Cycle} into the next. It holds no current cycle and no history: `start`, `step`,
+ * `set` and `reset` each return a new Cycle and leave the one they were given as it was.
+ * @example
+ * const sim = new Simulator(circuit)
+ * let cycle = sim.start()
+ * cycle = sim.step(cycle)
+ * cycle.get('pc.q')
+ */
 export class Simulator {
 
     /**
@@ -11,21 +22,12 @@ export class Simulator {
      */
     private defs = new Map<string, ComponentDef>();
     /**
-     * Manages known states at current stage of simulator. Similar to `defs`, referencing
-     * `state.get(id)` will return the current state of the `id` component if it has state.
-     */
-    private state = new Map<string, any>();
-    /**
      * Manages all ports of components within this circuit. Because ports exist only on components, 
      * ports are accessed with the `id` of the component, and the `name` of the port to be accessed.
      * As such, port information is retrieved through `ports.get('id.portname')`.
      * @returns object {port: {@link Port}, type: {@link PortType}}
      */
     private ports = new Map<string, {port: Port, type: PortType}>()
-    /**
-     * Stores active value of component outputs. Value is accessed via `values.get('id.portname')`
-     */
-    private values = new Map<string, number>();
     /**
      * The map relating destination ports to source ports. Calling `driver.get('id.portname')` will return the 
      * `id.portname` that "drives", or provides input value-- if any. A port may only have 1 or 0 drivers.
@@ -39,21 +41,14 @@ export class Simulator {
      */
     private order: string[]
 
-    /**
-     * History of the execution within this simulator. The top of the stack is the second most recently
-     * executed `settle()`
-     */
-    private history: (SimState | null)[]
+    /** The circuit as given, which every cycle carries. */
+    private readonly circuit: Circuit
 
-    private initSimState: SimState
-
-    private historyBalance: number
-
-    readonly HISTORY_SIZE: number
-
-    
-
-    cycle: number
+    /** How the ports connect, for the cycles to read inputs by. */
+    private readonly wiring: Wiring = {
+        typeOf: port => this.ports.get(port)?.type,
+        driverOf: input => this.driver.get(input),
+    }
 
     /**
      * 
@@ -69,24 +64,18 @@ export class Simulator {
      *      { id: 'add', type: 'Adder' } ],
      *  wires: [
      *      { from: 'pc.q', to: 'add.a' },
-     *      { id: 'four.out', to: 'add.b' },
+     *      { from: 'four.out', to: 'add.b' },
      *      { from: 'add.sum', to: 'pc.d' } ]
      * }</caption>
      * @see {@link Circuit}
      * @see {@link ComponentInstance}
      * @see {@link Wire}
      */
-    constructor(circuit: Circuit, history_buffer_length: number = 1000) {
+    constructor(circuit: Circuit) {
+        this.circuit = circuit
         this.instantiate(circuit)
         this.connect(circuit)
         this.order = this.topoSort()
-        this.history = []
-        this.settle()
-        this.cycle = 0
-        this.HISTORY_SIZE = history_buffer_length
-        this.historyBalance = this.HISTORY_SIZE
-        this.initSimState = this.getSimState()
-        
     }
 
     /**
@@ -104,31 +93,29 @@ export class Simulator {
     private instantiate(circuit: Circuit) {
         const { components } = circuit
         for (const {id, type, params} of components) {
-            if (this.validateID(id)) {
-                const factory = library[type]
-                if (!factory) { throw new Error(`Unknown component type: ${type}`) }
-                checkParams(factory, params, `${type} "${id}"`)
-                const def = factory(params)
-                this.defs.set(id, def)
-                this.state.set(id, def.initState?.())
+            this.validateID(id)
+            const factory = library[type]
+            if (!factory) { throw new Error(`Unknown component type: ${type}`) }
+            checkParams(factory, params, `${type} "${id}"`)
+            const def = factory(params)
+            this.defs.set(id, def)
 
-                for (const inPort of def.inputs) {
-                    const portName = `${id}.${inPort.name}`
-                    this.ports.set(portName, {port: inPort, type: "input"})
-                }
+            for (const inPort of def.inputs) {
+                const portName = `${id}.${inPort.name}`
+                this.ports.set(portName, {port: inPort, type: "input"})
+            }
 
-                for (const outPort of def.outputs) {
-                    const portName = `${id}.${outPort.name}`
-                    this.ports.set(portName, {port: outPort, type: "output"})
-                }
+            for (const outPort of def.outputs) {
+                const portName = `${id}.${outPort.name}`
+                this.ports.set(portName, {port: outPort, type: "output"})
+            }
 
-                // confirm all combInputs are valid input ports
-                for (const combIn of def.combInputs) {
-                    if (!def.inputs.some((port) => port.name === combIn )) {
-                        throw new Error(`${type} "${id}" combInputs lists "${combIn}", which isn't an input`)
-                    }
+            // confirm all combInputs are valid input ports
+            for (const combIn of def.combInputs) {
+                if (!def.inputs.some((port) => port.name === combIn )) {
+                    throw new Error(`${type} "${id}" combInputs lists "${combIn}", which isn't an input`)
                 }
-            }    
+            }
         }
     }
 
@@ -151,16 +138,15 @@ export class Simulator {
      * Tests an `id` string for any illegal `.` characters. These characters are used for
      * `component.port` delimitting. Also confirms the id is uniquely named from other ids.
      * @param id the string to be tested for id compatibility
-     * @returns `true` if `id` is properly formatted and unique
+     * @throws if it has a `.` or is already taken
      */
-    private validateID(id: string): boolean {
+    private validateID(id: string): void {
         if (id.includes(".")) {
             throw new Error(`Component id "${id}" can't contain "."`)
         }
         if (this.defs.has(id)) {
             throw new Error(`Duplicate component id "${id}"`)
         }
-        return true
     }
 
     /**
@@ -173,10 +159,6 @@ export class Simulator {
     private parseWire({from, to}: Wire): {path: string, from: string, to: string} {
         const path = `wire[${from} -> ${to}]`
             
-        // call split to confirm both valid parts
-        parseRef(from)
-        parseRef(to)
-
         const src = this.ports.get(from)
         const dest = this.ports.get(to)
         if (!src) throw new Error(`${path}: port ${from} doesn't exist`)
@@ -237,192 +219,106 @@ export class Simulator {
     }
 
     /**
-     * The values on a component's inputs this cycle.
+     * The values on a component's inputs.
      * @param id the component `id` whose inputs to read.
+     * @param values the outputs' values to read them from.
      * @returns each input port's name, as the component's `evaluate` reads it, mapped to the
      *   value on the wire that drives it, or 0 when nothing drives it.
      */
-    private readInputs(id: string): Values {
+    private readInputs(id: string, values: ReadonlyMap<string, number>): Values {
         const vals: Values = {}
         for (const p of this.defs.get(id)!.inputs) {
             const src = this.driver.get(refStr(id, p))
-            // read values directly: on the first settle, a non-combinational input (e.g. a
+            // read values directly: while settling, a non-combinational input (e.g. a
             // register's d) can be read before its driver has run, which isn't an error
-            vals[p.name] = src ? (this.values.get(src) ?? 0) : 0
+            vals[p.name] = src ? (values.get(src) ?? 0) : 0
         }
         return vals
     }
 
     /**
-     * Iterates through each component in topological order, evaluating them with the simulator's stored values
-     * and states requested by each component. Updates the values corresponding to the component's `output` attribute
-     * in the local `values` record.
+     * Makes the cycle that has these component states: evaluates each component in
+     * topological order, so its inputs are ready when it runs.
      */
-    private settle() {
-        
+    private settle(number: number, states: ReadonlyMap<string, unknown>): Cycle {
+        const values = new Map<string, number>()
         for (const id of this.order) {
             const def = this.defs.get(id)!
-            const out = def.evaluate(this.readInputs(id), this.state.get(id))
+            const out = def.evaluate(this.readInputs(id, values), states.get(id))
             for (const p of def.outputs)
-                this.values.set(refStr(id, p), trunc(out[p.name] ?? 0, p.width))
+                values.set(refStr(id, p), trunc(out[p.name] ?? 0, p.width))
         }
+        return new Cycle(number, this.circuit, values, states, this.wiring)
     }
 
     /**
-     * Advances one clock edge. All or nothing: if a component throws (e.g. DataMem on
-     * a misaligned address), the sim is left exactly as it was and the error is rethrown.
-     */
-    step() {
-        // store old sim state before changing
-        const before = this.getSimState()
-        try {
-            // create temp map for iterative value calculation
-            const next = new Map<string, any>()
-            // for each [id and ComponentDef] of each component
-            for (const [id, def] of this.defs) {
-                // if ComponentDef has clock specified, evaluate next state
-                if (def.clock)
-                    // store next state for component as fxn of its clock method
-                    next.set(id, def.clock(this.readInputs(id), this.state.get(id)))
-            }
-            for (const [id, s] of next)
-                this.state.set(id, s)
-            this.settle()
-        } catch (e) {
-            this.state = before.state
-            this.values = before.values
-            throw e
-        }
-        this.history[this.currCycleIndex] = before
-        this.historyBalance += this.historyBalance < this.HISTORY_SIZE ? 1 : 0
-        this.cycle++
-    }
-
-    /**
-     * Returns the value on an output port, e.g. `get("alu.out")`.
-     * @throws if `port` doesn't exist, or names an input port. To read an input,
-     * call `get()` on the output that drives it.
-     */
-    get(port: string): number {
-        const value = this.values.get(port)
-        if (value !== undefined) return value
-        if (this.ports.get(port)?.type === 'input')
-            throw new Error(`get("${port}"): "${port}" is an input port; read the output that drives it`)
-        throw new Error(`get("${port}"): no such port`)
-    }
-
-    /**
-     * Returns a copy of a component's state: e.g. a number for a Register, a
-     * Map of byte address -> word for InstrMem. Changing the copy doesn't affect the sim.
-     * @returns `undefined` for stateless components
-     * @throws if `id` isn't a component in this circuit
-     */
-    inspect<T = unknown>(id: string): T | undefined {
-        if (!this.defs.has(id)) throw new Error(`inspect("${id}"): no such component`)
-        return structuredClone(this.state.get(id))
-    }
-
-    /**
-     * Loads a program into the circuit's program-holding component (one whose definition
-     * has a `load` hook, e.g. InstrMem), then resets to cycle 0 with an empty history.
-     * The loaded program becomes part of the initial state, so `reset()` keeps it.
-     * @param words 32-bit instruction words, stored at consecutive word addresses
+     * Cycle 0, with every component in its initial state.
+     * @param words a program, if any: 32-bit instruction words, stored at consecutive word
+     * addresses in the circuit's program-holding component (one whose definition has a
+     * `load` hook, e.g. InstrMem)
      * @param base byte address of the first word (must be word-aligned)
-     * @throws if `base` isn't word-aligned, or the circuit doesn't have exactly one
-     * component that accepts a program
+     * @throws if a component throws while settling, `base` isn't word-aligned, or a program
+     * is given and the circuit doesn't have exactly one component that accepts one
      */
-    load(words: number[], base: number = 0) {
-        if (base % 4 !== 0)
-            throw new Error(`load(): base address 0x${base.toString(16)} isn't word-aligned`)
-        const targets = [...this.defs].filter(([, def]) => def.load)
-        if (targets.length === 0)
-            throw new Error('load(): this circuit has no component that accepts a program (e.g. InstrMem)')
-        if (targets.length > 1)
-            throw new Error(`load(): more than one component accepts a program: ${targets.map(([id]) => id).join(", ")}`)
-        const [id, def] = targets[0]
-
-        const state = structuredClone(this.initSimState.state)
-        state.set(id, def.load!(words, base))
-        this.state = state
-        this.values = new Map()
-        this.settle()
-        this.cycle = 0
-        this.history = []
-        this.historyBalance = this.HISTORY_SIZE
-        this.initSimState = this.getSimState()
+    start(words?: number[], base: number = 0): Cycle {
+        const states = new Map<string, unknown>()
+        for (const [id, def] of this.defs) states.set(id, def.initState?.())
+        if (words) {
+            const [id, def] = this.programHolder(base)
+            states.set(id, def.load!(words, base))
+        }
+        return this.settle(0, states)
     }
 
     /**
-     * Sets a hand-set input between clock edges, e.g. `set("control", "sel", 1)` flips a
-     * SwitchBank's `sel`, then settles so every output reflects it. Not a step: the cycle
-     * and history stay where they are. Stepping back past a cycle restores the switches
-     * as they were then; `reset()` keeps them as they are now.
+     * The cycle after `cycle`: one clock edge. Every stateful component takes its next state
+     * from the same values, then everything settles once.
+     * @throws if a component throws (e.g. DataMem on a misaligned address). `cycle` is
+     * untouched either way.
+     */
+    step(cycle: Cycle): Cycle {
+        const states = new Map(cycle.states)
+        for (const [id, def] of this.defs)
+            if (def.clock) states.set(id, def.clock(this.readInputs(id, cycle.values), cycle.states.get(id)))
+        return this.settle(cycle.number + 1, states)
+    }
+
+    /**
+     * `cycle` with a hand-set input changed between clock edges, e.g.
+     * `set(cycle, "control", "sel", 1)` flips a SwitchBank's `sel`, and every output
+     * settled to match. Not a step: the cycle's number stays the same.
      * @throws if `id` doesn't exist or can't be set by hand, or `key` isn't one of its inputs
      */
-    set(id: string, key: string, value: number) {
+    set(cycle: Cycle, id: string, key: string, value: number): Cycle {
         const def = this.defs.get(id)
         if (!def) throw new Error(`set("${id}"): no such component`)
         if (!def.set) throw new Error(`set("${id}"): this component can't be set by hand`)
-        // all or nothing, like step(): if settling throws, nothing changes
-        const before = this.getSimState()
-        try {
-            this.state.set(id, def.set(this.state.get(id), key, value))
-            this.settle()
-        } catch (e) {
-            this.state = before.state
-            this.values = before.values
-            throw e
-        }
+        const states = new Map(cycle.states).set(id, def.set(cycle.states.get(id), key, value))
+        return this.settle(cycle.number, states)
     }
 
-    get canBack(): boolean {
-        return this.cycle > 0 && this.historyBalance > 0
-    }
-
-    get prevCycleIndex(): number {
-        return (this.cycle - 1) % this.HISTORY_SIZE
-    }
-
-    get currCycleIndex(): number {
-        return this.cycle % this.HISTORY_SIZE
-    }
-
-    back() {
-        if (this.cycle < 1) throw new Error('Cannot call "back()" with a empty history!')
-        if (this.historyBalance === 0) throw new Error('Cannot call "back()", exceeded history limit.')
-        const h = this.history[this.prevCycleIndex]
-        if (h === undefined || h === null) throw new Error('Called "back()" while simulator had no valid history!')
-        const {state, values} = h
-        this.state = state
-        this.values = values
-        this.history[this.prevCycleIndex] = null
-        this.cycle -= 1
-        this.historyBalance -= 1
-    }
-
-    /** Back to cycle 0. Hand-set inputs (see `set()`) keep their current values. */
-    reset() {
-        if (this.history.length < 1) return
-        const state = structuredClone(this.initSimState.state)
+    /**
+     * Cycle 0 again: `first` (what `start` returned, program included), but with the
+     * hand-set inputs (see `set()`) as they are in `now`.
+     */
+    reset(first: Cycle, now: Cycle): Cycle {
+        const states = new Map(first.states)
         for (const [id, def] of this.defs)
-            if (def.set) state.set(id, this.state.get(id))
-        this.state = state
-        this.values = new Map(this.initSimState.values)
-        this.settle()
-        this.cycle = 0
-        this.history = []
-        this.historyBalance = this.HISTORY_SIZE
+            if (def.set) states.set(id, now.states.get(id))
+        return this.settle(0, states)
     }
 
-    private getSimState(): SimState {
-        return {
-            // using structuredClone instead of a simple shallow
-            // copy in case state stores non-primitive
-            state: structuredClone(this.state),
-            values: new Map(this.values)
-        }
+    /** The one component that accepts a program, for `start`. */
+    private programHolder(base: number): [string, ComponentDef] {
+        if (base % 4 !== 0)
+            throw new Error(`start(): base address 0x${base.toString(16)} isn't word-aligned`)
+        const targets = [...this.defs].filter(([, def]) => def.load)
+        if (targets.length === 0)
+            throw new Error('start(): this circuit has no component that accepts a program (e.g. InstrMem)')
+        if (targets.length > 1)
+            throw new Error(`start(): more than one component accepts a program: ${targets.map(([id]) => id).join(", ")}`)
+        return targets[0]
     }
-
 }
 
 function parseRef(ref: string): [string, string] {
@@ -435,9 +331,3 @@ function parseRef(ref: string): [string, string] {
 function refStr(id: string, port: Port) {
     return `${id}.${port.name}`
 }
-
-type SimState = {
-    state: Map<string, any>;
-    values: Map<string, number>;
-}
-

@@ -60,8 +60,8 @@ export function openTemplate(templates: Template[], i: number, layouts: Autosave
 
 /**
  * Opens an imported circuit, laid out by `layout` if it has one. It's offered
- * the bundled programs when it has exactly one InstrMem (what `Simulator.load` needs), and
- * none otherwise.
+ * the bundled programs when it has exactly one InstrMem (what `Simulator.start` needs to load
+ * one), and none otherwise.
  */
 export function openImported(name: string, circuit: CircuitFile, layout?: Layout): OpenCircuit {
     const memories = circuit.components.filter(c => c.type === 'InstrMem').length

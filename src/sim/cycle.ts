@@ -1,0 +1,78 @@
+import type { Circuit, PortType } from './types.ts'
+
+/** A component's state as the outside sees it: arrays and Maps lose the methods that change them. */
+export type ReadonlyState<T> =
+    unknown extends T ? T
+    : T extends Map<infer K, infer V> ? ReadonlyMap<K, V>
+    : T extends (infer E)[] ? readonly E[]
+    : Readonly<T>
+
+/** How a circuit's ports connect, shared by every cycle of the Simulator that built it. */
+export type Wiring = {
+    /** Whether each port ("id.port") is an input or an output. */
+    typeOf(port: string): PortType | undefined
+    /** The output that drives an input, if it's wired. */
+    driverOf(input: string): string | undefined
+}
+
+/**
+ * One numbered state of the circuit between two clock edges: every output's value and every
+ * component's state. A finished, read-only object: the Simulator makes a new one for each
+ * change, so an old cycle can be kept, compared and gone back to.
+ */
+export class Cycle {
+    /** The cycle's number, 0 right after the circuit is built, reset or given a program. */
+    readonly number: number
+    /** The circuit this cycle ran on. */
+    readonly circuit: Circuit
+    /** Every output's value, keyed "id.port". */
+    readonly values: ReadonlyMap<string, number>
+    /** Every component's state by id, `undefined` for the stateless ones. Read one with `inspect`. */
+    readonly states: ReadonlyMap<string, unknown>
+    private readonly wiring: Wiring
+
+    /** Made by the Simulator's `start`, `step`, `set` and `reset`, not by hand. */
+    constructor(number: number, circuit: Circuit, values: ReadonlyMap<string, number>, states: ReadonlyMap<string, unknown>, wiring: Wiring) {
+        this.number = number
+        this.circuit = circuit
+        this.values = values
+        this.states = states
+        this.wiring = wiring
+    }
+
+    /**
+     * Returns the value on an output port, e.g. `get("alu.out")`.
+     * @throws if `port` doesn't exist, or names an input port (read those with `input`)
+     */
+    get(port: string): number {
+        const value = this.values.get(port)
+        if (value !== undefined) return value
+        if (this.wiring.typeOf(port) === 'input')
+            throw new Error(`get("${port}"): "${port}" is an input port; read it with input()`)
+        throw new Error(`get("${port}"): no such port`)
+    }
+
+    /**
+     * Returns the value on an input port, e.g. `input("alu.a")`: the value of the output that
+     * drives it, or `undefined` when nothing is wired to it (the component itself reads 0).
+     * @throws if `port` doesn't exist, or names an output port (read those with `get`)
+     */
+    input(port: string): number | undefined {
+        const type = this.wiring.typeOf(port)
+        if (type === undefined) throw new Error(`input("${port}"): no such port`)
+        if (type === 'output') throw new Error(`input("${port}"): "${port}" is an output port; read it with get()`)
+        const source = this.wiring.driverOf(port)
+        return source === undefined ? undefined : this.values.get(source)
+    }
+
+    /**
+     * Returns a component's state: e.g. a number for a Register, a Map of byte address ->
+     * word for InstrMem. It's the cycle's own state, not a copy, so it's typed read-only.
+     * @returns `undefined` for stateless components
+     * @throws if `id` isn't a component in this circuit
+     */
+    inspect<T = unknown>(id: string): ReadonlyState<T> | undefined {
+        if (!this.states.has(id)) throw new Error(`inspect("${id}"): no such component`)
+        return this.states.get(id) as ReadonlyState<T> | undefined
+    }
+}

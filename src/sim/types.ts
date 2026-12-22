@@ -21,7 +21,7 @@ export interface ComponentDef<S = any> {
     clock?(inputs: Values, state: S): S;
 
     // for components that hold a program (e.g. InstrMem): build the state that
-    // holds `words`, starting at byte address `base`. Used by Simulator.load().
+    // holds `words`, starting at byte address `base`. Used by Simulator.start().
     load?(words: number[], base: number): S;
 
     // for components a person sets by hand (e.g. SwitchBank): the state after setting

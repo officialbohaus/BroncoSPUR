@@ -66,7 +66,8 @@ describe('Slice', () => {
             ],
             wires: [{ from: 'word.out', to: 'rt.in' }],
         })
-        expect(sim.get('rt.out')).toBe(9)
+        const cycle = sim.start()
+        expect(cycle.get('rt.out')).toBe(9)
     })
 
     test('a bad slice fails when the simulator is built', () => {

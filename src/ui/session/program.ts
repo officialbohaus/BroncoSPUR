@@ -1,4 +1,4 @@
-import type { Simulator } from '#src/sim/simulator.ts'
+import type { Cycle } from '#src/sim/cycle.ts'
 import type { Circuit, ComponentInstance } from '#src/sim/types.ts'
 
 /**
@@ -17,12 +17,12 @@ export function pcPort(circuit: Circuit): { imem: string; pc: string } | undefin
  * Decisions/Simulation Semantics). Always false for circuits without an InstrMem,
  * such as the stub, which step forever.
  */
-export function atProgramEnd(circuit: Circuit, sim: Simulator): boolean {
+export function atProgramEnd(circuit: Circuit, cycle: Cycle): boolean {
     const p = pcPort(circuit)
     if (!p) return false
-    const program = sim.inspect<Map<number, number>>(p.imem)
+    const program = cycle.inspect<Map<number, number>>(p.imem)
     if (!program || program.size === 0) return true
-    return sim.get(p.pc) > Math.max(...program.keys())
+    return cycle.get(p.pc) > Math.max(...program.keys())
 }
 
 /** The DataMem in the circuit, if there is one. */
@@ -45,11 +45,11 @@ export const componentOf = (circuit: Circuit, port: string): ComponentInstance |
  * Whether the current instruction reads or writes data memory (an `lw` or `sw`):
  * the DataMem's `memRead` or `memWrite` is 1 this cycle.
  */
-export function touchesMemory(circuit: Circuit, sim: Simulator): boolean {
+export function touchesMemory(circuit: Circuit, cycle: Cycle): boolean {
     const dmem = dataMemId(circuit)
     if (!dmem) return false
     return ['memRead', 'memWrite'].some(port => {
         const src = driverOf(circuit, `${dmem}.${port}`)
-        return src !== undefined && sim.get(src) === 1
+        return src !== undefined && cycle.get(src) === 1
     })
 }

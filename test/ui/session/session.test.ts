@@ -9,7 +9,7 @@ const text = (s: Session) => s.cycle.records.at(-1)?.tokens?.map(t => t.text).jo
 describe('Session', () => {
     test('starts at cycle 0 with one record and nothing changed', () => {
         const s = new Session(circuit, demo.words)
-        expect(s.sim.cycle).toBe(0)
+        expect(s.cycle.cycle.number).toBe(0)
         expect(s.cycle.records).toHaveLength(1)
         expect(s.cycle.changed.size).toBe(0)
         expect(s.canStep).toBe(true)
@@ -18,11 +18,11 @@ describe('Session', () => {
     test('Step pushes a record and lights what changed; Back pops both', () => {
         const s = new Session(circuit, demo.words)
         s.step()
-        expect(s.sim.cycle).toBe(1)
+        expect(s.cycle.cycle.number).toBe(1)
         expect(s.cycle.records.map(r => r.cycle)).toEqual([0, 1])
         expect(s.cycle.changed.has('regs[8]')).toBe(true)   // addi $t0, $zero, 5
         s.back()
-        expect(s.sim.cycle).toBe(0)
+        expect(s.cycle.cycle.number).toBe(0)
         expect(s.cycle.records.map(r => r.cycle)).toEqual([0])
         expect(s.cycle.changed.size).toBe(0)
     })
@@ -64,7 +64,7 @@ describe('Session', () => {
         s.step()
         s.step()
         s.reset()
-        expect(s.sim.cycle).toBe(0)
+        expect(s.cycle.cycle.number).toBe(0)
         expect(s.cycle.records).toHaveLength(1)
         expect(s.epoch).toBe(1)
         s.load(sumLoop.words)

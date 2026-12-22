@@ -65,7 +65,7 @@ _Avoid_: waypoint, vertex
 ## Simulation
 
 **Cycle**:
-One numbered state of the circuit between two clock edges. Cycle 0 is the state right after the circuit is built or reset, with the program loaded.
+One numbered state of the circuit between two clock edges: every value and every component's state, kept as it was so Back can return to it. Cycle 0 is the state right after the circuit is built or reset, with the program loaded.
 _Avoid_: tick, step (as a noun)
 
 **Clock edge**:
@@ -101,7 +101,7 @@ What the app keeps about one cycle: its PC, its instruction and that instruction
 _Avoid_: trace row, trace, log entry
 
 **Session**:
-One circuit being simulated: its simulator, with the snapshots and cycle records kept beside it. Opening another circuit starts a new one; Reset and loading a program start it over.
+One circuit being simulated: its simulator and the list of cycles run so far. Opening another circuit starts a new one; Reset and loading a program start it over.
 _Avoid_: run (a Run steps to the end of the program), sim context
 
 **Construction error**:
@@ -193,10 +193,6 @@ _Avoid_: offline edit
 **Revision**:
 One version of the circuit's behaviour together with the cycles it ran; a behaviour edit starts a new one, and a Step seals it.
 _Avoid_: snapshot, version, checkpoint
-
-**Snapshot**:
-The state saved for one cycle, so Back can restore it. Not a revision.
-_Avoid_: save point
 
 **Action undo / redo**:
 Reverses or replays one action, such as connecting ports, adding, moving or deleting a component, or changing a param, made since the last Step.

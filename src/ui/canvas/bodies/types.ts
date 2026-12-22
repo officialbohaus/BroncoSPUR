@@ -23,13 +23,13 @@ export type BodyProps = {
     collapsed: boolean
     /** Collapses or expands the body. */
     onToggle(): void
-    /** A copy of the component's state (sim.inspect), e.g. the registers. */
+    /** The component's state, read-only (`cycle.inspect`), e.g. the registers. */
     state: unknown
     /** Whether a change-tracking key ("id.port" or stateKey(id, i)) changed on the last clock edge. */
     isChanged(key: string): boolean
     /** Whether a port ("id.port") is active this cycle: a used input, or an output something uses. */
     isActive(port: string): boolean
-    /** The sim version: a key that changes every step, to replay the "updated" flash. */
+    /** The Session's version: a key that changes every step, to replay the "updated" flash. */
     version: number
 }
 

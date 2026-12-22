@@ -20,7 +20,7 @@ type ComponentData = {
 
 /** What each React Flow edge carries, besides its endpoints. */
 export type WireData = {
-    /** The driving output port, e.g. "alu.out": what `sim.get()` reads for this wire. */
+    /** The driving output port, e.g. "alu.out": what `cycle.get()` reads for this wire. */
     from: string
     /** Bit width of the driving port. */
     width: number

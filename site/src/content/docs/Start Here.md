@@ -120,9 +120,9 @@ describe('Increment', () => {
             components: [{ id: 'pc', type: 'Register' }, { id: 'inc', type: 'Increment' }],
             wires: [{ from: 'pc.q', to: 'inc.in' }, { from: 'inc.out', to: 'pc.d' }],
         })
-        sim.step()
-        sim.step()
-        expect(sim.get('pc.q')).toBe(2)
+        const first = sim.start()
+        const third = sim.step(sim.step(first))
+        expect(third.get('pc.q')).toBe(2)
     })
 })
 ```

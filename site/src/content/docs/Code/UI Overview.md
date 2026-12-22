@@ -12,11 +12,11 @@ What the screen should do is decided in [UI](../Decisions/UI.md). These pages ex
 
 ## Four ideas
 
-**1. The simulator lives outside React, in a Session that tells React when it changed.** The `Simulator` (`src/sim/`) is an ordinary mutable object, owned by a `Session` (`session/session.ts`) that `Workbench` creates once. Each action (Step, Back, Reset, load, set) changes it, increments a `version` counter and tells its subscribers, so every component that calls `useCycle()` re-renders. Hover, pins and formats are in contexts of their own, so a hover re-renders only what reads hover. The UI only changes the sim through those actions. It reads through `sim.get("id.port")` and `sim.inspect(id)`, and `inspect` returns copies.
+**1. The simulation lives outside React, in a Session that tells React when it changed.** The `Simulator` (`src/sim/`) turns one read-only `Cycle` into the next. A `Session` (`session/session.ts`), which `Workbench` creates once, keeps the list of cycles, the current one last. Each action (Step, Back, Reset, load, set) changes the list and tells the Session's subscribers, so every component that calls `useCycle()` re-renders. Hover, pins and formats are in contexts of their own, so a hover re-renders only what reads hover. The UI changes the simulation only through those actions. It reads the current cycle with `cycle.get("id.port")` and `cycle.inspect(id)`.
 
-**2. Values are read during render, not stored.** Components keep no sim values in their own state. Each render reads them fresh from the sim. React state holds only choices the user makes in the UI: which wire is pinned, which chips are collapsed, display formats, which sections are open, which registers are shown. So there is no copy of the sim's values that can go stale.
+**2. Values are read during render, not stored.** Components keep no sim values in their own state. Each render reads them from the current cycle. React state holds only choices the user makes in the UI: which wire is pinned, which chips are collapsed, display formats, which sections are open, which registers are shown. So there is no copy of the sim's values that can go stale.
 
-**3. Per-cycle analyses are computed once per `version` and shared.** Several things depend on the whole circuit and the current cycle's values, and hundreds of wires and chips ask about them on every render. Each is computed once per `version` and cached at module level, keyed by `(sim, version)`:
+**3. Per-cycle analyses are computed once per cycle and shared.** Several things depend on the whole circuit and the current cycle's values, and hundreds of wires and chips ask about them on every render. A cycle never changes, so each answer is computed once and can't go out of date:
 
 | Analysis | File | Answers | Used by |
 |---|---|---|---|
@@ -25,7 +25,7 @@ What the screen should do is decided in [UI](../Decisions/UI.md). These pages ex
 | Changes | `changes.ts` (via the `Session`) | Which ports, registers and memory words changed on the last clock edge | Lime highlighting |
 | Cycle records | `cycleRecord.ts` (via the `Session`) | Each cycle's PC, instruction and effect | Program strip, the Registers panel's "written" list |
 
-Changes and cycle records aren't caches. They are histories the `Session` keeps: one entry is pushed on each Step and popped on each Back.
+There is one history, the `Session`'s list of cycles. Changes and cycle records are worked out from it.
 
 **4. How things look is decided in `src/ui/`, never in `src/sim/`.** The sim doesn't know about sides, icons or colors. Each component type gets its visual entry from `registry.ts`, keyed by type name. Types with a schematic drawing (mux, ALU, Slice, memories, Control, SwitchBank) also get a **drawn body** from `canvas/bodies/`. A test fails if any library type has no registry entry, so adding a sim component forces you to say how it's drawn ([Datamodel](../Decisions/Datamodel.md)).
 
@@ -52,18 +52,18 @@ Everything below `Workbench` reads the sim through the hooks in `SessionContext.
 ## What happens when you press Step
 
 1. `StepControls` calls `step()` on the `Session` (`useSession()`).
-2. `sim.step()` clocks every stateful component and settles the circuit. If it throws (a misaligned `lw`, say), the sim is left on the same cycle, `error` is set, and the error box appears. Nothing else happens.
-3. The `Session` takes a **snapshot** of every output and every register and memory word, and pushes it onto the history. `changed` becomes the difference between the last two snapshots.
-4. It takes a **cycle record** for the new cycle (PC, instruction tokens, what the next Step will do) and pushes it onto `records`.
+2. `sim.step(cycle)` clocks every stateful component, settles the circuit and returns a new `Cycle`. If it throws (a misaligned `lw`, say), there is no new cycle: `error` is set, and the error box appears. Nothing else happens.
+3. The `Session` adds the cycle to its list. `changed` becomes the difference between the last two cycles.
+4. The new cycle's **cycle record** (PC, instruction tokens, what the next Step will do) is worked out and joins `records`.
 5. `version` goes up, the `Session` tells its subscribers, and every `useCycle()` reader re-renders:
    - `ComponentNode` re-reads its port values. Changed chips flash lime: they are re-created with a key that includes `version`, which replays the CSS animation. Drawings redraw, for example the mux lever, the ALU's op and the instruction memory's drum rolling.
-   - `WireEdge` asks `activeInputs()`, which recomputes activity once for this `version`, and recolors itself: white when used, faint gray when not, lime glow when its node is selected, trace hues when a trace is shown.
+   - `WireEdge` asks `activeInputs()`, which recomputes activity once for this cycle, and recolors itself: white when used, faint gray when not, lime glow when its node is selected, trace hues when a trace is shown.
    - `useFieldLink()` recomputes any pinned traces for the new instruction. Pins name fields (`rs`), not tokens, so they stay pinned across steps.
    - `ProgramStrip` slides the new card in, tucks the old one behind it, and scrolls the listing to the PC.
-   - The Registers and Data memory panels re-read the sim. Data memory opens itself the first time an `lw` or `sw` is the current instruction.
+   - The Registers and Data memory panels read the new cycle. Data memory opens itself the first time an `lw` or `sw` is the current instruction.
 6. When the program ends (the PC is past the last loaded word), `canStep` becomes false and Step is disabled.
 
-**Back** pops the last snapshot and cycle record. `version` still goes up: it counts changes, not cycles. **Reset** and **load** start over from one cycle-0 snapshot and clear the pins and the error. **`set(id, key, value)`** (a SwitchBank switch) changes an input between clock edges. It replaces the current cycle's snapshot and cycle record instead of pushing new ones.
+**Back** drops the last cycle, so the one before is current again, exactly as it was. `version` still goes up: it counts changes, not cycles. **Reset** and **load** start the list over from cycle 0 and clear the pins and the error. **`set(id, key, value)`** (a SwitchBank switch) changes an input between clock edges. The new cycle takes the current one's place in the list.
 
 ## What happens when you point at something
 
@@ -137,7 +137,7 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 - **Draw order is array order, not `zIndex`.** `Canvas` sorts edges: plain wires, then the selected node's wires, then traced wires. Giving an edge a `zIndex` would draw it above the nodes.
 - **Interactive elements inside a node need `nodrag nopan`** and `e.stopPropagation()`, or a click also drags the node or reaches the pane (which unpins everything).
 - **Remembering the previous render** (card motion in `CardStack`, the control chip pulse in `ComponentNode`, auto-opening Data memory) uses React's "store information from previous renders" pattern: state is set during render, not in an effect, so the change shows in the same frame.
-- **Module-level caches** (`activity`, `traceFields`, the libavoid module) are keyed by `(sim, version)`. Anything that changes the sim must go through a `Session` action, or the caches will serve old results.
+- **Never change what a cycle gives you.** Cycles share their state with each other and with every analysis made from them. The types are read-only; don't cast them away.
 - **Find parts by type, not by id.** `program.ts` finds the PC, RegFile and DataMem by type and wiring, so any circuit works. Don't hard-code `pc` or `regs`.
 
 ## Tests
