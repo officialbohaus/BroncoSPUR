@@ -3,14 +3,17 @@
 // file's registers, it lists in full the special ones, any whose value differs from its
 // starting value, and any that has been written. The rest are hidden: listed compactly
 // by name. Clicking a name overrides that either way (`Overrides`).
-import { describe } from '#src/sim/library.ts'
+import { tryDescribe } from '#src/sim/checkCircuit.ts'
 import type { ReadonlyCircuit } from '#src/sim/cycle.ts'
 import type { CycleRecord } from '#src/session/cycleRecord.ts'
 
-/** The circuit's Register components (e.g. the PC), in circuit order, with their widths. */
+/** The circuit's Register components (e.g. the PC), in circuit order, with their widths. One that can't be read is left out. */
 export const circuitRegisters = (circuit: ReadonlyCircuit): { id: string; width: number }[] =>
     circuit.components.filter(c => c.type === 'Register')
-        .map(c => ({ id: c.id, width: describe(c.type, c.params).outputs[0].width }))
+        .flatMap(c => {
+            const ports = tryDescribe(c)
+            return ports ? [{ id: c.id, width: ports.outputs[0].width }] : []
+        })
 
 /** $zero, $gp, $sp, $fp and $ra: always listed, whatever they hold. */
 export const SPECIAL_REGISTERS: readonly number[] = [0, 28, 29, 30, 31]

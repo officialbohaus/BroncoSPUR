@@ -7,7 +7,7 @@ import type { ComponentDef, ComponentInstance, Port, PortType, Wire } from './ty
 export type ProblemCode =
     | 'bad-id' | 'duplicate-id' | 'unknown-type' | 'unknown-param' | 'bad-params'
     | 'missing-port' | 'wrong-direction' | 'width-mismatch' | 'driven-twice'
-    | 'loop' | 'unconnected-input'
+    | 'loop' | 'unconnected-input' | 'cannot-start'
 
 /**
  * One thing wrong with a circuit. An `error` stops it from simulating; a `warning` doesn't.
@@ -132,6 +132,15 @@ function readComponents(components: readonly ComponentInstance[]) {
     }
     for (const id of unreadable) defs.delete(id)
     return { problems, defs, unreadable }
+}
+
+/**
+ * A component's ports, like `describe`, or null when it can't be read: its type is unknown or
+ * its params are wrong. The same test `checkCircuit` uses, so what's null here has a problem there.
+ */
+export function tryDescribe(component: ComponentInstance): { inputs: Port[]; outputs: Port[] } | null {
+    const { def } = define(component)
+    return def ? { inputs: def.inputs, outputs: def.outputs } : null
 }
 
 /** One component's definition, or what's wrong with its type or params. */

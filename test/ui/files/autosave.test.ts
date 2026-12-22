@@ -11,7 +11,7 @@ import { mips } from '#src/templates/mips.ts'
 import { fileOf } from '#src/session/document.ts'
 import { bend, loadProgram, move, setLayout, type Edit } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
-import type { Layout } from '#src/sim/types.ts'
+import type { CircuitFile, Layout } from '#src/sim/types.ts'
 
 const MIPS = templates.find(t => t.circuit === mips)!
 const STUB = templates.find(t => t.circuit === stub)!
@@ -110,7 +110,7 @@ describe('openFrom', () => {
         expect(open.document.circuit.components).toBe(mips.components)
     })
 
-    test('a template that no longer exists, or a broken imported circuit, falls back', () => {
+    test('a template that no longer exists, or an imported text that is not a circuit, falls back', () => {
         expect(openFrom({ ...EMPTY_AUTOSAVE, open: 'Gone' }, templates, STUB).name).toBe(STUB_NAME)
         expect(openFrom({ ...EMPTY_AUTOSAVE, imported: { name: 'x', file: '{}' } }, templates, STUB).name).toBe(STUB_NAME)
     })
@@ -216,6 +216,27 @@ describe('One circuit document', () => {
         expect(session.document.layout.nodes.alu).toMatchObject(at)
         expect(parseCircuit(circuitJson(fileOf(session.document))).layout.nodes.alu).toMatchObject(at)
         expect(reopen(reload(autosave)).document.layout.nodes.alu).toMatchObject(at)
+    })
+
+    test('A broken circuit stays open', () => {
+        // the ALU's 4-bit op is driven by a 32-bit output
+        const broken: CircuitFile = { ...stub, wires: stub.wires.map(w => w.to === 'alu.op' ? { from: 'pc.q', to: 'alu.op' } : w) }
+        const start = withImported(EMPTY_AUTOSAVE, 'mine', parseCircuit(circuitJson(broken)))
+        const open = reopen(reload(edited(start, reopen(start), move({ alu: { x: 320, y: 160 } }))))
+        expect(open.name).toBe('mine')
+        expect(open.document.circuit).toEqual({ version: 1, components: stub.components, wires: broken.wires })
+        expect(open.document.layout.nodes.alu).toMatchObject({ x: 320, y: 160 })
+        const session = new Session(open.document)
+        expect(session.view.problems).toEqual([expect.objectContaining({ code: 'width-mismatch', wires: [{ from: 'pc.q', to: 'alu.op' }] })])
+        expect(session.canStep).toBe(false)
+    })
+
+    // #54: a saved import that a later version can't simulate used to open the default template instead.
+    test('an imported circuit whose component type was renamed opens, with the problem listed', () => {
+        const renamed: CircuitFile = { ...stub, components: stub.components.map(c => c.id === 'pc' ? { ...c, type: 'OldRegister' } : c) }
+        const open = reopen(reload(withImported(EMPTY_AUTOSAVE, 'mine', renamed)))
+        expect(open.name).toBe('mine')
+        expect(new Session(open.document).view.problems[0]).toMatchObject({ code: 'unknown-type', components: ['pc'] })
     })
 
     test('Reset layout', () => {

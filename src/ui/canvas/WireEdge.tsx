@@ -1,6 +1,6 @@
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useReactFlow, useStore, type EdgeProps } from '@xyflow/react'
 import { useRef } from 'react'
-import { formatStacked } from '../shared/format.ts'
+import { formatStacked, NO_VALUE } from '../shared/format.ts'
 import { useCanvasHover, useCycle, useFormats } from '../workbench/SessionContext.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
 import { ValueText } from '../shared/ValueText.tsx'
@@ -47,9 +47,11 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     if (!data) return null
 
     const { from, width, control } = data
-    const value = cycle.get(from)
+    // No value and nothing active when the circuit can't run.
+    const value = cycle?.get(from)
+    const active = cycle !== null && activeInputs(cycle).has(id)
     const format = formatOf(from, width)
-    const text = formatStacked(value, width, format)
+    const text = value === undefined ? { lines: [NO_VALUE], size: 'normal' as const } : formatStacked(value, width, format)
     const isPinned = pinned === id
     const hot = isPinned || hovered === id
     // Lit by hovering a port chip: the output driving this wire, or the input it feeds
@@ -65,7 +67,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
         <ControlBreak id={id}
             source={{ x: sourceX, y: sourceY }} sourcePosition={sourcePosition}
             target={{ x: targetX, y: targetY }} targetPosition={targetPosition}
-            lit={lit || selected} traceColor={traced ? hue(keys[0]) : undefined} active={activeInputs(cycle).has(id) && value !== 0} />
+            lit={lit || selected} traceColor={traced ? hue(keys[0]) : undefined} active={active && value !== 0} />
     )
     const at = { transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }
 
@@ -73,7 +75,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     // cycle (tracing/activeWires.ts), and faint gray otherwise. Hovering, a pin or a
     // selected node wins.
     const stroke = hot || lit ? 'var(--wire-hot)'
-        : activeInputs(cycle).has(id) ? 'var(--wire-active)' : 'var(--wire-faint)'
+        : active ? 'var(--wire-active)' : 'var(--wire-faint)'
     // A pinned field trace labels its wires with their values (no format toggle there).
     const label = hot || (traced && link.labelled(keys))
 
@@ -93,7 +95,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
                 <EdgeLabelRenderer>
                     <div style={{ ...at, ...(!hot && { borderColor: hue(keys[0]) }) }} className={cx('wire-label', isPinned && 'wire-label-pinned')}>
                         <span className={cx('wire-label-value', changed.has(from) && 'changed')}><ValueText value={text} /></span>
-                        {isPinned && width > 1 && (
+                        {isPinned && width > 1 && value !== undefined && (
                             <button className="format-toggle nodrag nopan" title="Change format (hex → bin → dec)"
                                 onClick={e => { e.stopPropagation(); cycleFormat(from, width) }}>
                                 {format}

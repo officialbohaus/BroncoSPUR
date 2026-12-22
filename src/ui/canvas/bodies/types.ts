@@ -9,6 +9,8 @@ export type BodyProps = {
     id: string
     /** The component's params, from the circuit file. */
     params: Record<string, any>
+    /** False when the circuit can't run: there's no state and no input has a value, so the body shows `NO_VALUE`. */
+    hasValues: boolean
     /** The value on an input port (from its driver), or undefined if unconnected. */
     input(port: string): number | undefined
     /** Node height in px. */

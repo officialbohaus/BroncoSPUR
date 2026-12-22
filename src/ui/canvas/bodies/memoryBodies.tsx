@@ -9,7 +9,7 @@
 //     incoming value, `← 0x…`, which lands on the next clock edge
 //   - DataMem's read is gated by memRead, so its read row is amber too
 // Values that changed on the last clock edge flash lime, then settle to white or gray.
-import { formatAddress, formatValue } from '../../shared/format.ts'
+import { formatAddress, formatValue, NO_VALUE } from '../../shared/format.ts'
 import { stateKey } from '#src/session/changes.ts'
 import { disassemble, disassembleTokens, REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import { InstrTokens } from '../../tracing/InstrTokens.tsx'
@@ -39,7 +39,7 @@ const REG_PORTS = [
 const READ_OUTPUT: Record<string, string> = { readReg1: 'readData1', readReg2: 'readData2' }
 
 /** The RegFile's three rows (r1, r2, w): which register each port names, its value, and how to mark it. */
-function regRows({ id, state, input, isActive }: Pick<BodyProps, 'id' | 'state' | 'input' | 'isActive'>) {
+function regRows({ id, hasValues, state, input, isActive }: Pick<BodyProps, 'id' | 'hasValues' | 'state' | 'input' | 'isActive'>) {
     const regs = (state as number[] | undefined) ?? []
     const regWrite = input('regWrite') === 1
     return REG_PORTS.map(({ port, tag }) => {
@@ -51,7 +51,7 @@ function regRows({ id, state, input, isActive }: Pick<BodyProps, 'id' | 'state' 
             mark: isWrite ? (regWrite ? 'write' as const : 'idle' as const)
                 : isActive(`${id}.${READ_OUTPUT[port]}`) ? 'read' as const : 'unused' as const,
             incoming: isWrite && regWrite ? input('writeData') : undefined,
-            note: r === undefined ? 'unconnected' : `${REG_NAMES[r]}${isWrite && regWrite && r === 0 ? ' (ignored)' : ''}`,
+            note: r === undefined ? (hasValues ? 'unconnected' : '') : `${REG_NAMES[r]}${isWrite && regWrite && r === 0 ? ' (ignored)' : ''}`,
         }
     })
 }
@@ -59,12 +59,12 @@ function regRows({ id, state, input, isActive }: Pick<BodyProps, 'id' | 'state' 
 /** RegFile: the registers on its read and write ports, the write row amber with its incoming value. */
 export const regFileBody: BodyDef = {
     size: { w: 214, h: TITLE_H + REG_PORTS.length * ROW_H },
-    Body({ id, state, input, isChanged, isActive, version }) {
+    Body({ id, hasValues, state, input, isChanged, isActive, version }) {
         return (
             <span className="body-stack">
                 <Title title="Registers" id={id} />
                 <span className="body-rows">
-                    {regRows({ id, state, input, isActive }).map(row => (
+                    {regRows({ id, hasValues, state, input, isActive }).map(row => (
                         <span key={row.tag} className={cx('body-row', (row.mark === 'idle' || row.mark === 'unused') && 'body-row-idle')}>
                             <span className="body-tag">{row.tag}</span>
                             <span className={cx('body-cell', `body-cell-${row.mark}`)}>
@@ -96,7 +96,7 @@ const DRUM_OPACITY = [1, 0.55, 0.22]
 /** InstrMem: a drum of instructions around the PC, the current one's tokens linked to the datapath. */
 export const instrMemBody: BodyDef = {
     size: { w: 236, h: TITLE_H + (2 * DRUM_REACH + 1) * ROW_H },
-    Body({ id, state, input, isChanged, version }) {
+    Body({ id, hasValues, state, input, isChanged, version }) {
         const mem = (state as Map<number, number> | undefined) ?? new Map<number, number>()
         const pc = input('addr') ?? 0
         const slots = Array.from({ length: 2 * DRUM_REACH + 1 }, (_, i) => pc + 4 * (i - DRUM_REACH))
@@ -116,12 +116,12 @@ export const instrMemBody: BodyDef = {
                         return (
                             <span key={a} className="body-row body-drum-row" style={style} title={word === undefined ? undefined : hex(word)}>
                                 <span className={cx('body-cell', d === 0 && 'body-cell-read')}>
-                                    <span className="body-cell-key">{shortAddr(a)}</span>
+                                    <span className="body-cell-key">{hasValues ? shortAddr(a) : NO_VALUE}</span>
                                     <Value changed={isChanged(stateKey(id, a))} version={version}>
                                         {word === undefined ? '—' : hex(word)}
                                     </Value>
                                 </span>
-                                <span className="body-note">{word === undefined ? (d === 0 ? 'end of program' : '')
+                                <span className="body-note">{word === undefined ? (d === 0 && hasValues ? 'end of program' : '')
                                     : d === 0 ? <InstrTokens tokens={disassembleTokens(word)} /> : disassemble(word)}</span>
                             </span>
                         )
@@ -153,11 +153,11 @@ function dataRows({ state, input }: Pick<SizeContext, 'state' | 'input'>): Row[]
 /** DataMem: its stored words, the one being read or written marked amber. Grows with the number of words. */
 export const dataMemBody: BodyDef = {
     size: ctx => ({ w: 196, h: TITLE_H + Math.max(1, dataRows(ctx).length) * ROW_H }),
-    Body({ id, state, input, isChanged, version }) {
+    Body({ id, hasValues, state, input, isChanged, version }) {
         return (
             <span className="body-stack">
                 <Title title="Data memory" id={id} />
-                <Rows id={id} rows={dataRows({ state, input })} isChanged={isChanged} version={version} empty="empty" />
+                <Rows id={id} rows={dataRows({ state, input })} isChanged={isChanged} version={version} empty={hasValues ? 'empty' : NO_VALUE} />
             </span>
         )
     },

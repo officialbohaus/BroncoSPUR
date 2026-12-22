@@ -2,9 +2,10 @@ import { Background, BackgroundVariant, Controls, Panel, ReactFlow, useNodesStat
 import '@xyflow/react/dist/style.css'
 import { useMemo, useState, type MouseEvent } from 'react'
 import { ComponentNode } from './ComponentNode.tsx'
+import { UnreadableNode } from './UnreadableNode.tsx'
 import { layoutSource } from '../files/layoutSource.ts'
 import { useCanvasHover, useCircuit, useHoverActions, useLayout, useSession } from '../workbench/SessionContext.ts'
-import { positionsOf, toEdges, toNodes, type ComponentNode as ComponentNodeType } from './toFlow.ts'
+import { positionsOf, toEdges, toNodes, type CanvasNode } from './toFlow.ts'
 import { WireEdge } from './WireEdge.tsx'
 import { useFieldTraces } from '../tracing/fieldLink.ts'
 import { useTheme } from '../shared/theme.ts'
@@ -20,7 +21,7 @@ import type { Pt } from './routing/geometry.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
 import { cx } from '../shared/cx.ts'
 
-const nodeTypes = { component: ComponentNode }
+const nodeTypes = { component: ComponentNode, unreadable: UnreadableNode }
 const edgeTypes = { wire: WireEdge }
 
 /**
@@ -198,7 +199,7 @@ function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
  */
 function EditToolbar({ onReset }: { onReset(): void }) {
     const session = useSession()
-    const { getNodes } = useReactFlow<ComponentNodeType>()
+    const { getNodes } = useReactFlow<CanvasNode>()
     const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
 
     const copy = async () => {

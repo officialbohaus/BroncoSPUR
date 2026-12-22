@@ -54,6 +54,10 @@
 .node-card { border-radius: 7px; }
 .node-pill { justify-content: center; border-radius: 10px; }
 
+/* A component that can't be read (UnreadableNode.tsx): only an outline, so it doesn't pass for a real one. */
+.node-unreadable { min-width: 88px; padding: 0 16px; border: 1px dashed var(--danger); background: var(--bg-raised); box-shadow: none; }
+.node-unreadable:hover { border-color: var(--danger); }
+
 .node-icon {
   display: grid;
   place-items: center;

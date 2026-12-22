@@ -5,6 +5,7 @@ import { ALU_OP } from '#src/sim/shared/aluOps.ts'
 import type { BodyDef } from './types.ts'
 import { NodeId } from './parts.tsx'
 import { cx } from '../../shared/cx.ts'
+import { NO_VALUE } from '../../shared/format.ts'
 
 // ---------- shared ----------
 
@@ -41,8 +42,9 @@ export const muxBody: BodyDef = {
     size: { w: 56, h: 0 },
     labels: MUX_LABELS,
     className: 'body-shape body-shape-mux',
-    Body({ id, input, portY, box }) {
-        const sel = input('sel') ?? 0
+    Body({ id, hasValues, input, portY, box }) {
+        // Without values the switch points nowhere: no lever, and no input is on.
+        const sel = hasValues ? input('sel') ?? 0 : undefined
         const ys = [portY('a'), portY('b')]
         const out = portY('out')
         // Contacts just inside the input chips, the pivot just inside the output chip,
@@ -61,9 +63,9 @@ export const muxBody: BodyDef = {
                             <circle cx={contact} cy={y} r="2.5" className={i === sel ? 'body-contact-on' : 'body-contact'} />
                         </g>
                     ))}
-                    <line x1={box.width} y1={out} x2={pivot - 14} y2={out} className="body-path-on" />
-                    <line x1={pivot - 14} y1={out} x2={contact} y2={ys[sel]} className="body-lever" />
-                    <circle cx={pivot - 14} cy={out} r="3" className="body-contact-on" />
+                    <line x1={box.width} y1={out} x2={pivot - 14} y2={out} className={hasValues ? 'body-path-on' : 'body-path-off'} />
+                    {sel !== undefined && <line x1={pivot - 14} y1={out} x2={contact} y2={ys[sel]} className="body-lever" />}
+                    <circle cx={pivot - 14} cy={out} r="3" className={hasValues ? 'body-contact-on' : 'body-contact'} />
                 </svg>
                 <NodeId id={id} />
             </>
@@ -75,18 +77,19 @@ export const muxBody: BodyDef = {
 export const aluBody: BodyDef = {
     size: { w: 96, h: 96 },
     className: 'body-shape body-shape-alu',
-    Body({ id, input }) {
+    Body({ id, hasValues, input }) {
         const current = OPS.find(o => o.name === opName(input('op')))
         return (
             <>
                 <span className="body-shape-bg" aria-hidden="true" />
                 <span className="body-stack body-center">
                     <span className="node-title">{id}</span>
+                    {/* "?" without values too: NO_VALUE's dash would read as a minus here. */}
                     <span className="body-expr">a <span className="body-big">{current?.glyph ?? '?'}</span> b</span>
                     <span className="body-op-strip">
                         {OPS.map(o => <span key={o.name} className={o === current ? 'body-on-text' : undefined}>{o.glyph}</span>)}
                     </span>
-                    <span className="body-muted">ALU · {current?.name ?? 'unknown op'}</span>
+                    <span className="body-muted">ALU · {current?.name ?? (hasValues ? 'unknown op' : NO_VALUE)}</span>
                 </span>
             </>
         )
@@ -170,7 +173,7 @@ export const sliceBody: BodyDef = {
     handleInset: { left: SLANT * (1 - SLICE_PORT_Y / SLICE_H), right: SLANT * (SLICE_PORT_Y / SLICE_H) },
     className: 'body-shape body-shape-slice',
     size: ({ params }) => ({ w: sliceLayout(params).W, h: BODY_H }),
-    Body({ id, params, input, isActive, isChanged, version }) {
+    Body({ id, params, hasValues, input, isActive, isChanged, version }) {
         const L = sliceLayout(params)
         // the value is active data when something uses this slice's output
         // white when used, gray when not; a changed value flashes lime first
@@ -185,7 +188,7 @@ export const sliceBody: BodyDef = {
             <>
                 <span className="body-shape-bg" aria-hidden="true" />
                 <svg key={changedNow ? `flash${version}` : 'svg'} className={cx('body-slice-svg', state)} width={L.W} height={BODY_H} viewBox={`0 0 ${L.W} ${BODY_H}`}
-                    role="img" aria-label={`${id} = bits ${L.hi} to ${L.lo} = ${picked.map(b => b.bit).join('')}`}>
+                    role="img" aria-label={`${id} = bits ${L.hi} to ${L.lo} = ${hasValues ? picked.map(b => b.bit).join('') : NO_VALUE}`}>
                     <title>{`${id} = bits [${L.hi}:${L.lo}] of the instruction`}</title>
                     <text x={0} y={NAME_BASELINE} className="body-s-name">{id}</text>
                     {bits.map(({ index, bit }) => (
@@ -202,7 +205,7 @@ export const sliceBody: BodyDef = {
                     <path className="body-s-funnel" d={`M ${lens.l} ${lens.b} H ${lens.r} M ${box.l} ${BOX_Y} H ${box.r}`} />
                     <text x={L.valueX - BOX_PAD - INDEX_GAP} y={BASELINE} textAnchor="end" className="body-s-index">{L.hi}</text>
                     {picked.map((b, k) => (
-                        <text key={b.index} x={L.valueX + L.digitX[k] + DIGIT / 2} y={BASELINE} textAnchor="middle" className="body-s-digit">{b.bit}</text>
+                        <text key={b.index} x={L.valueX + L.digitX[k] + DIGIT / 2} y={BASELINE} textAnchor="middle" className="body-s-digit">{hasValues ? b.bit : NO_VALUE}</text>
                     ))}
                     <text x={L.valueX + L.valueW + BOX_PAD + INDEX_GAP} y={BASELINE} className="body-s-index">{L.lo}</text>
                 </svg>

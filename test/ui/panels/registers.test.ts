@@ -89,4 +89,9 @@ describe('circuitRegisters', () => {
         }
         expect(circuitRegisters(circuit)).toEqual([{ id: 'b', width: 8 }, { id: 'a', width: 32 }])
     })
+
+    test('leaves out a Register that can’t be read', () => {
+        const components = [{ id: 'a', type: 'Register', params: { widht: 8 } }, { id: 'b', type: 'Register' }]
+        expect(circuitRegisters({ version: 1, components, wires: [] })).toEqual([{ id: 'b', width: 32 }])
+    })
 })

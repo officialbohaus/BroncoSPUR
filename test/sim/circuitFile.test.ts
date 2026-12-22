@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { checkCircuit, errorsIn } from '#src/sim/checkCircuit.ts'
 import { circuitJson, parseCircuit } from '#src/sim/tools/circuitFile.ts'
 import { mips } from '#src/templates/mips.ts'
 import { stub } from '#src/templates/stub.ts'
@@ -46,21 +47,27 @@ describe('circuitJson and parseCircuit', () => {
         expect(() => parseCircuit(edited(o => { o.version = 2 }))).toThrow(/version 2.*newer/)
     })
 
-    test('rejects a circuit the Simulator cannot build, with its reason', () => {
-        expect(() => parseCircuit(edited(o => { o.components[1].type = 'Flux' }))).toThrow(/can’t be simulated.*Flux/)
-        expect(() => parseCircuit(edited(o => { o.wires[0].to = 'pc.nope' }))).toThrow(/can’t be simulated/)
+    test('reads a circuit the Simulator cannot build as it is, and writes it back the same', () => {
+        const broken = [
+            edited(o => { o.components[1].type = 'Flux' }),
+            edited(o => { o.components[1].params = { widht: 8 } }),
+            edited(o => { o.wires[0].to = 'pc.nope' }),
+            edited(o => { o.wires.push({ from: 'pc.q', to: 'pc.d' }) }),
+        ]
+        for (const text of broken) {
+            const circuit = parseCircuit(text)
+            expect(errorsIn(checkCircuit(circuit))).not.toEqual([])
+            expect(JSON.parse(circuitJson(circuit))).toEqual(JSON.parse(text))
+        }
     })
 
-    test('lists every error of a circuit that has several, but no warnings', () => {
-        // four is unknown, so its wire isn't checked; "spare" has an unconnected input, which is only a warning
-        const text = edited(o => {
-            o.components[0].type = 'Flux'
-            o.components.push({ id: 'rs', type: 'Slice', params: { high: 3 } }, { id: 'spare', type: 'Register' })
-        })
+    test('rejects repeated and unusable ids, listing each', () => {
+        expect(() => parseCircuit(edited(o => { o.components[1].id = 'four' }))).toThrow(/can’t be opened.*\n.*More than one component has the id "four"/)
+        const text = edited(o => { o.components.push({ id: '', type: 'Register' }, { id: 'a.b', type: 'Flux' }) })
         expect(() => parseCircuit(text)).toThrow([
-            'This circuit can’t be simulated. 2 problems:',
-            '• "four" has an unknown type, "Flux".',
-            '• "rs" (Slice) has no param called "high". It takes width, hi, lo.',
+            'This circuit can’t be opened.',
+            'A component has an empty id.',
+            'The component id "a.b" can\'t contain ".", which separates an id from a port.',
         ].join('\n'))
     })
 

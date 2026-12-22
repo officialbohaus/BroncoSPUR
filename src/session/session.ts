@@ -1,3 +1,4 @@
+import { checkCircuit, errorsIn, type Problem } from '#src/sim/checkCircuit.ts'
 import type { Cycle } from '#src/sim/cycle.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import { changedSince } from './changes.ts'
@@ -16,8 +17,15 @@ export type SessionError = { action: 'step' | 'set' | 'reset'; message: string }
  * An edit to the layout doesn't change it.
  */
 export type CycleView = {
-    /** The current cycle: read values with `get` and `input`, and state with `inspect`. */
-    cycle: Cycle
+    /**
+     * The current cycle: read values with `get` and `input`, and state with `inspect`. Null when
+     * the circuit can't run: there are no values then, and Step, Back and Reset do nothing.
+     */
+    cycle: Cycle | null
+    /**
+     * Everything wrong with the circuit, warnings included. With an error in it, `cycle` is null.
+     */
+    problems: readonly Problem[]
     /**
      * Goes up whenever the current cycle is replaced: Step, Back, Reset, set and loading a program, so a reader
      * can tell a new cycle from the same one.
@@ -31,16 +39,22 @@ export type CycleView = {
     /**
      * One cycle record per cycle kept, the current cycle last (cycleRecord.ts): the current record
      * feeds the program strip's focus, and past records tell which registers were written.
-     * Empty for a circuit without an InstrMem.
+     * Empty for a circuit without an InstrMem, and while there's no cycle.
      */
     records: readonly CycleRecord[]
-    /** False at the end of the program, and while `error` is showing. */
+    /** False at the end of the program, while `error` is showing, and when the circuit can't run. */
     canStep: boolean
     /** False at cycle 0, and once every cycle kept has been undone. */
     canBack: boolean
     /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, loading a program, `dismissError()` or a Reset that works. */
     error: SessionError | null
 }
+
+/** The problem of a circuit that passes `checkCircuit` but throws as cycle 0 settles, e.g. on a misaligned address. */
+const cannotStart = (e: unknown): Problem => ({
+    severity: 'error', code: 'cannot-start', components: [], wires: [],
+    message: `The circuit can’t start. ${e instanceof Error ? e.message : String(e)}`,
+})
 
 // Each cycle's record, worked out once: `records` lists every cycle's after every change.
 const recordOf = perCycle(cycle => cycleRecord(cycle.circuit, cycle))
@@ -52,6 +66,9 @@ const recordOf = perCycle(cycle => cycleRecord(cycle.circuit, cycle))
  * about the screen: the UI reads it through the hooks in ui/workbench/SessionContext.ts, and
  * `subscribe` tells them when it changed.
  *
+ * A circuit with errors opens too (Decisions/Circuit Document.md): its problems are listed, there
+ * is no cycle, and only `edit` does anything.
+ *
  * The actions are arrow-function fields, so they can be passed on directly (`onClick={session.back}`).
  */
 export class Session {
@@ -59,12 +76,14 @@ export class Session {
     epoch = 0
 
     private doc: CircuitDocument
-    private readonly sim: Simulator
+    /** Null when the circuit has an error, so it can't be built. */
+    private readonly sim: Simulator | null
+    private problems: readonly Problem[]
     /** How many cycles Back can undo. */
     private readonly backLimit: number
-    /** Cycle 0 with the program loaded, for Reset: the list drops its oldest cycles at the limit. */
-    private first: Cycle
-    /** The cycles run so far, the current one last. Never empty. */
+    /** Cycle 0 with the program loaded, for Reset: the list drops its oldest cycles at the limit. Null when the circuit can't run. */
+    private first: Cycle | null = null
+    /** The cycles run so far, the current one last. Empty only when the circuit can't run. */
     private cycles: readonly Cycle[]
     private version = 0
     private error: SessionError | null = null
@@ -78,9 +97,14 @@ export class Session {
     constructor(document: CircuitDocument, backLimit = 1000) {
         this.doc = document
         this.backLimit = backLimit
-        this.sim = new Simulator(document.circuit)
-        this.first = this.sim.start(document.program?.words)
-        this.cycles = [this.first]
+        this.problems = checkCircuit(document.circuit)
+        this.sim = errorsIn(this.problems).length > 0 ? null : new Simulator(document.circuit)
+        try {
+            this.first = this.sim?.start(document.program?.words) ?? null
+        } catch (e) {
+            this.problems = [...this.problems, cannotStart(e)]
+        }
+        this.cycles = this.first ? [this.first] : []
         this.current = this.makeView()
     }
 
@@ -94,7 +118,7 @@ export class Session {
         return this.current
     }
 
-    /** False at the end of the program, and while an error is showing. */
+    /** False at the end of the program, while an error is showing, and when the circuit can't run. */
     get canStep(): boolean {
         return this.current.canStep
     }
@@ -107,7 +131,9 @@ export class Session {
 
     /** One clock edge. On an error the Session stays on this cycle and the error is set. */
     step = (): void => {
-        const next = this.attempt('step', () => this.sim.step(this.now))
+        const { sim, now } = this
+        if (!sim || !now) return
+        const next = this.attempt('step', () => sim.step(now))
         // The new cycle plus the `backLimit` before it. Cut after adding: slice(-0) would keep them all.
         if (next) this.moveTo([...this.cycles, next].slice(-(this.backLimit + 1)))
     }
@@ -124,14 +150,17 @@ export class Session {
      * can't settle with the switches as they are, the Session stays on this cycle and the error is set.
      */
     reset = (): void => {
-        const next = this.attempt('reset', () => this.sim.reset(this.first, this.now))
+        const { sim, first, now } = this
+        if (!sim || !first || !now) return
+        const next = this.attempt('reset', () => sim.reset(first, now))
         if (next) this.restart(next)
     }
 
     /**
      * Changes the open circuit, e.g. `edit(move({ alu: { x: 160, y: 80 } }))` (edits.ts). The only
      * way the document changes. A new layout leaves the run as it is; a new program starts again
-     * at cycle 0, with no earlier cycles and the error cleared.
+     * at cycle 0, with no earlier cycles and the error cleared. A circuit that can't be built
+     * takes a program without checking it.
      * @throws if the circuit can't hold the program (see Simulator.start); the document is then unchanged
      */
     edit = (change: Edit): void => {
@@ -145,7 +174,11 @@ export class Session {
             this.tell()
             return
         }
-        this.first = this.sim.start(after.program?.words)
+        if (this.sim) {
+            this.first = this.sim.start(after.program?.words)
+            // It started, so whatever kept the last program from starting is gone.
+            this.problems = this.problems.filter(p => p.code !== 'cannot-start')
+        }
         this.doc = after
         this.restart(this.first)
     }
@@ -155,7 +188,9 @@ export class Session {
      * The clock stays put: the new cycle takes the current one's place.
      */
     set = (id: string, key: string, value: number): void => {
-        const next = this.attempt('set', () => this.sim.set(this.now, id, key, value))
+        const { sim, now } = this
+        if (!sim || !now) return
+        const next = this.attempt('set', () => sim.set(now, id, key, value))
         if (next) this.moveTo([...this.cycles.slice(0, -1), next])
     }
 
@@ -164,9 +199,9 @@ export class Session {
         this.notify()
     }
 
-    /** The current cycle. */
-    private get now(): Cycle {
-        return this.cycles[this.cycles.length - 1]
+    /** The current cycle, or null when the circuit can't run. */
+    private get now(): Cycle | null {
+        return this.cycles.at(-1) ?? null
     }
 
     // Makes a new cycle; if that throws, keeps the action and its message as the error and returns undefined.
@@ -181,10 +216,10 @@ export class Session {
     }
 
     // Starts again from this cycle 0, after a reset or a new program.
-    private restart(cycle: Cycle): void {
+    private restart(cycle: Cycle | null): void {
         this.error = null
         this.epoch++
-        this.moveTo([cycle])
+        this.moveTo(cycle ? [cycle] : [])
     }
 
     private moveTo(cycles: readonly Cycle[]): void {
@@ -197,10 +232,11 @@ export class Session {
         const cycle = this.now
         return {
             cycle,
+            problems: this.problems,
             version: this.version,
-            changed: changedSince(this.cycles.at(-2), cycle),
+            changed: cycle ? changedSince(this.cycles.at(-2), cycle) : new Set(),
             records: this.cycles.map(recordOf).filter(r => r !== undefined),
-            canStep: !this.error && !atProgramEnd(this.doc.circuit, cycle),
+            canStep: cycle !== null && !this.error && !atProgramEnd(this.doc.circuit, cycle),
             canBack: this.cycles.length > 1,
             error: this.error,
         }

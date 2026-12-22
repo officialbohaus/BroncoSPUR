@@ -1,7 +1,7 @@
-import { describe } from '#src/sim/library.ts'
+import { tryDescribe } from '#src/sim/checkCircuit.ts'
 import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import type { Port } from '#src/sim/types.ts'
-import { formatValue } from '../shared/format.ts'
+import { formatValue, NO_VALUE } from '../shared/format.ts'
 import { driverOf } from '#src/session/program.ts'
 import { useCycle, useFormats, useCircuit } from '../workbench/SessionContext.ts'
 import { visualFor } from '../canvas/registry.ts'
@@ -17,10 +17,20 @@ export function Inspector({ selected }: { selected: string | null }) {
     const component = selected ? circuit.components.find(c => c.id === selected) : undefined
     if (!component) return <p className="panel-empty">Select a component on the canvas.</p>
 
-    const { inputs, outputs } = describe(component.type, component.params)
+    const ports = tryDescribe(component)
+    if (!ports) return (
+        <div className="inspector">
+            <div className="inspector-head">
+                <span className="inspector-title">{component.id}</span>
+                <span className="inspector-id">{component.type}?</span>
+            </div>
+            <p className="panel-empty">This component can’t be read. The list of problems says why.</p>
+        </div>
+    )
+    const { inputs, outputs } = ports
 
-    const state = cycle.inspect(component.id)
-    const input = (port: string) => cycle.input(`${component.id}.${port}`)
+    const state = cycle?.inspect(component.id)
+    const input = (port: string) => cycle?.input(`${component.id}.${port}`)
 
     // `source` is the output whose format and changed state the row shows: an input's driver, or the output itself.
     const row = (p: Port, source: string | undefined, value: number | undefined) => {
@@ -35,7 +45,7 @@ export function Inspector({ selected }: { selected: string | null }) {
                             onClick={() => cycleFormat(source, p.width)}>
                             {formatValue(value, p.width, format)}
                           </button>
-                        : <span className="muted">unconnected</span>}
+                        : <span className="muted">{source ? NO_VALUE : 'unconnected'}</span>}
                 </td>
             </tr>
         )
@@ -52,7 +62,7 @@ export function Inspector({ selected }: { selected: string | null }) {
                     {inputs.length > 0 && <tr className="table-group"><td colSpan={2}>Inputs</td></tr>}
                     {inputs.map(p => row(p, driverOf(circuit, `${component.id}.${p.name}`), input(p.name)))}
                     {outputs.length > 0 && <tr className="table-group"><td colSpan={2}>Outputs</td></tr>}
-                    {outputs.map(p => row(p, `${component.id}.${p.name}`, cycle.get(`${component.id}.${p.name}`)))}
+                    {outputs.map(p => row(p, `${component.id}.${p.name}`, cycle?.get(`${component.id}.${p.name}`)))}
                 </tbody>
             </table>
             {component.type === 'RegFile' && Array.isArray(state)

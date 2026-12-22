@@ -310,7 +310,7 @@ button:disabled { cursor: default; }
 
 /* ---------- Errors ---------- */
 
-.sim-error {
+.notices {
   position: absolute;
   top: 4.5rem;
   left: 50%;
@@ -318,14 +318,52 @@ button:disabled { cursor: default; }
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  max-width: 32rem;
-  padding: 0.75rem 2.5rem 0.75rem 1rem;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: min(32rem, 100% - 2rem);
+  /* the canvas can still be dragged between the boxes */
+  pointer-events: none;
+}
+
+.notice {
+  position: relative;
+  max-width: 100%;
   border: 1px solid var(--danger-border);
   border-radius: var(--radius);
   background: var(--bg-raised);
   font-size: 0.8125rem;
+  pointer-events: auto;
 }
+
+.sim-error {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 2.5rem 0.75rem 1rem;
+}
+
+.problem-list-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.problem-list strong { color: var(--danger); }
+.problem-list ul {
+  max-height: 40vh;
+  margin: 0;
+  padding: 0 1rem 0.75rem 2.25rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.problem-list li + li { margin-top: 0.375rem; }
 
 .sim-error strong { color: var(--danger); }
 /* pre-line: a refused circuit lists its problems one to a line. A long list scrolls. */

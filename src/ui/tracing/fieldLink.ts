@@ -101,7 +101,7 @@ function useTraced() {
     })
     const keys = fieldHover && !fieldPins.includes(fieldHover) ? [...fieldPins, fieldHover] : fieldPins
     const groups = groupsFor(keys)
-    const shown = groups.length ? traceFields(cycle, groups) : null
+    const shown = groups.length && cycle ? traceFields(cycle, groups) : null
     return { cycle, records, fieldPins, fieldsOf, groupsFor, groups, shown }
 }
 
@@ -146,7 +146,7 @@ export function useFieldLink(): FieldLink {
             if (hovered === null && hoveredPort === null && hoveredNode === null) return false
             if (shown && on(shown, key)) return true
             const own = groupsFor([key])
-            return own.length > 0 && on(traceFields(cycle, own), key)
+            return own.length > 0 && cycle !== null && on(traceFields(cycle, own), key)
         },
     }
     if (word !== null) for (const key of REGISTER_FIELDS) {

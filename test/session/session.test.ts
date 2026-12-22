@@ -2,8 +2,9 @@ import { describe, expect, test } from 'vitest'
 import { mips } from '#src/templates/mips.ts'
 import { demo, sumLoop } from '#src/templates/programs.ts'
 import { documentOf } from '#src/session/document.ts'
-import { loadProgram } from '#src/session/edits.ts'
+import { loadProgram, move } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
+import type { CircuitFile } from '#src/sim/types.ts'
 
 const circuit = mips
 const text = (s: Session) => s.view.records.at(-1)?.tokens?.map(t => t.text).join('') ?? null
@@ -79,5 +80,51 @@ describe('Session', () => {
         for (let i = 0; i < 100 && s.canStep; i++) s.step()
         expect(s.canStep).toBe(false)
         expect(text(s)).toBeNull()
+    })
+})
+
+describe('a Session on a circuit that can’t run', () => {
+    const narrow: CircuitFile = {
+        ...mips, components: mips.components.map(c => c.id === 'pc' ? { ...c, params: { width: 8 } } : c),
+    }
+    /** Reads memory at address 2, which isn't word-aligned. That shows only once the values settle. */
+    const misaligned: CircuitFile = {
+        version: 1,
+        components: [{ id: 'addr', type: 'Constant', params: { value: 2 } }, { id: 'imem', type: 'InstrMem' }],
+        wires: [{ from: 'addr.out', to: 'imem.addr' }],
+        layout: { nodes: {} },
+    }
+
+    test('has no cycle, lists the problems, and every action does nothing', () => {
+        const s = new Session(documentOf(narrow, demo))
+        expect(s.view).toMatchObject({ cycle: null, records: [], canStep: false, canBack: false, error: null })
+        expect(s.view.problems.map(p => p.code)).toContain('width-mismatch')
+        const { view } = s
+        s.step()
+        s.back()
+        s.reset()
+        s.set('pc', 'd', 1)
+        expect(s.view).toBe(view)
+    })
+
+    test('still takes edits', () => {
+        const s = new Session(documentOf(narrow, demo))
+        s.edit(move({ pc: { x: 16, y: 32 } }))
+        s.edit(loadProgram(sumLoop))
+        expect(s.document.layout.nodes.pc).toMatchObject({ x: 16, y: 32 })
+        expect(s.document.program).toBe(sumLoop)
+        expect(s.view.cycle).toBeNull()
+    })
+
+    test('a fault as cycle 0 settles is a problem too', () => {
+        const s = new Session(documentOf(misaligned))
+        expect(s.view.cycle).toBeNull()
+        expect(s.view.problems).toEqual([expect.objectContaining({ severity: 'error', code: 'cannot-start', message: expect.stringMatching(/can’t start.*aligned/) })])
+    })
+
+    test('a circuit with only warnings runs, with the warnings listed', () => {
+        const s = new Session(documentOf({ ...misaligned, wires: [] }))
+        expect(s.view.cycle.number).toBe(0)
+        expect(s.view.problems.map(p => p.severity)).toEqual(['warning'])
     })
 })

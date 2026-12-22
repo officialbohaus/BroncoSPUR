@@ -7,6 +7,7 @@
 import { CONTROL_SIGNALS, MIPS_CONTROL, type ControlRow } from '#src/sim/shared/decodeTables.ts'
 import type { BodyDef } from './types.ts'
 import { cx } from '../../shared/cx.ts'
+import { NO_VALUE } from '../../shared/format.ts'
 
 /** The instruction class each opcode stands for, shown in the header. */
 const MNEMONIC: Record<number, string> = { 0x00: 'R-type', 0x23: 'lw', 0x2B: 'sw', 0x04: 'beq', 0x08: 'addi' }
@@ -21,7 +22,7 @@ export const controlBody: BodyDef = {
     ports: { left: ['opcode'], bottom: [...CONTROL_SIGNALS] },
     bareSides: ['bottom'],
     className: 'body-control',
-    Body({ id, params, input, portX, isActive }) {
+    Body({ id, params, hasValues, input, portX, isActive }) {
         const opcode = input('opcode')
         const table = (params.table as Record<number, ControlRow> | undefined) ?? MIPS_CONTROL
         const row = opcode === undefined ? undefined : table[opcode]
@@ -30,7 +31,7 @@ export const controlBody: BodyDef = {
                 <span className="body-control-head">
                     <span className="node-title">{id} <span className="body-muted">Control</span></span>
                     <span className="body-control-op">
-                        {opcode === undefined ? 'unconnected'
+                        {opcode === undefined ? (hasValues ? 'unconnected' : NO_VALUE)
                             : <>{MNEMONIC[opcode] ?? 'unknown'} <span className="body-muted">{opcode.toString(2).padStart(6, '0')}</span></>}
                     </span>
                 </span>
@@ -38,12 +39,12 @@ export const controlBody: BodyDef = {
                     const raw = row ? row[signal] : 0
                     const value = raw ?? 0
                     const lit = value !== 0 && isActive(`${id}.${signal}`)
-                    const digits = raw === null ? 'X'.repeat(width(signal)) : value.toString(2).padStart(width(signal), '0')
+                    const digits = !hasValues ? NO_VALUE : raw === null ? 'X'.repeat(width(signal)) : value.toString(2).padStart(width(signal), '0')
                     return (
                         <span key={signal} className={cx('body-control-col', lit && 'body-lit', raw === null && 'body-dc',
                             i === 0 && 'body-first', i === CONTROL_SIGNALS.length - 1 && 'body-last')}
                             style={{ left: portX(signal) - CELL / 2, width: CELL }}
-                            title={`${signal} = ${raw === null ? 'X (don’t care, simulated as 0)' : digits}`}>
+                            title={`${signal} = ${raw === null && hasValues ? 'X (don’t care, simulated as 0)' : digits}`}>
                             <span className="body-control-name">{signal}</span>
                             <span className="body-control-digit">{digits}</span>
                         </span>

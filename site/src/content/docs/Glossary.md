@@ -117,7 +117,7 @@ One thing wrong with a circuit: a construction error or a warning. It has a code
 _Avoid_: issue, diagnostic
 
 **Construction error**:
-A problem that stops the circuit from simulating, such as a width mismatch or a loop with no register; it points at the culprit, and Step is disabled until it's fixed.
+A problem that stops the circuit from simulating, such as a width mismatch or a loop with no register; it points at the culprit, and Step is off until it's fixed. A circuit with one still opens, except for repeated or unusable ids.
 _Avoid_: build error, compile error
 
 **Warning**:
