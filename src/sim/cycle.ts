@@ -7,6 +7,12 @@ export type ReadonlyState<T> =
     : T extends (infer E)[] ? readonly E[]
     : Readonly<T>
 
+/** Read-only all the way down, except inside an `any` (a param's value), which stays as it is. */
+type DeepReadonly<T> = unknown extends T ? T : { readonly [K in keyof T]: DeepReadonly<T[K]> }
+
+/** The circuit as a cycle gives it: the one the Simulator was built from, not a copy. */
+export type ReadonlyCircuit = DeepReadonly<Circuit>
+
 /** How a circuit's ports connect, shared by every cycle of the Simulator that built it. */
 export type Wiring = {
     /** Whether each port ("id.port") is an input or an output. */
@@ -24,7 +30,7 @@ export class Cycle {
     /** The cycle's number, 0 right after the circuit is built, reset or given a program. */
     readonly number: number
     /** The circuit this cycle ran on. */
-    readonly circuit: Circuit
+    readonly circuit: ReadonlyCircuit
     /** Every output's value, keyed "id.port". */
     readonly values: ReadonlyMap<string, number>
     /** Every component's state by id, `undefined` for the stateless ones. Read one with `inspect`. */
@@ -32,7 +38,7 @@ export class Cycle {
     private readonly wiring: Wiring
 
     /** Made by the Simulator's `start`, `step`, `set` and `reset`, not by hand. */
-    constructor(number: number, circuit: Circuit, values: ReadonlyMap<string, number>, states: ReadonlyMap<string, unknown>, wiring: Wiring) {
+    constructor(number: number, circuit: ReadonlyCircuit, values: ReadonlyMap<string, number>, states: ReadonlyMap<string, unknown>, wiring: Wiring) {
         this.number = number
         this.circuit = circuit
         this.values = values

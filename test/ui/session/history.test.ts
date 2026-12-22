@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Circuit } from '#src/sim/types.ts'
 import { mips } from '#src/templates/mips.ts'
-import { demo } from '#src/templates/programs.ts'
+import { demo, sumLoop } from '#src/templates/programs.ts'
 import { Session } from '#src/ui/session/session.ts'
 
 // The Session's list of cycles: Step adds one, Back drops the last, and only so many are kept.
@@ -49,8 +49,10 @@ const shiftChain: Circuit = {
     ],
 }
 
+const CYCLE_CAP = 1000
+
 const open = (circuit: Circuit, backLimit?: number) => new Session({ ...circuit, layout: { nodes: {} } }, undefined, backLimit)
-const at = (s: Session) => s.cycle.cycle
+const at = (s: Session) => s.view.cycle
 const stepN = (s: Session, n: number) => { for (let i = 0; i < n; i++) s.step() }
 const outputs = (s: Session, ...ports: string[]) => ports.map(p => at(s).get(p))
 
@@ -58,7 +60,7 @@ const outputs = (s: Session, ...ports: string[]) => ports.map(p => at(s).get(p))
 // PC is 4 * cycle, so every cycle has a distinct, predictable value.
 const backTo = (s: Session, to: number) => {
     for (let c = at(s).number - 1; c >= to; c--) {
-        expect(s.cycle.canBack).toBe(true)
+        expect(s.view.canBack).toBe(true)
         s.back()
         expect(at(s).number).toBe(c)
         expect(outputs(s, 'pc.q', 'add.sum')).toEqual([c * 4, (c + 1) * 4])
@@ -82,12 +84,12 @@ describe('Read-only cycles', () => {
     test('Back returns to the same cycle', () => {
         const s = new Session(mips, demo.words)
         stepN(s, 3)
-        const { cycle, changed, records } = s.cycle
+        const { cycle, changed, records } = s.view
         s.step()
         s.back()
         expect(at(s)).toBe(cycle)
-        expect(s.cycle.changed).toEqual(changed)
-        expect(s.cycle.records).toEqual(records)
+        expect(s.view.changed).toEqual(changed)
+        expect(s.view.records).toEqual(records)
     })
 
     test('A failed step adds no cycle', () => {
@@ -111,32 +113,32 @@ describe('Read-only cycles', () => {
         })
         const before = at(s)
         s.step()
-        expect(s.cycle.error).toMatch(/misaligned/)
+        expect(s.view.error).toMatch(/misaligned/)
         expect(at(s)).toBe(before)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
     })
 })
 
 describe('Back', () => {
     test('is off at cycle 0, and on after a step', () => {
         const s = open(pcCounter)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
         s.step()
-        expect(s.cycle.canBack).toBe(true)
+        expect(s.view.canBack).toBe(true)
     })
 
     test('walks through every earlier cycle in order', () => {
         const s = open(pcCounter)
         stepN(s, 10)
         backTo(s, 0)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
     })
 
     test('does nothing at cycle 0', () => {
         const s = open(pcCounter)
-        const view = s.cycle
+        const view = s.view
         s.back()
-        expect(s.cycle).toBe(view)
+        expect(s.view).toBe(view)
         s.step()
         expect(at(s).get('pc.q')).toBe(4)
     })
@@ -158,7 +160,7 @@ describe('Back', () => {
         s.back(); s.back()
         stepN(s, 2)
         backTo(s, 0)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
     })
 
     test('restores the state of every register together', () => {
@@ -172,7 +174,10 @@ describe('Back', () => {
 
     test('undoes a register write and a memory write', () => {
         const s = new Session(mips, demo.words)
-        while (s.canStep) s.step()
+        while (s.canStep) {
+            if (at(s).number >= CYCLE_CAP) throw new Error(`didn't finish in ${CYCLE_CAP} cycles`)
+            s.step()
+        }
         s.back()   // undo sw
         expect(at(s).inspect<Map<number, number>>('dmem')!.has(4)).toBe(false)
         s.back()   // undo sub
@@ -199,21 +204,21 @@ describe('Back limit', () => {
         const s = open(pcCounter)
         stepN(s, 1005)
         backTo(s, 5)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
     })
 
     test('exactly LIMIT steps can all be undone back to cycle 0', () => {
         const s = open(pcCounter, LIMIT)
         stepN(s, LIMIT)
         backTo(s, 0)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
     })
 
     test('past the limit, only the last LIMIT cycles can be undone, and stepping still works', () => {
         const s = open(pcCounter, LIMIT)
         stepN(s, LIMIT + 5)
         backTo(s, 5)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
         s.back()
         expect(at(s).number).toBe(5)
         s.step()
@@ -225,7 +230,15 @@ describe('Back limit', () => {
         const s = open(pcCounter, 1)
         stepN(s, 5)
         backTo(s, 4)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
+    })
+
+    test('a limit of 0 leaves nothing to go back to', () => {
+        const s = open(pcCounter, 0)
+        stepN(s, 2)
+        expect(s.view.canBack).toBe(false)
+        s.back()
+        expect(at(s).number).toBe(2)
     })
 
     test('stepping forward after some Backs earns them back, up to the limit', () => {
@@ -234,10 +247,10 @@ describe('Back limit', () => {
         backTo(s, 23)
         stepN(s, 1)
         backTo(s, 15)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
         stepN(s, 2 * LIMIT)
         backTo(s, at(s).number - LIMIT)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
     })
 })
 
@@ -248,7 +261,7 @@ describe('Reset', () => {
         s.reset()
         expect(at(s).number).toBe(0)
         expect(outputs(s, 'pc.q', 'add.sum')).toEqual([0, 4])
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
     })
 
     test('works after more steps than the Back limit, when cycle 0 is no longer kept', () => {
@@ -268,7 +281,7 @@ describe('Reset', () => {
         s.reset()
         stepN(s, 3)
         backTo(s, 0)
-        expect(s.cycle.canBack).toBe(false)
+        expect(s.view.canBack).toBe(false)
     })
 
     test('keeps the program that was loaded last, and the switches as they are', () => {
@@ -282,5 +295,49 @@ describe('Reset', () => {
         sw.set('sw', 'sel', 1)
         sw.reset()
         expect(at(sw).get('sw.sel')).toBe(1)
+    })
+
+    test('shows the error and keeps the cycle when cycle 0 can’t settle with the switches as they are', () => {
+        // the PC starts at 2, misaligned for the DataMem it addresses once memRead is on
+        const s = open({
+            version: 1,
+            components: [
+                { id: 'pc', type: 'Register', params: { initial: 2 } },
+                { id: 'two', type: 'Constant', params: { value: 2 } },
+                { id: 'add', type: 'Adder' },
+                { id: 'sw', type: 'SwitchBank', params: { signals: { memRead: 1 } } },
+                { id: 'dmem', type: 'DataMem' },
+            ],
+            wires: [
+                { from: 'pc.q', to: 'add.a' },
+                { from: 'two.out', to: 'add.b' },
+                { from: 'add.sum', to: 'pc.d' },
+                { from: 'pc.q', to: 'dmem.addr' },
+                { from: 'sw.memRead', to: 'dmem.memRead' },
+            ],
+        })
+        s.step()
+        s.set('sw', 'memRead', 1)
+        const before = at(s), epoch = s.epoch
+        s.reset()
+        expect(s.view.error).toMatch(/misaligned/)
+        expect(at(s)).toBe(before)
+        expect(s.view.canBack).toBe(true)
+        expect(s.epoch).toBe(epoch)
+        s.set('sw', 'memRead', 0)
+        s.reset()
+        expect(s.view.error).toBeNull()
+        expect(at(s).number).toBe(0)
+    })
+})
+
+describe('Loading a program', () => {
+    test('after stepping gives cycle 0 with nothing to go back to', () => {
+        const s = new Session(mips, demo.words)
+        stepN(s, 3)
+        expect(s.view.canBack).toBe(true)
+        s.load(sumLoop.words)
+        expect(at(s).number).toBe(0)
+        expect(s.view.canBack).toBe(false)
     })
 })

@@ -17,14 +17,14 @@ describe('Switch between simulating and editing', () => {
     test('⌘Z never moves the clock', () => {
         const session = new Session(mips, demo.words)
         for (let i = 0; i < 4; i++) session.step()
-        const before = session.cycle.cycle
+        const before = session.view.cycle
 
         expect(pressKey(cmdZ, 'simulate', session)).toBe(true)
         expect(pressKey(shiftCmdZ, 'simulate', session)).toBe(true)
 
         // cycles are read-only, so the same one means the same number, values and state
         expect(before.number).toBe(4)
-        expect(session.cycle.cycle).toBe(before)
+        expect(session.view.cycle).toBe(before)
     })
 })
 
@@ -59,9 +59,9 @@ describe('pressKey', () => {
     test('→ steps and ← steps back', () => {
         const session = new Session(mips, demo.words)
         pressKey(key('ArrowRight'), 'edit', session)
-        expect(session.cycle.cycle.number).toBe(1)
+        expect(session.view.cycle.number).toBe(1)
         pressKey(key('ArrowLeft'), 'edit', session)
-        expect(session.cycle.cycle.number).toBe(0)
+        expect(session.view.cycle.number).toBe(0)
     })
 
     test('→ does nothing when Step is disabled', () => {

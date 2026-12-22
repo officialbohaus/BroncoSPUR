@@ -4,9 +4,8 @@
 // current record, and past records tell which registers have been written. The Session
 // (session.ts) works one out for each cycle it keeps.
 import { toSigned } from '#src/sim/bits.ts'
-import type { Cycle } from '#src/sim/cycle.ts'
+import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
 import { disassembleTokens, REG_NAMES, type Token } from '#src/sim/tools/disassembler.ts'
-import type { Circuit } from '#src/sim/types.ts'
 import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId } from './program.ts'
 
 /** What an instruction does on its clock edge. At most one per instruction in the Dec 2 subset. */
@@ -34,7 +33,7 @@ export type CycleRecord = {
  * The row for a cycle, or undefined for a circuit without an
  * InstrMem (nothing to trace).
  */
-export function cycleRecord(circuit: Circuit, cycle: Cycle): CycleRecord | undefined {
+export function cycleRecord(circuit: ReadonlyCircuit, cycle: Cycle): CycleRecord | undefined {
     const p = pcPort(circuit)
     if (!p) return undefined
     const pc = cycle.get(p.pc)
@@ -50,7 +49,7 @@ export function cycleRecord(circuit: Circuit, cycle: Cycle): CycleRecord | undef
  * RegFile's `regWrite` is 1, a store when the DataMem's `memWrite` is 1, and for `beq`,
  * whether the PC's next value is anything but PC + 4.
  */
-function effectOf(circuit: Circuit, cycle: Cycle, pc: number, tokens: Token[]): Effect | null {
+function effectOf(circuit: ReadonlyCircuit, cycle: Cycle, pc: number, tokens: Token[]): Effect | null {
     // The value on an input port this cycle (0 if nothing drives it).
     const input = (port: string) => {
         const src = driverOf(circuit, port)

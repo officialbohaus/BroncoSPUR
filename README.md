@@ -32,7 +32,7 @@ New to the code? [Start here](site/src/content/docs/Start%20Here.md) takes you f
 The **simulator** and the **UI** are separate, and they meet at a small, written contract.
 
 - **Circuits are plain JSON.** A circuit is `{ version, components, wires, layout }`: components by id and type, wires from an output port to an input port (`"pc.q" → "add.a"`), and node positions for the canvas. The simulator ignores `layout`.
-- **The simulator** (`src/sim/`) builds a circuit from that JSON and settles it in dependency order. `step()` advances one clock edge, with every register committing at once. It keeps a history so `back()` can undo a step. The UI reads values with `get("alu.out")` and component state with `inspect("pc")`.
+- **The simulator** (`src/sim/`) builds a circuit from that JSON and settles it in dependency order. `step(cycle)` returns the next cycle, one clock edge later, with every register committing at once. Cycles are read-only, and the UI keeps the list of them so Back can undo a step. It reads values with `get("alu.out")` and component state with `inspect("pc")`.
 - **Components** are small factories (`src/sim/components/`) that declare their ports and an `evaluate` function, plus `clock` if they hold state. The `library` maps each type name to its factory.
 - **The UI** renders the circuit with React Flow and drives the simulator through the API in [API Contract](site/src/content/docs/API%20Contract.md).
 

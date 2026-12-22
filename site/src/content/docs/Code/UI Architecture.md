@@ -2,7 +2,7 @@
 title: "UI Architecture"
 ---
 
-`src/App.tsx` and `src/ui/`. For the big picture, read [UI Overview](UI%20Overview.md) first. How the screen is put together, how React stays in step with a mutable simulator, and where each interaction is handled. The rules for what the screen does are in [UI](../Decisions/UI.md); this page is about how the code does it. Nodes and wires have their own pages: [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) and [Wire Routing](Wire%20Routing.md).
+`src/App.tsx` and `src/ui/`. For the big picture, read [UI Overview](UI%20Overview.md) first. How the screen is put together, how React stays in step with the current cycle, and where each interaction is handled. The rules for what the screen does are in [UI](../Decisions/UI.md); this page is about how the code does it. Nodes and wires have their own pages: [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) and [Wire Routing](Wire%20Routing.md).
 
 ## The screen
 
@@ -23,7 +23,7 @@ title: "UI Architecture"
 The `Simulator` turns one read-only `Cycle` into the next, but doesn't know which one is current. A **`Session`** (`src/ui/session/session.ts`) does: it keeps the list of cycles run so far, the current one last, with no React in it:
 
 - `Workbench` creates one `Session` per opened circuit (`useState(() => new Session(circuit, program))`). Every action (`step`, `back`, `reset`, `load`, `set`) changes the list, bumps `version`, and calls its subscribers. Step adds a cycle and Back drops the last. At most 1000 earlier cycles are kept (`backLimit`); the oldest go first.
-- **`session.cycle`** is a `CycleView`: a new object after each change, the same object until then. `useCycle()` reads it with `useSyncExternalStore`, so a change re-renders exactly the components that call `useCycle()`.
+- **`session.view`** is a `CycleView`: a new object after each change, the same object until then. `useCycle()` reads it with `useSyncExternalStore`, so a change re-renders exactly the components that call `useCycle()`.
 - Components never hold on to sim values in their own state; they read them fresh on each render.
 
 `SessionProvider` (`SessionProvider.tsx`) wraps the screen and shares the `Session` and the UI state around it, in contexts split by what changes them. The hooks are in `SessionContext.ts`:
@@ -40,9 +40,9 @@ The `Simulator` turns one read-only `Cycle` into the next, but doesn't know whic
 More on what they carry:
 
 - **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
-- **`version`** goes up on every change to the list. It's a React key that replays the "updated" flash, and nothing else.
+- **`version`** goes up whenever the current cycle is replaced: Step, Back, Reset, load and set. As part of a React key it replays the "updated" flash. `ComponentNode` also compares it to tell a new cycle from a re-render, so it knows which control chips pulse.
 - **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
-- **`error`** is the message from a Step that threw. A failed step makes no cycle, so the Session is still on the same one; Back, Reset and load clear it.
+- **`error`** is the message from a Step, Reset or `set` that threw. A failed action makes no cycle, so the Session is still on the same one. Back, load and a Reset that works clear it.
 - **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
 - **`changed`** is what changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`).
 - **`epoch`** goes up on `reset()` and `load()`. `SessionProvider` clears the pinned wire and the field pins when it does; clicking empty canvas clears them too.
@@ -78,8 +78,8 @@ There is one **cycle record** per cycle in the `Session`'s list. It's worked out
 ## End of program: `program.ts`
 
 - **`pcPort(circuit)`** finds the `InstrMem` and follows the wire into its `addr` input back to its driver, which is the PC's output (`pc.q` in MIPS). It doesn't assume the PC's id.
-- **`atProgramEnd(circuit, sim)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
-- **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, sim)`** is true while the DataMem's `memRead` or `memWrite` is 1.
+- **`atProgramEnd(circuit, cycle)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
+- **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, cycle)`** is true while the DataMem's `memRead` or `memWrite` is 1.
 
 ## The canvas: `Canvas.tsx`
 

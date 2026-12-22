@@ -1,5 +1,5 @@
 // Every component documents itself (Decisions/Component Registration): a summary, an
-// @param per param, an @port per port, at least one @example that builds, @behavior if
+// @param per param, an @port per port, at least one @example that builds and starts, @behavior if
 // it keeps state, no unknown tags and no TODO left. The reference sheet and the hover
 // text in circuit files are generated from these, so a gap here is a gap there.
 import { readFileSync } from 'node:fs'
@@ -40,9 +40,9 @@ export function docProblems(type: string, doc: ComponentDoc, runtime: ComponentR
         try {
             const entry = new Function(`return (${ex})`)()
             if (entry?.type !== type) out.push(`@example is for type "${entry?.type}", not ${type}: ${ex}`)
-            else new Simulator({ version: 1, components: [entry], wires: [] })
+            else new Simulator({ version: 1, components: [entry], wires: [] }).start()
         } catch (e) {
-            out.push(`@example doesn't build: ${e instanceof Error ? e.message : e} (${ex})`)
+            out.push(`@example doesn't build or start: ${e instanceof Error ? e.message : e} (${ex})`)
         }
     }
     if (runtime.stateful && doc.behavior.length === 0) out.push('no @behavior, which is required for a component that keeps state')

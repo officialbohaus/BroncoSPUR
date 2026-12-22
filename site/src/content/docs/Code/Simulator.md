@@ -19,7 +19,7 @@ And what each `Cycle` holds:
 | Field | Type | Holds |
 |---|---|---|
 | `number` | `number` | The cycle's number, from 0 |
-| `circuit` | `Circuit` | The circuit it ran on |
+| `circuit` | read-only `Circuit` | The circuit it ran on |
 | `values` | `ReadonlyMap<"id.port", number>` | The value of every **output** port |
 | `states` | `ReadonlyMap<id, unknown>` | Each stateful component's state (a Register's number, a memory's `Map`); `undefined` for stateless ones |
 

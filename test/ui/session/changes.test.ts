@@ -6,6 +6,8 @@ import type { Cycle } from '#src/sim/cycle.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/templates/stub.ts'
 
+const CYCLE_CAP = 1000
+
 describe('change tracking', () => {
     test('nothing has changed at cycle 0', () => {
         expect(changedSince(undefined, new Simulator(stub).start()).size).toBe(0)
@@ -42,7 +44,10 @@ describe('stateEntries', () => {
         const first = sim.start(demo.words)
         let now = sim.step(first)   // addi $t0, $zero, 5
         expect(words(first, now)).toEqual(['regs[8]'])
-        while (now.get('pc.q') < 0x20) now = sim.step(now)
+        while (now.get('pc.q') < 0x20) {
+            if (now.number >= CYCLE_CAP) throw new Error(`didn't reach the sw in ${CYCLE_CAP} cycles`)
+            now = sim.step(now)
+        }
         // sw $t6, 4($zero): a word that wasn't there before
         expect(words(now, sim.step(now))).toEqual(['dmem[4]'])
     })

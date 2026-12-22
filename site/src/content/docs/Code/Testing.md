@@ -70,7 +70,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `canvas/defaultLayout.test.ts` | Placing components the layout leaves out: circuit order, a near-square grid on the 16px grid, below any positioned ones |
 | `shared/format.test.ts` | Hex, binary and decimal formatting, defaults, and stacked multi-line values |
 | `session/changes.test.ts` | What changed between two cycles: nothing at cycle 0, the stub's real PC path, and registers and memory words, new addresses included |
-| `session/history.test.ts` | The list of cycles: stepping leaves earlier cycles alone, Back returns to the same cycle, a failed step adds none; Back in all its orders; the Back limit; Reset, also past the limit |
+| `session/history.test.ts` | The list of cycles: stepping leaves earlier cycles alone, Back returns to the same cycle, a failed step adds none; Back in all its orders; the Back limit; Reset, also past the limit and when cycle 0 can't settle; loading a program |
 | `session/perCycle.test.ts` | An answer is worked out once per cycle |
 | `session/program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check |
 | `canvas/portGrid.test.ts` | Port spacing: whole grid units, even pitch for an even count, every port on a grid line and symmetric, `snapSpan`, `gridCentre` |
@@ -119,6 +119,7 @@ A few tests protect decisions that would be easy to undo by accident. Each was c
 | Generated files up to date (`test/scripts/components/registry.test.ts`) | The index and reference sheet can't silently drift from the component files |
 | Complete doc comments (`test/scripts/components/docTags.test.ts`) | Every component documents itself, so the reference and hover text have no gaps |
 | Unknown params (`simulator.test.ts`, "params") | A misspelled param fails instead of falling back to its default |
+| Read-only state (`readOnly.test.ts`) | No component changes the state it's given, so cycles already run stay as they were |
 | Stub geometry (`route.test.ts`) | Wires leave ports outward (`nudgeOrthogonalSegmentsConnectedToShapes` off) |
 | 25 nodes / 60 wires < 400ms (`route.test.ts`) | Routing stays fast enough to run while dragging (the unifying pre-pass off) |
 

@@ -6,6 +6,7 @@ import type { Cycle } from '#src/sim/cycle.ts'
  * date, and it's dropped along with the cycle.
  */
 export function perCycle<T>(compute: (cycle: Cycle) => T): (cycle: Cycle) => T {
+    // each answer is boxed, so that an `undefined` one is remembered too
     const known = new WeakMap<Cycle, { answer: T }>()
     return cycle => {
         let k = known.get(cycle)

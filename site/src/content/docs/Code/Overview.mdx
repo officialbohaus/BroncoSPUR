@@ -12,7 +12,7 @@ How the code is organized, how data flows through it, and where to start reading
 
 BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has two halves that only meet at a small, written contract:
 
-- **The simulator** (`src/sim/`) knows nothing about React or the screen. It turns [circuit](../Glossary.md#circuit) JSON into a running `Simulator` you can [step, rewind](../Glossary.md#step--back) and query.
+- **The simulator** (`src/sim/`) knows nothing about React or the screen. It turns [circuit](../Glossary.md#circuit) JSON into a `Simulator` that turns one read-only [cycle](../Glossary.md#cycle) into the next.
 - **The UI** (`src/ui/` and `src/App.tsx`) knows nothing about how [components](../Glossary.md#component) compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [API Contract](../API%20Contract.md).
 
 The seam is the circuit file: `{ version, components, wires, layout }`. The simulator reads `components` and `wires` and ignores `layout`; the UI reads all of it.
@@ -157,7 +157,7 @@ flowchart TB
 | [Component Reference](Component%20Reference.md) | Generated: every component type's params, defaults, ports and examples |
 | [Component Library](Component%20Library.md) | What a component is, the library, `describe()`, [param](../Glossary.md#param) checking, the bit helpers and the types |
 | [UI Overview](UI%20Overview.md) | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
-| [UI Architecture](UI%20Architecture.md) | App layout, the `Session` and its hooks, how the UI re-renders around a mutable sim, the canvas, the Inspector, change tracking, layout tools |
+| [UI Architecture](UI%20Architecture.md) | App layout, the `Session` and its hooks, how the UI re-renders when the cycle changes, the canvas, the Inspector, change tracking, layout tools |
 | [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
 | [Wire Routing](Wire%20Routing.md) | libavoid setup and why each setting is what it is, [fan-out](../Glossary.md#fan-out), junctions, wire jumps, performance |
 | [Testing](Testing.md) | What each test file covers, the guard tests, and how to run them |
@@ -170,7 +170,7 @@ flowchart TB
 - **Imports** use the `#src/*` alias (defined under `imports` in `package.json`), with the `.ts` extension: `import { Simulator } from '#src/sim/simulator.ts'`. The [API Contract](../API%20Contract.md) also mentions `#sim/*`.
 - **Values are unsigned numbers**, already truncated to their [port](../Glossary.md#port)'s [width](../Glossary.md#width). Anything signed (decimal display, `slt`) converts explicitly with `toSigned(v, width)`.
 - **Ports are named `"componentId.portName"`** everywhere: [wires](../Glossary.md#wire), `get()`, the UI's format and change maps, and React Flow handles (handle id = port name). Component ids can't contain `.`.
-- **The UI never mutates the sim's objects.** It calls `step`/`back`/`reset`/`load`, and reads through `get` and `inspect` (which returns copies).
+- **The UI never mutates the sim's objects.** It calls the `Session`'s `step`, `back`, `reset`, `load` and `set`, and reads the current `Cycle` through `get` and `inspect`. `inspect` returns the state itself, not a copy, so it's typed read-only.
 - **Tests mirror `src/`**, one file per module, run with Vitest. See [Testing](Testing.md).
 - **Decisions get written down.** When code settles something non-obvious (a libavoid option, a UI rule), the matching note under Decisions is updated in the same change.
 - **A component's documentation lives in its file.** Each component's doc comment is the only place its summary, params, ports, examples and behavior are written: the required tags are in [Component Registration](../Decisions/Component%20Registration.md), and the tests enforce them. Don't describe individual components in hand-written pages; link to the generated [Component Reference](Component%20Reference.md) instead.

@@ -35,6 +35,8 @@ It returns a `ComponentDef`: `inputs` and `outputs` (name and width), `combInput
 if (hi < lo) throw new Error(`Slice: need lo <= hi, got [${hi}:${lo}]`)
 ```
 
+**Never change the state you're given.** `clock` and `set` return new state, and `evaluate` only reads it. Cycles already run share that state, so changing it would rewrite them. Copy an array or a `Map` before you write to it.
+
 ### 3. Write the doc comment
 
 The comment directly above `export default` is the component's documentation. The reference sheet and the hover text in circuit files are generated from it, and nowhere else describes the component.
@@ -60,7 +62,7 @@ export default ({ width = 32, hi = width - 1, lo = 0 } = {}): ComponentDef => { 
 | Summary (the first paragraph, before any tag) | Always | What it is and does, in a sentence or two. It's the hover text for the type. |
 | `@param [name=default] description` | One per param | Brackets mark an optional param, and the default inside them is the one the reference shows (write it as the code has it, e.g. `width - 1`). `@param name description`, with no brackets, marks a required param. |
 | `@port name meaning` | One per port | What the port carries, and its width if it depends on params. Names and widths come from the code; the meaning only from here. A port that exists only for some params (a `SwitchBank`'s signals) gets a tag naming it as it appears with the default params, or a description of the pattern. |
-| `@example` | At least one | A component entry exactly as it would appear in a circuit file. It must build: the tests create it. |
+| `@example` | At least one | A component entry exactly as it would appear in a circuit file. It must build and start: the tests run it. |
 | `@behavior` | If it keeps state | What happens each cycle and on the clock edge, and what makes it throw. |
 | `@note` | Optional, any number | Anything else: gotchas, design reasons, textbook references. |
 
@@ -129,10 +131,11 @@ export const myCircuit: CircuitDesign = {
 | Test | Fails when |
 |---|---|
 | `test/scripts/components/registry.test.ts` | The folder breaks a naming rule, a file doesn't default-export a working factory, or the index or the reference sheet is out of date |
-| `test/scripts/components/docTags.test.ts` | A component's doc comment has no summary, misses an `@param` or `@port`, names a param or port that doesn't exist, has an `@example` that doesn't build, lacks `@behavior` while keeping state, uses an unknown tag, or still has a `TODO`. Each failure lists every problem in that file. |
+| `test/scripts/components/docTags.test.ts` | A component's doc comment has no summary, misses an `@param` or `@port`, names a param or port that doesn't exist, has an `@example` that doesn't build or start, lacks `@behavior` while keeping state, uses an unknown tag, or still has a `TODO`. Each failure lists every problem in that file. |
 | `test/scripts/components/docs.test.ts`, `scan.test.ts` | The doc-comment parser or the folder rules themselves change |
 | `test/ui/canvas/registry.test.ts` | A type has no UI registry entry, or the entry doesn't place exactly its ports |
 | `test/sim/simulator.test.ts` ("params") | Unknown params stop being rejected |
+| `test/sim/readOnly.test.ts` | A component changes the state it's given instead of returning new state |
 
 ## Troubleshooting
 

@@ -71,7 +71,7 @@ One finished, read-only cycle. Going back means using an earlier one again; the 
 | Member | Returns | What it gives |
 |---|---|---|
 | `cycle.number` | `number` | The cycle's number, from 0. |
-| `cycle.circuit` | `Circuit` | The circuit it ran on. |
+| `cycle.circuit` | read-only `Circuit` | The circuit it ran on. |
 | `cycle.get(port)` | `number` | The value on an **output** port, e.g. `get("alu.out")`. **Throws** on a port that doesn't exist, and on an input port. |
 | `cycle.input(port)` | `number \| undefined` | The value on an **input** port, e.g. `input("alu.a")`: its driver's value, or `undefined` when nothing is wired to it (the component itself reads 0). **Throws** on a port that doesn't exist, and on an output port. |
 | `cycle.inspect<T>(id)` | read-only `T \| undefined` | A component's state, not a copy. Returns `undefined` for stateless components. **Throws** on an unknown component id. The type parameter is only a cast for convenience, e.g. `inspect<Map<number, number>>("imem")`. |
@@ -155,7 +155,7 @@ parseCircuit(text: string): CircuitFile        // reads it back; throws a readab
 | Function | Notes |
 |---|---|
 | `circuitJson` | Writes only the four file keys, so anything else on the object (a template's name, say) never reaches the file. |
-| `parseCircuit` | **Strict about the circuit:** throws on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and anything `new Simulator()` throws on, with that message. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
+| `parseCircuit` | **Strict about the circuit:** throws on text that isn't JSON, a missing or wrong shape, a `version` other than 1 (saying when it's newer), and anything `new Simulator()` or its `start()` throws on (e.g. a misaligned address), with that message. **Forgiving about the layout:** it may be missing or leave components out (the editor places them), entries for unknown ids are dropped, each entry's `id` comes from its key, and malformed wire bend points are dropped. Used by the editor's Import and its autosave (Decisions/Sharing.md). |
 
 ## Who does what (UI side)
 

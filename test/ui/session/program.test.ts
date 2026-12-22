@@ -6,6 +6,8 @@ import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import type { Circuit } from '#src/sim/types.ts'
 
+const CYCLE_CAP = 1000
+
 // PC counting by 4 and addressing an InstrMem.
 const fetch: Circuit = {
     version: 1,
@@ -66,7 +68,11 @@ describe('circuit lookups', () => {
         const sim = new Simulator(mips)
         let cycle = sim.start(demo.words)
         const touched: boolean[] = []
-        while (!atProgramEnd(mips, cycle)) { touched.push(touchesMemory(mips, cycle)); cycle = sim.step(cycle) }
+        while (!atProgramEnd(mips, cycle)) {
+            if (cycle.number >= CYCLE_CAP) throw new Error(`didn't finish in ${CYCLE_CAP} cycles`)
+            touched.push(touchesMemory(mips, cycle))
+            cycle = sim.step(cycle)
+        }
         // addi addi add lw beq slt sub sw (the beq skips one)
         expect(touched).toEqual([false, false, false, true, false, false, false, true])
     })

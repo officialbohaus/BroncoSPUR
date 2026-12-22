@@ -13,7 +13,11 @@ import { perCycle } from './perCycle.ts'
 export type CycleView = {
     /** The current cycle: read values with `get` and `input`, and state with `inspect`. */
     cycle: Cycle
-    /** Goes up on every clock edge and every `set`. A React key that replays the "updated" flash, and nothing else. */
+    /**
+     * Goes up whenever the current cycle is replaced: Step, Back, Reset, load and set. As part of
+     * a React key it replays the "updated" flash, and it lets ComponentNode tell a new cycle from
+     * a re-render, for the control chips' pulse.
+     */
     version: number
     /**
      * What changed on the last clock edge, drawn in lime: output ports ("id.port"),
@@ -73,11 +77,11 @@ export class Session {
         this.sim = new Simulator(circuit)
         this.first = this.sim.start(program)
         this.cycles = [this.first]
-        this.current = this.view()
+        this.current = this.makeView()
     }
 
     /** The current cycle's view: the same object until the next change. */
-    get cycle(): CycleView {
+    get view(): CycleView {
         return this.current
     }
 
@@ -95,8 +99,8 @@ export class Session {
     /** One clock edge. On an error the Session stays on this cycle and the error is set. */
     step = (): void => {
         const next = this.attempt(() => this.sim.step(this.now))
-        // the current cycle plus the `backLimit` before it
-        if (next) this.moveTo([...this.cycles.slice(-this.backLimit), next])
+        // The new cycle plus the `backLimit` before it. Cut after adding: slice(-0) would keep them all.
+        if (next) this.moveTo([...this.cycles, next].slice(-(this.backLimit + 1)))
     }
 
     /** Undoes the last clock edge, if there's an earlier cycle to go back to. Clears the error. */
@@ -106,9 +110,13 @@ export class Session {
         this.moveTo(this.cycles.slice(0, -1))
     }
 
-    /** Back to cycle 0 with the program still loaded; changes and the error are cleared. */
+    /**
+     * Back to cycle 0 with the program still loaded; changes and the error are cleared. If cycle 0
+     * can't settle with the switches as they are, the Session stays on this cycle and the error is set.
+     */
     reset = (): void => {
-        this.restart(this.sim.reset(this.first, this.now))
+        const next = this.attempt(() => this.sim.reset(this.first, this.now))
+        if (next) this.restart(next)
     }
 
     /** Loads a program (see Simulator.start): cycle 0, no earlier cycles, changes and the error cleared. */
@@ -160,7 +168,7 @@ export class Session {
         this.notify()
     }
 
-    private view(): CycleView {
+    private makeView(): CycleView {
         const cycle = this.now
         return {
             cycle,
@@ -175,7 +183,7 @@ export class Session {
 
     // A new view, then every listener told.
     private notify(): void {
-        this.current = this.view()
+        this.current = this.makeView()
         for (const l of this.listeners) l()
     }
 }

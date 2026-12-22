@@ -74,7 +74,7 @@ export const useSession = (): Session => need(useContext(SessionContext), 'useSe
 /** The current cycle's view (cycle, version, changed, records, canStep, canBack, error). Re-renders the caller on every Session change. */
 export function useCycle(): CycleView {
     const session = useSession()
-    return useSyncExternalStore(session.subscribe, () => session.cycle)
+    return useSyncExternalStore(session.subscribe, () => session.view)
 }
 
 /** The wire, port and node under the mouse, and the pinned value. Re-renders the caller on every hover. */
