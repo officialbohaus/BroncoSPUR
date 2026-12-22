@@ -26,8 +26,8 @@ type Circuit = { version: 1; components: ComponentInstance[]; wires: Wire[] }
 type ComponentPos = { id: string; x: number; y: number; rotation?: 0 | 90 | 180 | 270 }
 type WirePoint = { x: number; y: number }
 type Layout = {
-    nodes: Record<string, ComponentPos> // [!ref] Keyed by component id.
-    wires?: Record<string, WirePoint[]> // [!ref] Bend points, keyed by the wire's `to` port.
+    readonly nodes: Readonly<Record<string, Readonly<ComponentPos>>> // [!ref] Keyed by component id.
+    readonly wires?: Readonly<Record<string, readonly WirePoint[]>> // [!ref] Bend points, keyed by the wire's `to` port.
 }
 
 type CircuitFile = Circuit & { layout: Layout } // [!ref] What a template exports.
@@ -225,3 +225,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-22: Read-only cycles (#138). `start`, `step`, `set` and `reset` each return a new `Cycle`, which has `get`, `inspect` and the new `input`. `load(words)` becomes `start(words)`. `back`, `canBack`, `cycle` and `HISTORY_SIZE` leave the `Simulator`: the `Session` keeps the list of cycles. `inspect` returns the state itself, typed read-only, instead of a copy.
 - 2026-12-22: `cycle.inputs(id)` is added: all of a component's inputs at once, with 0 for unconnected ones (#138, #129).
 - 2026-12-22: Structured problems (#8). `checkCircuit`, `Problem` and `CircuitError` are added in `#sim/checkCircuit`. `new Simulator()` throws a `CircuitError` listing every problem instead of an `Error` for the first one, and the messages are reworded. An empty component id is now always an error.
+- 2026-12-22: The circuit document (#140). `Layout` is typed read-only. `new Simulator()`, `checkCircuit`, `circuitJson` and `start(words)` also accept read-only arguments. Nothing that worked before changes.

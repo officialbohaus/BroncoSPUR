@@ -1,7 +1,7 @@
 import { trunc } from "./bits.ts";
-import { Cycle, readInputs, type Wiring } from "./cycle.ts";
+import { Cycle, readInputs, type ReadonlyCircuit, type Wiring } from "./cycle.ts";
 import { analyze, CircuitError, errorsIn, type Analysis } from "./checkCircuit.ts";
-import type { Circuit, ComponentDef, Port } from "./types.ts";
+import type { ComponentDef, Port } from "./types.ts";
 
 /**
  * The machine that runs one circuit: it has the circuit checked and ordered once, then turns one
@@ -41,7 +41,7 @@ export class Simulator {
     private readonly order: Analysis['order']
 
     /** The circuit as given, which every cycle carries. */
-    private readonly circuit: Circuit
+    private readonly circuit: ReadonlyCircuit
 
     /** How the ports connect, for the cycles to read inputs by. */
     private readonly wiring: Wiring = {
@@ -73,7 +73,7 @@ export class Simulator {
      * @throws a {@link CircuitError} listing every problem, if any is an error. Warnings
      * (an unconnected input) don't stop it; `checkCircuit` lists those without building.
      */
-    constructor(circuit: Circuit) {
+    constructor(circuit: ReadonlyCircuit) {
         const { problems, defs, ports, driver, order } = analyze(circuit)
         if (errorsIn(problems).length > 0) throw new CircuitError(problems)
         this.circuit = circuit
@@ -107,7 +107,7 @@ export class Simulator {
      * @throws if a component throws while settling, `base` isn't word-aligned, or a program
      * is given and the circuit doesn't have exactly one component that accepts one
      */
-    start(words?: number[], base: number = 0): Cycle {
+    start(words?: readonly number[], base: number = 0): Cycle {
         const states = new Map<string, unknown>()
         for (const [id, def] of this.defs) states.set(id, def.initState?.())
         if (words) {

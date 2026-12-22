@@ -1,6 +1,7 @@
 // The open circuit, and the autosave that brings it back after a reload
 // (Decisions/Sharing.md). What's open is either a template from the header's picker or a
-// circuit imported from a file; either way its layout follows the canvas after each layout edit.
+// circuit imported from a file. Once it's open, the Session holds it as its document, and each
+// edit to that is written here (`onEdit`, `remember`).
 //
 // The autosave is one localStorage entry, an AutosaveEntry. It keeps a whole layout for
 // every template whose layout you've edited, so each keeps its own when you switch away
@@ -10,22 +11,25 @@
 // circuit exists nowhere else, so it's kept whole: the file as imported (where Reset
 // layout goes back to) and its layout as edited.
 import type { CircuitFile, ComponentPos, Layout, WirePoint } from '#src/sim/types.ts'
+import { documentOf, type CircuitDocument } from '#src/session/document.ts'
+import { layoutFrom, withLayout } from '#src/session/layout.ts'
+import type { Session } from '#src/session/session.ts'
 import { programs as bundledPrograms, type Program } from '#src/templates/programs.ts'
 import type { Template } from '#src/templates/index.ts'
 import { circuitJson, isObject, parseCircuit } from '#src/sim/tools/circuitFile.ts'
-import { layoutFrom, withLayout, type Bends } from '#src/ui/files/layout.ts'
 
-/** The circuit the workbench shows, with the programs offered for it. */
+/** A circuit as it's opened. From then on the Session's document says what the circuit is. */
 export type OpenCircuit = {
+    /** A template's name, or the imported circuit's. */
     name: string
-    /** The circuit loaded into the simulator and drawn on the canvas, with its layout as edited. */
-    circuit: CircuitFile
+    /** Whether it was imported from a file, rather than a template. */
+    imported: boolean
+    /** The document to start from, laid out as last edited, with the first of `programs` loaded. */
+    document: CircuitDocument
     /** Where Reset layout goes back to: a template as it is in code, or an imported circuit as imported. */
     home: CircuitFile
     /** The programs available to load into `Instruction Memory` components. */
     programs: Program[]
-    /** Its index in `templates`, or null for a circuit imported from a file. */
-    template: number | null
 }
 
 /** Everything the autosave keeps: one localStorage entry. */
@@ -48,14 +52,9 @@ export type AutosaveEntry = {
 /** An autosave with nothing saved: opens the default template, as it is in code. */
 export const EMPTY_AUTOSAVE: AutosaveEntry = { version: 2, open: null, layouts: {}, imported: null }
 
-/**
- * Opens template `i` of `templates`: as it is in code, laid out by its saved layout in
- * `layouts` if it has one.
- */
-export function openTemplate(templates: Template[], i: number, layouts: AutosaveEntry['layouts'] = {}): OpenCircuit {
-    const { name, circuit, programs } = templates[i]
-    const saved = layouts[name]
-    return { name, circuit: saved ? withLayout(circuit, saved) : circuit, home: circuit, programs, template: i }
+/** Opens a template: as it is in code, laid out by `saved` if it has a saved layout. */
+export function openTemplate({ name, circuit, programs }: Template, saved?: Layout): OpenCircuit {
+    return opened(name, false, circuit, programs, saved)
 }
 
 /**
@@ -65,63 +64,61 @@ export function openTemplate(templates: Template[], i: number, layouts: Autosave
  */
 export function openImported(name: string, circuit: CircuitFile, layout?: Layout): OpenCircuit {
     const memories = circuit.components.filter(c => c.type === 'InstrMem').length
-    return {
-        name, circuit: layout ? withLayout(circuit, layout) : circuit, home: circuit,
-        programs: memories === 1 ? bundledPrograms : [], template: null,
-    }
+    return opened(name, true, circuit, memories === 1 ? bundledPrograms : [], layout)
+}
+
+function opened(name: string, imported: boolean, home: CircuitFile, programs: Program[], layout?: Layout): OpenCircuit {
+    // Without a saved layout the document has home's own layout object, which `remember` looks for.
+    const circuit = layout ? withLayout(home, layout) : home
+    return { name, imported, document: documentOf(circuit, programs[0]), home, programs }
 }
 
 /**
- * The circuit `autosave` says is open. Falls back to template `fallback` as it is in code
+ * The circuit `autosave` says is open. Falls back to the template `fallback`
  * when the autosave names a template that no longer exists, or the imported circuit is
  * missing or no longer parses (say, a component type was renamed). Never throws.
  */
-export function openFrom(autosave: AutosaveEntry, templates: Template[], fallback: number): OpenCircuit {
-    if (autosave.open === null) {
-        const imported = autosave.imported
-        if (imported) {
-            try {
-                return openImported(imported.name, parseCircuit(imported.file), imported.layout)
-            } catch {
-                // fall through to the fallback
-            }
+export function openFrom(autosave: AutosaveEntry, templates: Template[], fallback: Template): OpenCircuit {
+    const { open, imported, layouts } = autosave
+    if (open === null && imported) {
+        try {
+            return openImported(imported.name, parseCircuit(imported.file), imported.layout)
+        } catch {
+            // fall through to the fallback
         }
-    } else {
-        const i = templates.findIndex(t => t.name === autosave.open)
-        if (i >= 0) return openTemplate(templates, i, autosave.layouts)
     }
-    return openTemplate(templates, fallback, autosave.layouts)
+    const template = templates.find(t => t.name === open) ?? fallback
+    return openTemplate(template, layouts[template.name])
+}
+
+/** `autosave` with a newly imported circuit in it, as the open one. It's kept whole, since it exists nowhere else. */
+export function withImported(autosave: AutosaveEntry, name: string, circuit: CircuitFile): AutosaveEntry {
+    return { ...autosave, open: null, imported: { name, file: circuitJson(circuit), layout: circuit.layout } }
 }
 
 /**
- * `autosave` with `open` as the open circuit, and its current layout written back: a
- * template's into `layouts`, or the imported circuit's, with the file as imported, into
- * `imported`. For any change to the layout; opening uses `markOpen`, which saves no
- * template layout.
+ * `autosave` after an edit to the open circuit, which was opened as `open` and is now `document`.
+ * A template's layout is kept unless it's the one in its code (never edited, or Reset layout),
+ * so it goes on following its code, even when the layout there improves. An imported circuit is
+ * kept whole: the file as imported, and its layout now.
  */
-export function remember(autosave: AutosaveEntry, open: OpenCircuit, templates: Template[]): AutosaveEntry {
-    if (open.template === null) {
-        return { ...autosave, open: null, imported: { name: open.name, file: circuitJson(open.home), layout: open.circuit.layout } }
-    }
-    const name = templates[open.template].name
-    return { ...autosave, open: name, layouts: { ...autosave.layouts, [name]: open.circuit.layout } }
+export function remember(autosave: AutosaveEntry, open: OpenCircuit, document: CircuitDocument): AutosaveEntry {
+    const { name, home } = open
+    if (open.imported) return { ...autosave, open: null, imported: { name, file: circuitJson(home), layout: document.layout } }
+    const layouts = { ...autosave.layouts, [name]: document.layout }
+    // The same object, not an equal one: a layout dragged back to where it was is still yours.
+    if (document.layout === home.layout) delete layouts[name]
+    return { ...autosave, open: name, layouts }
 }
 
-/**
- * `autosave` with `open` recorded as the open circuit, for opening one: a template's
- * layout isn't saved until a layout edit, so its code layout keeps showing until then. An
- * imported circuit is saved whole, since it exists nowhere else.
- */
-export function markOpen(autosave: AutosaveEntry, open: OpenCircuit, templates: Template[]): AutosaveEntry {
-    if (open.template === null) return remember(autosave, open, templates)
-    return { ...autosave, open: templates[open.template].name }
-}
-
-/** `autosave` without template `name`'s saved layout, for Reset layout: it follows its code layout again. */
-export function forget(autosave: AutosaveEntry, name: string): AutosaveEntry {
-    const layouts = { ...autosave.layouts }
-    delete layouts[name]
-    return { ...autosave, layouts }
+/** Calls `save` with the document after each edit to it, and not after a Step; returns the function that stops it. */
+export function onEdit(session: Session, save: (document: CircuitDocument) => void): () => void {
+    let last = session.document
+    return session.subscribe(() => {
+        if (session.document === last) return
+        last = session.document
+        save(last)
+    })
 }
 
 /** The autosave as localStorage text. */
@@ -198,7 +195,7 @@ function validLayout(v: Record<string, unknown>): Layout {
             if (ROTATIONS.includes(rotation)) nodes[id].rotation = rotation as ComponentPos['rotation']
         }
     }
-    const wires: Bends = {}
+    const wires: Record<string, WirePoint[]> = {}
     if (isObject(v.wires)) {
         for (const [to, points] of Object.entries(v.wires)) {
             if (Array.isArray(points) && points.every(isPoint)) wires[to] = points.map(p => ({ x: p.x, y: p.y }))

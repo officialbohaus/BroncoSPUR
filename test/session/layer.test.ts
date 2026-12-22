@@ -1,5 +1,6 @@
 import { ESLint } from 'eslint'
 import { describe, expect, test } from 'vitest'
+import { documentOf } from '#src/session/document.ts'
 import { Session } from '#src/session/session.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
@@ -16,7 +17,7 @@ async function importErrors(filePath: string, code: string): Promise<string[]> {
 describe('The Session is its own layer', () => {
     // That nothing here comes from the UI or React is lint's to check: this file is under the rule too.
     test('The Session runs without a screen', () => {
-        const session = new Session(mips, demo.words)
+        const session = new Session(documentOf(mips, demo))
         const start = session.view.cycle
         while (session.canStep) {
             if (session.view.cycle.number >= CYCLE_CAP) throw new Error('never ended')

@@ -1,10 +1,9 @@
-// The editor's side of circuit files (Decisions/Sharing.md): a layout written into a
-// circuit, and the names a downloaded or uploaded file goes by. Writing and
-// checking the file itself is #sim/tools/circuitFile.ts.
+// Laying a circuit out: the positions and bend points of a Layout, matched to the circuit
+// they belong to. How they're drawn is the UI's; where they are is part of the document.
 import type { CircuitFile, ComponentPos, Layout, WirePoint } from '#src/sim/types.ts'
 
 /** Wire bend points keyed by the wire's `to` port, as in `Layout.wires`. */
-export type Bends = Record<string, WirePoint[]>
+export type Bends = NonNullable<Layout['wires']>
 
 /**
  * `circuit` laid out by `layout`, rounded to whole pixels and kept to what's in the
@@ -23,12 +22,12 @@ export function withLayout(circuit: CircuitFile, layout: Layout): CircuitFile {
         const old = circuit.layout.nodes[id]
         const p = layout.nodes[id] ?? old
         if (!p) continue
-        nodes[id] = { ...old, ...p, id, x: Math.round(p.x), y: Math.round(p.y) }
+        nodes[id] = { ...old, ...p, id, ...rounded(p) }
     }
-    const wires: Bends = {}
+    const wires: Record<string, WirePoint[]> = {}
     for (const { to } of circuit.wires) {
         const points = layout.wires?.[to]
-        if (points?.length) wires[to] = points.map(q => ({ x: Math.round(q.x), y: Math.round(q.y) }))
+        if (points?.length) wires[to] = points.map(rounded)
     }
     return { ...circuit, layout: layoutFrom(nodes, wires) }
 }
@@ -38,13 +37,5 @@ export function layoutFrom(nodes: Record<string, ComponentPos>, wires: Bends): L
     return Object.keys(wires).length ? { nodes, wires } : { nodes }
 }
 
-/** A file name for `name`: lower case, words joined by `-`, ending in `.json`. */
-export function fileName(name: string): string {
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    return `${slug || 'circuit'}.json`
-}
-
-/** The name to show for a file: its name without the `.json`. */
-export function circuitName(file: string): string {
-    return file.replace(/\.json$/i, '') || 'Imported circuit'
-}
+/** `p` on whole pixels, as every position in a document is. */
+export const rounded = (p: WirePoint): WirePoint => ({ x: Math.round(p.x), y: Math.round(p.y) })

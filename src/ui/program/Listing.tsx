@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { disassemble } from '#src/sim/tools/disassembler.ts'
 import { formatAddress, formatValue } from '../shared/format.ts'
 import { pcPort } from '#src/session/program.ts'
-import { useCycle, useSession } from '../workbench/SessionContext.ts'
+import { useCycle, useCircuit } from '../workbench/SessionContext.ts'
 import { cx } from '../shared/cx.ts'
 
 /** The listing's marker for the line at the PC: `PC ▶`. */
@@ -15,7 +15,7 @@ const PcPointer = () => <><span className="listing-pointer-pc">PC</span>▶</>
  * moves, rather than each line lighting up on its own.
  */
 export function Listing({ pc }: { pc: number }) {
-    const { circuit } = useSession()
+    const circuit = useCircuit()
     const { cycle } = useCycle()
     const scroller = useRef<HTMLDivElement>(null)
     const marker = useRef<HTMLDivElement>(null)

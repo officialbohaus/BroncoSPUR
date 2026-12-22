@@ -6,7 +6,7 @@ import { formatAddress, formatRegNumber, formatValue, formatWord, nextPanelForma
 import { Icon } from '../shared/Icon.tsx'
 import { dataMemId, regFileId, touchesMemory } from '#src/session/program.ts'
 import { circuitRegisters, hiddenLook, splitRegisters, startValue, writtenRegisters, type Overrides } from './registers.ts'
-import { useCycle, useSession } from '../workbench/SessionContext.ts'
+import { useCycle, useCircuit } from '../workbench/SessionContext.ts'
 import { hueVars, useFieldLink } from '../tracing/fieldLink.ts'
 import { cx } from '../shared/cx.ts'
 
@@ -80,7 +80,7 @@ function Word({ value, format, changed }: { value: number; format: PanelFormat; 
  * lit instruction field (rs, rt, rd) is highlighted in that field's hue, as on the canvas.
  */
 export function RegistersSection() {
-    const { circuit } = useSession()
+    const circuit = useCircuit()
     const { cycle, changed, records } = useCycle()
     const link = useFieldLink()
     const [open, setOpen] = useState(true)
@@ -169,7 +169,7 @@ export function RegistersSection() {
  * full 32-bit values; the format toggle changes only the values.
  */
 export function DataMemorySection() {
-    const { circuit } = useSession()
+    const circuit = useCircuit()
     const { cycle, changed } = useCycle()
     const [open, setOpen] = useState(false)
     const [autoOpened, setAutoOpened] = useState(false)

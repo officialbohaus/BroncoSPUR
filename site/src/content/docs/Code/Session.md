@@ -6,35 +6,65 @@ title: "Session"
 
 | File | What it does |
 |---|---|
-| `session.ts` | The `Session`: the list of cycles, and Step, Back, Reset, load and set |
+| `session.ts` | The `Session`: the document and the list of cycles, with Step, Back, Reset, set and edit |
+| `document.ts` | The `CircuitDocument`: the open circuit, its layout and its program |
+| `edits.ts` | The edits: every way the document can change |
+| `layout.ts` | A layout matched to the circuit it belongs to |
 | `changes.ts` | What changed on the last clock edge |
 | `cycleRecord.ts` | A cycle's PC, instruction and effect |
 | `program.ts` | Finds the PC, the register file and data memory; the end of the program |
 | `perCycle.ts` | Works something out once per cycle |
 
+## The open circuit: `document.ts`
+
+**`session.document`** is the one copy of the open circuit ([Circuit Document](../Decisions/Circuit%20Document.md)). The canvas, the simulator, Export and the autosave all follow it. It has three parts:
+
+| Part | Holds |
+|---|---|
+| `circuit` | The components and wires: how the circuit behaves |
+| `layout` | Where the components and bend points are |
+| `program` | The loaded program's name and words, or `null` |
+
+A document is read-only, like a cycle. An edit makes a new one and leaves the old one as it was. It replaces only the parts it changes, so **a part that is still the same object hasn't changed**. `documentOf(file, program)` makes a document from a circuit file, and `fileOf(document)` gives the file's shape back.
+
+## Changing it: `edits.ts`
+
+`session.edit(…)` is the only way the document changes. It takes an **edit**, a function from one document to the next, made by one of these:
+
+| Edit | Does | The run |
+|---|---|---|
+| `move({ alu: { x, y } })` | Moves components | Kept |
+| `bend('alu.a', points)` | Sets a wire's bend points; an empty list takes them away | Kept |
+| `setLayout(layout)` | Replaces the whole layout, for Reset layout | Kept |
+| `loadProgram(program)` | Loads another program | Starts again at cycle 0 |
+
+- An edit that changes nothing returns the document it was given, and nobody is told.
+- After a layout edit `session.view` is the same object as before, so nothing that reads the cycle is drawn again.
+- No edit changes the components or wires yet. `edit` throws if one does, since the simulator can't be rebuilt mid-run until #7.
+
 ## The list of cycles: `session.ts`
 
 The `Simulator` turns one read-only `Cycle` into the next, but doesn't know which one is current. A **`Session`** does: it keeps the list of cycles run so far, the current one last.
 
-- Every action (`step`, `back`, `reset`, `load`, `set`) changes the list, bumps `version`, and calls its subscribers. Step adds a cycle and Back drops the last. At most 1000 earlier cycles are kept (`backLimit`); the oldest go first.
+- Every action (`step`, `back`, `reset`, `set`, and loading a program) changes the list, bumps `version`, and calls its subscribers. Step adds a cycle and Back drops the last. At most 1000 earlier cycles are kept (`backLimit`); the oldest go first.
 - **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
 - **`dismissError()`** clears the error and calls the subscribers. The list of cycles and `version` stay as they are.
-- **`subscribe(listener)`** calls `listener` after every change, and returns the function that stops it.
-- **`epoch`** goes up on `reset()` and `load()`, so a reader can clear what belonged to the old run.
+- **`subscribe(listener)`** calls `listener` after every change, edits included, and returns the function that stops it.
+- **`epoch`** goes up on `reset()` and when a program is loaded, so a reader can clear what belonged to the old run.
 
-Its user does two things: sends it actions, and reads `session.view`. It should keep no copy of what the `Session` holds.
+Its user sends it actions and edits, and reads `session.view` and `session.document`. It should keep no copy of what the `Session` holds.
 
 ## What the view carries
 
-**`session.view`** is a `CycleView`: a new object after each change, the same object until then.
+**`session.view`** is a `CycleView`: a new object after each change to the run, the same object until then.
 
 - **`cycle`** is the current cycle.
-- **`version`** goes up whenever the current cycle is replaced: Step, Back, Reset, load and set.
+- **`version`** goes up whenever the current cycle is replaced: Step, Back, Reset, set and loading a program.
 - **`changed`** is what changed on the last clock edge: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`).
 - **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
 - **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
 - **`canBack`** is false at cycle 0, and once every cycle kept has been undone.
-- **`error`** says which action threw (Step, Reset or `set`) and gives its message. A failed action makes no cycle, so the Session is still on the same one. Back, load, `dismissError()` and a Reset that works clear it.
+- **`error`** says which action threw (Step, Reset or `set`) and gives its message. A failed action makes no cycle, so the Session is still on the same one. Back, loading a program, `dismissError()` and a Reset that works clear it.
 
 ## Change tracking: `changes.ts`
 

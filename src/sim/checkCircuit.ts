@@ -1,6 +1,7 @@
 import { library } from './library.ts'
 import { unknownParams, declaredParams } from './params.ts'
-import type { Circuit, ComponentDef, ComponentInstance, Port, PortType, Wire } from './types.ts'
+import type { ReadonlyCircuit } from './cycle.ts'
+import type { ComponentDef, ComponentInstance, Port, PortType, Wire } from './types.ts'
 
 /** What kind of problem it is. Each code is described in the API Contract. */
 export type ProblemCode =
@@ -53,7 +54,7 @@ export class CircuitError extends Error {
  * @throws a plain `Error` if a component's own file is wrong (its `combInputs` names something
  * that isn't an input): that's a mistake in the code, not in the circuit.
  */
-export function checkCircuit(circuit: Circuit): Problem[] {
+export function checkCircuit(circuit: ReadonlyCircuit): Problem[] {
     return analyze(circuit).problems
 }
 
@@ -73,7 +74,7 @@ export type Analysis = {
 }
 
 /** `checkCircuit`, plus what it learned on the way, so the Simulator doesn't work it out again. */
-export function analyze(circuit: Circuit): Analysis {
+export function analyze(circuit: ReadonlyCircuit): Analysis {
     const { defs, unreadable, problems: componentProblems } = readComponents(circuit.components)
     const ports = new Map<string, PortInfo>()
     for (const [id, def] of defs) {

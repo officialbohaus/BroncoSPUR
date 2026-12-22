@@ -19,5 +19,5 @@ export const templates: Template[] = [
     { name: 'Single-cycle MIPS', circuit: mips, programs },
 ]
 
-/** The template shown at start (index into `templates`): the MIPS datapath, as before the picker. */
-export const DEFAULT_TEMPLATE = 1
+/** The template shown at start: the MIPS datapath, as before the picker. */
+export const DEFAULT_TEMPLATE = templates[1]

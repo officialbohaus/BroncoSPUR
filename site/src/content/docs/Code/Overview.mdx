@@ -32,7 +32,7 @@ flowchart TB
 
     subgraph ui["UI · src/ui/"]
         direction TB
-        toFlow["<b>toFlow(circuit)</b><br/>describe(type, params): ports, widths<br/>visual registry: sides, order, card or pill"]
+        toFlow["<b>toNodes, toEdges</b><br/>describe(type, params): ports, widths<br/>visual registry: sides, order, card or pill"]
         canvas["<b>&lt;Canvas&gt;</b><br/>ComponentNode, WireEdge"]
         routes["useWireRoutes<br/>libavoid routes, junction dots, wire jumps"]
         toFlow -->|"nodes + edges"| canvas --> routes
@@ -81,14 +81,17 @@ flowchart TB
     - stub.ts the PC incrementer: the small test circuit with its layout
     - index.ts the templates the header's circuit picker offers, with their programs
   - session/
-    - session.ts the Session: owns the Simulator and the list of cycles; step/back/reset/load/set
+    - session.ts the Session: owns the Simulator, the document and the list of cycles; step/back/reset/set/edit
+    - document.ts the circuit document: the open circuit, its layout and its program
+    - edits.ts the edits: move, bend, setLayout, loadProgram
+    - layout.ts a layout matched to the circuit it belongs to
     - perCycle.ts works something out once per cycle
     - changes.ts what changed on the last clock edge
     - cycleRecord.ts one cycle record per cycle: PC, instruction tokens, what Step will do
     - program.ts finds the PC, RegFile and DataMem; end of program; memory access
   - ui/
     - workbench/
-      - SessionContext.ts the hooks: useSession, useCycle, useCanvasHover, useTracedFields, useHoverActions, useFormats
+      - SessionContext.ts the hooks: useSession, useCircuit, useLayout, useProgram, useCycle, useCanvasHover, useTracedFields, useHoverActions, useFormats
       - SessionProvider.tsx provides the Session and the shared hover, pin and format state
       - mode.ts Simulate and Edit modes
     - canvas/
@@ -124,9 +127,9 @@ flowchart TB
       - StatePanel.tsx panel sections: Registers, Data memory
       - registers.ts which registers the Registers panel lists in full
     - files/
-      - autosave.ts the open circuit and its autosave
+      - autosave.ts opens a circuit, and saves it after each edit
       - FileMenu.tsx Import and Export
-      - layout.ts a layout written into a circuit; file names
+      - fileNames.ts names for downloaded and imported files
       - layoutSource.ts Copy layout: positions → template source code
     - shared/
       - Icon.tsx line icons (Lucide, and a hand-drawn ALU)
@@ -161,7 +164,7 @@ flowchart TB
 | [Component Reference](Component%20Reference.md) | Generated: every component type's params, defaults, ports and examples |
 | [Component Library](Component%20Library.md) | What a component is, the library, `describe()`, [param](../Glossary.md#param) checking, the bit helpers and the types |
 | [UI Overview](UI%20Overview.md) | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
-| [Session](Session.md) | The list of cycles, Step, Back and Reset, change tracking, cycle records, the end of the program |
+| [Session](Session.md) | The open circuit and its edits, the list of cycles, Step, Back and Reset, change tracking, cycle records, the end of the program |
 | [UI Architecture](UI%20Architecture.md) | App layout, the `Session`'s hooks, how the UI re-renders when the cycle changes, the canvas, the Inspector, layout tools |
 | [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
 | [Wire Routing](Wire%20Routing.md) | libavoid setup and why each setting is what it is, [fan-out](../Glossary.md#fan-out), junctions, wire jumps, performance |
@@ -175,7 +178,7 @@ flowchart TB
 - **Imports** use the `#src/*` alias (defined under `imports` in `package.json`), with the `.ts` extension: `import { Simulator } from '#src/sim/simulator.ts'`. The [API Contract](../API%20Contract.md) also mentions `#sim/*`.
 - **Values are unsigned numbers**, already truncated to their [port](../Glossary.md#port)'s [width](../Glossary.md#width). Anything signed (decimal display, `slt`) converts explicitly with `toSigned(v, width)`.
 - **Ports are named `"componentId.portName"`** everywhere: [wires](../Glossary.md#wire), `get()`, the UI's format and change maps, and React Flow handles (handle id = port name). Component ids can't contain `.`.
-- **The UI never mutates the sim's objects.** It calls the `Session`'s `step`, `back`, `reset`, `load` and `set`, and reads the current `Cycle` through `get` and `inspect`. `inspect` returns the state itself, not a copy, so it's typed read-only.
+- **The UI never mutates the sim's objects.** It calls the `Session`'s `step`, `back`, `reset`, `set` and `edit`, and reads the current `Cycle` through `get` and `inspect`. `inspect` returns the state itself, not a copy, so it's typed read-only.
 - **Tests mirror `src/`**, one file per module, run with Vitest. See [Testing](Testing.md).
 - **Decisions get written down.** When code settles something non-obvious (a libavoid option, a UI rule), the matching note under Decisions is updated in the same change.
 - **A component's documentation lives in its file.** Each component's doc comment is the only place its summary, params, ports, examples and behavior are written: the required tags are in [Component Registration](../Decisions/Component%20Registration.md), and the tests enforce them. Don't describe individual components in hand-written pages; link to the generated [Component Reference](Component%20Reference.md) instead.

@@ -3,8 +3,8 @@ import '@xyflow/react/dist/style.css'
 import { useMemo, useState, type MouseEvent } from 'react'
 import { ComponentNode } from './ComponentNode.tsx'
 import { layoutSource } from '../files/layoutSource.ts'
-import { useCanvasHover, useHoverActions, useSession } from '../workbench/SessionContext.ts'
-import { toFlow, type ComponentNode as ComponentNodeType } from './toFlow.ts'
+import { useCanvasHover, useCircuit, useHoverActions, useLayout, useSession } from '../workbench/SessionContext.ts'
+import { positionsOf, toEdges, toNodes, type ComponentNode as ComponentNodeType } from './toFlow.ts'
 import { WireEdge } from './WireEdge.tsx'
 import { useFieldTraces } from '../tracing/fieldLink.ts'
 import { useTheme } from '../shared/theme.ts'
@@ -12,9 +12,11 @@ import { RoutesContext, useWireRoutes, type WireRoutes } from './routing/useWire
 import { Icon } from '../shared/Icon.tsx'
 import { useMode } from '../workbench/mode.ts'
 import { dotGrid, GRID } from './dotGrid.ts'
-import type { CircuitFile, Layout } from '#src/sim/types.ts'
-import type { Bends } from '../files/layout.ts'
+import type { Layout } from '#src/sim/types.ts'
+import { fileOf } from '#src/session/document.ts'
+import { bend, move, setLayout } from '#src/session/edits.ts'
 import { BendsContext, insertBend, nearPort, snap, tidy, type BendEditor } from './bends.ts'
+import type { Pt } from './routing/geometry.ts'
 import type { WireEdge as WireEdgeType } from './toFlow.ts'
 import { cx } from '../shared/cx.ts'
 
@@ -30,32 +32,38 @@ const edgeTypes = { wire: WireEdge }
  * double-click away. Nothing can be connected or deleted yet. Clicking a node selects it (for the
  * Inspector); clicking a wire pins its value; clicking empty canvas clears both, and
  * unpins every field trace.
- * @param home the circuit whose layout Reset layout goes back to
- * @param onLayout gets the whole layout after a node is dragged or a bend point is added,
- * moved or removed, for the autosave
- * @param onReset is told when Reset layout puts the canvas back to `home`
+ *
+ * The canvas draws the Session's document. While something is being dragged its place is kept
+ * here; letting go makes it one edit.
+ * @param home the layout Reset layout goes back to
  */
-export function Canvas({ onSelect, home, onLayout, onReset }: {
-    onSelect(id: string | null): void
-    home: CircuitFile
-    onLayout(layout: Layout): void
-    onReset(): void
-}) {
-    const { circuit } = useSession()
+export function Canvas({ onSelect, home }: { onSelect(id: string | null): void; home: Layout }) {
+    const session = useSession()
+    const circuit = useCircuit()
+    const layout = useLayout()
     const { setPinned, setHovered, setHoveredNode, clearPins } = useHoverActions()
     const shown = useFieldTraces()
-    const flow = useMemo(() => toFlow(circuit), [circuit])
-    const [nodes, setNodes, onNodesChange] = useNodesState(flow.nodes)
+    const wires = useMemo(() => toEdges(circuit), [circuit])
+    // React Flow's nodes also hold what it measured and what's selected, so a new layout
+    // moves them instead of making them again ("state from previous renders").
+    const [nodes, setNodes, onNodesChange] = useNodesState(useState(() => toNodes(circuit, layout))[0])
+    const [seenLayout, setSeenLayout] = useState(layout)
+    if (seenLayout !== layout) {
+        setSeenLayout(layout)
+        const at = positionsOf(circuit, layout)
+        setNodes(ns => ns.map(n => n.position.x === at[n.id].x && n.position.y === at[n.id].y ? n : { ...n, position: at[n.id] }))
+    }
     // Edges draw in array order, so the selected node's wires go last: where wires share
     // a path, the highlighted one is on top instead of under the others.
     // A shown field trace goes above those, since it wins over the selection.
     const selectedKey = nodes.filter(n => n.selected).map(n => n.id).join(',')
     const tracedKey = shown ? [...shown.wires.keys()].sort().join(',') : ''
-    const edges = useMemo(() => selectedLast(flow.edges, selectedKey, tracedKey), [flow, selectedKey, tracedKey])
+    const edges = useMemo(() => selectedLast(wires, selectedKey, tracedKey), [wires, selectedKey, tracedKey])
     // Control wires are drawn broken, not routed, so data wires get the room (ControlBreak.tsx).
-    const routed = useMemo(() => flow.edges.filter(e => !e.data?.control), [flow])
-    // Bend points as edited here; saved through onLayout once an edit is done.
-    const [bends, setBends] = useState<Bends>(() => circuit.layout.wires ?? {})
+    const routed = useMemo(() => wires.filter(e => !e.data?.control), [wires])
+    // The bend points of the wire being dragged, until letting go makes them an edit.
+    const [dragged, setDragged] = useState<{ to: string; points: readonly Pt[] } | null>(null)
+    const bends = useMemo(() => dragged ? { ...layout.wires, [dragged.to]: dragged.points } : layout.wires ?? {}, [layout, dragged])
     const routing = useWireRoutes(routed, bends)
     const theme = useTheme()
     const editing = useMode() === 'edit'
@@ -64,12 +72,10 @@ export function Canvas({ onSelect, home, onLayout, onReset }: {
     const bendEditor = useMemo<BendEditor>(() => ({
         bends,
         change(id, points, save) {
-            const next = { ...bends, [id]: tidy(points) }
-            if (!next[id].length) delete next[id]
-            setBends(next)
-            if (save) onLayout(layoutOf(nodes, next))
+            setDragged(save ? null : { to: id, points: tidy(points) })
+            if (save) session.edit(bend(id, tidy(points)))
         },
-    }), [bends, nodes, onLayout])
+    }), [bends, session])
 
     // Double-clicking a data wire in Edit mode adds a bend point there, in order along it.
     const addBend = (e: MouseEvent, edge: WireEdgeType) => {
@@ -83,9 +89,8 @@ export function Canvas({ onSelect, home, onLayout, onReset }: {
     }
 
     const resetLayout = () => {
-        setNodes(toFlow(home).nodes)
-        setBends(home.layout.wires ?? {})
-        onReset()
+        setDragged(null)
+        session.edit(setLayout(home))
     }
 
     return (
@@ -95,7 +100,7 @@ export function Canvas({ onSelect, home, onLayout, onReset }: {
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}
-            onNodeDragStop={(_, __, dragged) => onLayout(layoutOf(moved(nodes, dragged), bends))}
+            onNodeDragStop={(_, __, dropped) => session.edit(move(cornersOf(moved(nodes, dropped))))}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             colorMode={theme}
@@ -129,7 +134,7 @@ export function Canvas({ onSelect, home, onLayout, onReset }: {
         >
             {editing && <EditGrid />}
             <Controls showInteractive={false} position="bottom-right" />
-            {editing && <EditToolbar bends={bends} onReset={resetLayout} />}
+            {editing && <EditToolbar onReset={resetLayout} />}
             <JunctionDots dots={routing.dots} />
         </ReactFlow>
         </BendsContext>
@@ -137,11 +142,12 @@ export function Canvas({ onSelect, home, onLayout, onReset }: {
     )
 }
 
-/** The canvas's layout: every node's top-left position, and the bend points. */
-const layoutOf = (nodes: { id: string; position: { x: number; y: number } }[], bends: Bends): Layout => ({
-    nodes: Object.fromEntries(nodes.map(n => [n.id, { id: n.id, x: n.position.x, y: n.position.y }])),
-    wires: bends,
-})
+/**
+ * Every node's top-left corner by id. A drop saves them all, not only the one dragged: where a
+ * component with no place of its own goes depends on the rest (defaultLayout.ts), so it would jump.
+ */
+const cornersOf = (nodes: { id: string; position: { x: number; y: number } }[]) =>
+    Object.fromEntries(nodes.map(n => [n.id, n.position]))
 
 /** `nodes` with the `dragged` ones at their new positions. */
 const moved = <N extends { id: string }>(nodes: N[], dragged: N[]): N[] =>
@@ -183,22 +189,22 @@ function JunctionDots({ dots }: { dots: WireRoutes['dots'] }) {
  * Edit mode's toolbar, over the canvas:
  * - Library and Wire: the component library and the wire tool. Placeholders until the
  *   editor lands (#4, #5).
- * - Undo and Redo (⌘Z / ⇧⌘Z): disabled until the change log lands (#25).
+ * - Undo and Redo (⌘Z / ⇧⌘Z): disabled until undo lands (#25).
  * - Copy layout: puts the current arrangement, positions and bend points, on the
  *   clipboard as a template's `layout` block, ready to paste into src/templates/. Reset
  *   layout: back to the template's positions and bend points (an imported circuit's: as
  *   imported), and a template stops keeping a saved layout. Dragged positions and bend
  *   points are autosaved with the circuit (autosave.ts) and go into Export's file.
  */
-function EditToolbar({ bends, onReset }: { bends: Bends; onReset(): void }) {
-    const { circuit } = useSession()
+function EditToolbar({ onReset }: { onReset(): void }) {
+    const session = useSession()
     const { getNodes } = useReactFlow<ComponentNodeType>()
     const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
 
     const copy = async () => {
-        const positions = Object.fromEntries(getNodes().map(n => [n.id, n.position]))
         try {
-            await navigator.clipboard.writeText(layoutSource(circuit, positions, bends))
+            // The nodes' own positions, since a component never dragged may have none in the document.
+            await navigator.clipboard.writeText(layoutSource(fileOf(session.document), cornersOf(getNodes())))
             setStatus('copied')
         } catch {
             setStatus('failed')

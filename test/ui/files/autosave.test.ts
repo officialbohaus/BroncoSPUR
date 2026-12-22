@@ -1,20 +1,22 @@
 import { describe, expect, test } from 'vitest'
 import {
-    decodeAutosave, EMPTY_AUTOSAVE, encodeAutosave, forget, markOpen, openFrom, openImported, openTemplate, remember,
-    type AutosaveEntry,
+    decodeAutosave, EMPTY_AUTOSAVE, encodeAutosave, onEdit, openFrom, openImported, openTemplate, remember, withImported,
+    type AutosaveEntry, type OpenCircuit,
 } from '#src/ui/files/autosave.ts'
-import { circuitJson } from '#src/sim/tools/circuitFile.ts'
-import { withLayout } from '#src/ui/files/layout.ts'
-import { templates } from '#src/templates/index.ts'
-import { programs } from '#src/templates/programs.ts'
+import { circuitJson, parseCircuit } from '#src/sim/tools/circuitFile.ts'
+import { DEFAULT_TEMPLATE, templates } from '#src/templates/index.ts'
+import { demo, programs, sumLoop } from '#src/templates/programs.ts'
 import { stub } from '#src/templates/stub.ts'
 import { mips } from '#src/templates/mips.ts'
+import { fileOf } from '#src/session/document.ts'
+import { bend, loadProgram, move, setLayout, type Edit } from '#src/session/edits.ts'
+import { Session } from '#src/session/session.ts'
 import type { Layout } from '#src/sim/types.ts'
 
-const MIPS = templates.findIndex(t => t.circuit === mips)
-const STUB = templates.findIndex(t => t.circuit === stub)
-const MIPS_NAME = templates[MIPS].name
-const STUB_NAME = templates[STUB].name
+const MIPS = templates.find(t => t.circuit === mips)!
+const STUB = templates.find(t => t.circuit === stub)!
+const MIPS_NAME = MIPS.name
+const STUB_NAME = STUB.name
 
 /** The autosave after encoding and decoding it, as on a reload. */
 const reload = (autosave: AutosaveEntry) => decodeAutosave(encodeAutosave(autosave), templates)
@@ -80,119 +82,148 @@ describe('decodeAutosave', () => {
     })
 })
 
+/** The circuit `autosave` opens, as the app does it. */
+const reopen = (autosave: AutosaveEntry) => openFrom(autosave, templates, DEFAULT_TEMPLATE)
+/** `autosave` after `edits` to the open circuit, followed the way the app follows them. */
+function edited(autosave: AutosaveEntry, open: OpenCircuit, ...edits: Edit[]): AutosaveEntry {
+    const session = new Session(open.document)
+    onEdit(session, document => { autosave = remember(autosave, open, document) })
+    edits.forEach(session.edit)
+    return autosave
+}
+
 describe('openFrom', () => {
     test('an empty autosave opens the fallback template as it is in code', () => {
-        expect(openFrom(EMPTY_AUTOSAVE, templates, MIPS)).toEqual(openTemplate(templates, MIPS))
+        const open = openFrom(EMPTY_AUTOSAVE, templates, MIPS)
+        expect(open).toEqual(openTemplate(MIPS))
+        expect(open.document.layout).toBe(mips.layout)
     })
 
     test('a template opens with its saved layout, and goes home to its code layout', () => {
-        const autosave: AutosaveEntry = { ...EMPTY_AUTOSAVE, open: MIPS_NAME, layouts: { [MIPS_NAME]: pcAt(7, 9) } }
-        const open = openFrom(autosave, templates, STUB)
-        expect(open.template).toBe(MIPS)
+        const open = openFrom({ ...EMPTY_AUTOSAVE, open: MIPS_NAME, layouts: { [MIPS_NAME]: pcAt(7, 9) } }, templates, STUB)
+        expect(open.name).toBe(MIPS_NAME)
+        expect(open.imported).toBe(false)
         expect(open.programs).toBe(programs)
-        expect(open.circuit.layout.nodes.pc).toEqual({ id: 'pc', x: 7, y: 9 })
+        expect(open.document.layout.nodes.pc).toEqual({ id: 'pc', x: 7, y: 9 })
         expect(open.home).toBe(mips)
         // components and wires always come from code
-        expect(open.circuit.components).toBe(mips.components)
+        expect(open.document.circuit.components).toBe(mips.components)
     })
 
     test('a template that no longer exists, or a broken imported circuit, falls back', () => {
-        expect(openFrom({ ...EMPTY_AUTOSAVE, open: 'Gone' }, templates, STUB).template).toBe(STUB)
-        expect(openFrom({ ...EMPTY_AUTOSAVE, imported: { name: 'x', file: '{}' } }, templates, STUB).template).toBe(STUB)
+        expect(openFrom({ ...EMPTY_AUTOSAVE, open: 'Gone' }, templates, STUB).name).toBe(STUB_NAME)
+        expect(openFrom({ ...EMPTY_AUTOSAVE, imported: { name: 'x', file: '{}' } }, templates, STUB).name).toBe(STUB_NAME)
+    })
+
+    test('the fallback opens with its saved layout too', () => {
+        const open = openFrom({ ...EMPTY_AUTOSAVE, open: 'Gone', layouts: { [STUB_NAME]: pcAt(7, 9) } }, templates, STUB)
+        expect(open.document.layout.nodes.pc).toMatchObject({ x: 7, y: 9 })
     })
 
     test('the imported circuit opens whole, laid out by its saved layout', () => {
-        const autosave = { ...EMPTY_AUTOSAVE, imported: { name: 'mine', file: circuitJson(stub), layout: pcAt(3, 4) } }
-        const open = openFrom(autosave, templates, MIPS)
-        expect(open.template).toBeNull()
+        const open = openFrom({ ...EMPTY_AUTOSAVE, imported: { name: 'mine', file: circuitJson(stub), layout: pcAt(3, 4) } }, templates, MIPS)
+        expect(open.imported).toBe(true)
         expect(open.name).toBe('mine')
-        expect(open.circuit.layout.nodes.pc).toMatchObject({ id: 'pc', x: 3, y: 4 })
-        expect(open.circuit.wires).toEqual(stub.wires)
+        expect(open.document.layout.nodes.pc).toMatchObject({ id: 'pc', x: 3, y: 4 })
+        expect(open.document.circuit.wires).toEqual(stub.wires)
     })
 })
 
 describe('remember', () => {
     test('each template keeps its own layout across switching and a reload', () => {
-        let autosave = EMPTY_AUTOSAVE
-        const mipsOpen = openTemplate(templates, MIPS)
-        autosave = remember(autosave, { ...mipsOpen, circuit: withLayout(mipsOpen.circuit, pcAt(1, 1)) }, templates)
-        autosave = remember(autosave, openTemplate(templates, STUB, autosave.layouts), templates)
-        autosave = reload(autosave)
-        expect(autosave.open).toBe(STUB_NAME)
-        expect(openTemplate(templates, MIPS, autosave.layouts).circuit.layout.nodes.pc).toEqual({ id: 'pc', x: 1, y: 1 })
+        let autosave = edited(EMPTY_AUTOSAVE, openTemplate(MIPS), move({ pc: { x: 1, y: 1 } }))
+        autosave = reload({ ...autosave, open: STUB_NAME })
+        expect(reopen(autosave).name).toBe(STUB_NAME)
+        expect(reopen({ ...autosave, open: MIPS_NAME }).document.layout.nodes.pc).toEqual({ id: 'pc', x: 1, y: 1 })
     })
 
-    test("a template's whole layout is kept, bend points included, and wins over the code's", () => {
-        const stubOpen = openTemplate(templates, STUB)
-        const edited = withLayout(stubOpen.circuit, { ...pcAt(16, 32), wires: { 'pc.d': [{ x: 16, y: 32 }] } })
-        const autosave = reload(remember(EMPTY_AUTOSAVE, { ...stubOpen, circuit: edited }, templates))
-        expect(autosave.layouts[STUB_NAME]).toEqual(edited.layout)
-        expect(openTemplate(templates, STUB, autosave.layouts).circuit.layout).toEqual(edited.layout)
-    })
-
-    test('a template is kept by name and layout only', () => {
-        const autosave = remember(EMPTY_AUTOSAVE, openTemplate(templates, STUB), templates)
-        expect(autosave.layouts[STUB_NAME]).toEqual(stub.layout)
+    test("a template's whole layout is kept, bend points included, by name and layout only", () => {
+        const autosave = edited(EMPTY_AUTOSAVE, openTemplate(STUB), move({ pc: { x: 16, y: 32 } }), bend('pc.d', [{ x: 16, y: 32 }]))
         expect(encodeAutosave(autosave)).not.toContain('"components"')
+        expect(reopen(reload(autosave)).document.layout).toEqual({
+            nodes: { ...stub.layout.nodes, pc: { ...stub.layout.nodes.pc, x: 16, y: 32 } },
+            wires: { ...stub.layout.wires, 'pc.d': [{ x: 16, y: 32 }] },
+        })
     })
 
-    test('the imported circuit survives switching to a template and a reload', () => {
-        let autosave = remember(EMPTY_AUTOSAVE, openImported('mine', stub), templates)
-        autosave = reload(remember(autosave, openTemplate(templates, MIPS), templates))
+    test('loading a program saves no layout for a template that was never edited', () => {
+        const autosave = edited(EMPTY_AUTOSAVE, openTemplate(MIPS), loadProgram(sumLoop))
+        expect(autosave.layouts).toEqual({})
+    })
+
+    test('a layout moved back to where it was is still kept as yours', () => {
+        const { x, y } = mips.layout.nodes.pc
+        const autosave = edited(EMPTY_AUTOSAVE, openTemplate(MIPS), move({ pc: { x: x + 16, y } }), move({ pc: { x, y } }))
+        expect(autosave.layouts[MIPS_NAME]).toEqual(mips.layout)
+    })
+
+    test('the imported circuit survives switching to a template, editing that, and a reload', () => {
+        let autosave = withImported(EMPTY_AUTOSAVE, 'mine', stub)
+        expect(autosave).toMatchObject({ open: null, imported: { name: 'mine', file: circuitJson(stub) } })
+        autosave = reload(edited({ ...autosave, open: MIPS_NAME }, openTemplate(MIPS), move({ pc: { x: 1, y: 1 } })))
         expect(autosave.open).toBe(MIPS_NAME)
-        const back = openFrom({ ...autosave, open: null }, templates, MIPS)
+        const back = reopen({ ...autosave, open: null })
         expect(back.name).toBe('mine')
-        expect(back.circuit.components).toEqual(stub.components)
+        expect(back.document.circuit.components).toEqual(stub.components)
     })
 
     // #55: Reset layout on an imported circuit did nothing after a reopen, because the
     // dragged layout overwrote the file as imported.
     test('an imported circuit with an edited layout still goes home to its layout as imported after a reload', () => {
-        const imported = openImported('mine', stub)
-        const edited = { ...imported, circuit: withLayout(imported.circuit, pcAt(400, 400)) }
-        const reopened = openFrom(reload(remember(EMPTY_AUTOSAVE, edited, templates)), templates, MIPS)
-        expect(reopened.circuit.layout.nodes.pc).toMatchObject({ x: 400, y: 400 })
-        expect(reopened.home.layout.nodes.pc).toEqual(stub.layout.nodes.pc)
+        const start = withImported(EMPTY_AUTOSAVE, 'mine', stub)
+        const reopened = reopen(reload(edited(start, reopen(start), move({ pc: { x: 400, y: 400 } }))))
+        expect(reopened.document.layout.nodes.pc).toMatchObject({ x: 400, y: 400 })
+        const home = reopen(reload(edited(start, reopened, setLayout(reopened.home.layout))))
+        expect(home.document.layout).toEqual(stub.layout)
     })
 })
 
-describe('markOpen', () => {
-    test('opening a template records it as open but saves no layout for it', () => {
-        const autosave = markOpen(EMPTY_AUTOSAVE, openTemplate(templates, MIPS), templates)
-        expect(autosave.open).toBe(MIPS_NAME)
-        expect(autosave.layouts).toEqual({})
-    })
-
-    test("keeps other templates' saved layouts and the imported circuit", () => {
-        const before: AutosaveEntry = {
-            ...EMPTY_AUTOSAVE, open: STUB_NAME, layouts: { [STUB_NAME]: pcAt(1, 1) },
-            imported: { name: 'mine', file: circuitJson(stub) },
-        }
-        const after = markOpen(before, openTemplate(templates, MIPS), templates)
-        expect(after.layouts).toEqual(before.layouts)
-        expect(after.imported).toEqual(before.imported)
-    })
-
-    test('opening an imported circuit saves it whole', () => {
-        const autosave = markOpen(EMPTY_AUTOSAVE, openImported('mine', stub), templates)
-        expect(autosave.open).toBeNull()
-        expect(autosave.imported?.name).toBe('mine')
-        expect(autosave.imported?.file).toBe(circuitJson(stub))
-    })
-})
-
-describe('forget', () => {
-    test("drops one template's saved layout, so it opens with its code layout again", () => {
-        const autosave: AutosaveEntry = { ...EMPTY_AUTOSAVE, layouts: { [MIPS_NAME]: pcAt(7, 9), [STUB_NAME]: pcAt(1, 1) } }
-        const after = forget(autosave, MIPS_NAME)
-        expect(Object.keys(after.layouts)).toEqual([STUB_NAME])
-        expect(openTemplate(templates, MIPS, after.layouts).circuit).toBe(mips)
+describe('onEdit', () => {
+    test('saves after an edit, not after a Step, until stopped', () => {
+        const session = new Session(openTemplate(MIPS).document)
+        const saved: unknown[] = []
+        const stop = onEdit(session, d => saved.push(d))
+        session.step()
+        expect(saved).toEqual([])
+        session.edit(move({ pc: { x: 1, y: 1 } }))
+        session.back()
+        expect(saved).toEqual([session.document])
+        stop()
+        session.edit(move({ pc: { x: 2, y: 2 } }))
+        expect(saved).toHaveLength(1)
     })
 })
 
 describe('openImported', () => {
-    test('offers the bundled programs only with one InstrMem', () => {
+    test('offers the bundled programs only with one InstrMem, and loads the first', () => {
         expect(openImported('m', mips).programs).toBe(programs)
+        expect(openImported('m', mips).document.program).toBe(demo)
         expect(openImported('s', stub).programs).toEqual([])
+        expect(openImported('s', stub).document.program).toBeNull()
+    })
+})
+
+// Story #140. The canvas draws the document, so what's checked here is the document, Export and
+// the autosave; dragging on the canvas is checked in the running app until Playwright (#43).
+describe('One circuit document', () => {
+    test('Moving a component', () => {
+        const open = openTemplate(MIPS)
+        const session = new Session(open.document)
+        let autosave = EMPTY_AUTOSAVE
+        onEdit(session, d => { autosave = remember(autosave, open, d) })
+        session.edit(move({ alu: { x: 320, y: 160 } }))
+        const at = { x: 320, y: 160 }
+        expect(session.document.layout.nodes.alu).toMatchObject(at)
+        expect(parseCircuit(circuitJson(fileOf(session.document))).layout.nodes.alu).toMatchObject(at)
+        expect(reopen(reload(autosave)).document.layout.nodes.alu).toMatchObject(at)
+    })
+
+    test('Reset layout', () => {
+        const before = edited(EMPTY_AUTOSAVE, openTemplate(MIPS), move({ alu: { x: 320, y: 160 } }), bend('alu.a', [{ x: 16, y: 16 }]))
+        // Reset in a later visit, so the layout being reset is one that was saved.
+        const open = reopen(reload(before))
+        const after = reload(edited(before, open, setLayout(open.home.layout)))
+        expect(after.layouts).toEqual({})
+        expect(reopen(after).document.layout).toBe(mips.layout)
     })
 })

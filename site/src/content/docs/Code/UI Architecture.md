@@ -6,11 +6,11 @@ title: "UI Architecture"
 
 ## The screen
 
-`App.tsx` lays out a CSS grid: a header across the top, the side panel on the left (`--panel-width`, 18rem) running to the bottom, the canvas filling the rest, and the program strip under the canvas. `App` holds the open circuit (an `OpenCircuit`: a template from `src/templates/index.ts`, the single-cycle MIPS datapath by default, or an imported file) and its autosave, and renders a `Workbench` for it, **keyed by a counter that goes up on each opening** (`workbenchKey`), so opening another circuit starts over with a new `Session`, selection and panel state. A layout edit isn't an opening, so it keeps the `Workbench`. `Workbench` loads the template's first program, if it has one.
+`App.tsx` lays out a CSS grid: a header across the top, the side panel on the left (`--panel-width`, 18rem) running to the bottom, the canvas filling the rest, and the program strip under the canvas. `App` holds the autosave, which says which circuit is open: a template from `src/templates/index.ts` (the single-cycle MIPS datapath by default), or an imported file. It renders a `Workbench` for it, **keyed by a counter that goes up on each opening** (`workbenchKey`), so opening another circuit starts over with a new `Session`, selection and panel state. `Workbench` opens the circuit the autosave names (`openFrom`), with its first program loaded if it has one. From then on the `Session`'s [document](Session.md) is the open circuit, and each edit is written back to the autosave (`onEdit`, `remember`). An edit isn't an opening, so it keeps the `Workbench`.
 
 | Part | Where | What it does |
 |---|---|---|
-| Header | `App.tsx` | Brand mark and name (the subtitle under the name links to the docs, `DOCS_URL`), the **circuit picker** (remounts `Workbench`), the **program selector** (`session.load(words)`, shown only for a circuit with programs), **A− / A+** (`TextSize`: Compact 14px / Default 16px / Projector 20px on the root font size, which every `rem` scales with), and the **theme toggle** (`theme.ts`) |
+| Header | `App.tsx` | Brand mark and name (the subtitle under the name links to the docs, `DOCS_URL`), the **circuit picker** (remounts `Workbench`), the **program selector** (`ProgramPicker`: `session.edit(loadProgram(…))`, shown only for a circuit with programs), **A− / A+** (`TextSize`: Compact 14px / Default 16px / Projector 20px on the root font size, which every `rem` scales with), and the **theme toggle** (`theme.ts`) |
 | Side panel | `StatePanel.tsx`, `Inspector.tsx` | Collapsible sections: Inspector, Registers, Data memory. Each state section renders nothing for a circuit without its component. |
 | Program strip | `ProgramStrip.tsx`, `CardStack.tsx`, `Listing.tsx` | Under the canvas, in two parts. **Focus**: the current instruction's card (cycle and PC, the instruction large with its linked tokens (`InstrTokens`), its hex word lit bit by bit (`InstrHex`), and its effect on Step), the previous instruction's card tucked behind it (`CardStack`; clicking it calls `back()`; each card is one `InstrCard`, keyed by cycle and placed `front` or `back`, so a one-cycle step moves the same element: CSS transitions slide its frame and crossfade its two layouts (the front contents and the back header, both always rendered); the step direction comes from comparing with the last row shown, cards coming in get keyframes (`enter`, `tuck`), and cards going (`drop`, `fade`) are kept in `leaving` until their animation ends), and the step controls beside them (`StepControls`: Step · Back · Reset, in the header while collapsed). **Program**: every loaded instruction (address, word, disassembly) from the InstrMem's state, with ▶ at the PC, kept centred by a smooth scroll whenever it moves or the program changes (measured with `getBoundingClientRect` against the listing, since a line's `offsetTop` counts from a further ancestor), and an end-of-program line. The line at the PC is marked `PC ▶` by one marker element that slides between lines (placed in a layout effect, its first placement without a transition). Cards are drawn as torn from a strip of paper (`tornEdges`: torn on each side that joined another instruction). Collapsible; a fixed height, so the canvas doesn't resize. A circuit without an InstrMem has no cycle records, so it gets **`ClockStrip`** instead: the cycle count and the step controls. |
 | Error box | `App.tsx` | Shown when Step throws (e.g. a misaligned `lw`), top centre of the canvas |
@@ -22,16 +22,19 @@ title: "UI Architecture"
 
 The [`Session`](Session.md) keeps the list of cycles and does Step, Back and Reset. It isn't part of the UI, and knows nothing about React. The UI connects to it in `src/ui/workbench/`:
 
-- `Workbench` creates one `Session` per opened circuit (`useState(() => new Session(circuit, program))`).
-- `useCycle()` reads **`session.view`** with `useSyncExternalStore`. The view is a new object after each change and the same one until then, so a change re-renders exactly the components that call `useCycle()`.
+- `Workbench` creates one `Session` per opened circuit (`useState(() => new Session(open.document))`).
+- `useCycle()` reads **`session.view`** with `useSyncExternalStore`. The view is a new object after each change to the run and the same one until then, so a change re-renders exactly the components that call `useCycle()`.
 - Components never hold on to sim values in their own state; they read them fresh on each render.
 
 `SessionProvider` (`SessionProvider.tsx`) wraps the screen and shares the `Session` and the UI state around it, in contexts split by what changes them. The hooks are in `SessionContext.ts`:
 
 | Hook | Gives | Re-renders its caller on |
 |---|---|---|
-| `useSession()` | The `Session`: `circuit`, `step()`, `back()` (does nothing when `canBack` is false), `reset()`, `load(words)`, `set(id, key, value)`, `dismissError()`, `epoch` | Never |
-| `useCycle()` | `cycle`, `version`, `changed`, `records`, `canStep`, `canBack`, `error` | Every Session change |
+| `useSession()` | The `Session`: `step()`, `back()` (does nothing when `canBack` is false), `reset()`, `set(id, key, value)`, `edit(…)`, `dismissError()`, `epoch` | Never |
+| `useCircuit()` | The document's components and wires | An edit to them |
+| `useLayout()` | The document's positions and bend points | Moving, bending, Reset layout |
+| `useProgram()` | The document's program | Loading another |
+| `useCycle()` | `cycle`, `version`, `changed`, `records`, `canStep`, `canBack`, `error` | Every change to the run, but not a layout edit |
 | `useCanvasHover()` | `hovered` (the wire under the mouse), `hoveredPort` (its wires light up), `hoveredNode` (a traced Slice lights its token), `pinned` (the wire whose value label is pinned) | A hover or pin |
 | `useTracedFields()` | `fieldHover` and `fieldPins`: the hovered instruction token and the pinned ones, named by their first field (`rs`; `opcode` for the mnemonic). Pins name fields, so they stay across Step. | A token hover or pin |
 | `useHoverActions()` | The setters for those two, plus `togglePin` and `clearPins` | Never |
@@ -63,7 +66,7 @@ A [cycle record](Session.md#cycle-records-cyclerecordts) says what the next Step
 
 ## The canvas: `Canvas.tsx`
 
-`toFlow(circuit)` (see [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md)) turns the circuit into React Flow nodes and edges once. Nodes go into `useNodesState`, so React Flow can track positions as they're dragged and selection. Edges are marked not selectable; clicking one pins its value instead. The edge list is reordered so the selected node's wires come last (`selectedLast`), which draws them on top. Control edges are left out of what's passed to the router, since they're drawn as stubs.
+`toNodes` and `toEdges` (see [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md)) turn the document into React Flow nodes and edges once. After that, a new layout only moves the nodes. Nodes go into `useNodesState`, so React Flow can track positions as they're dragged and selection. Edges are marked not selectable; clicking one pins its value instead. The edge list is reordered so the selected node's wires come last (`selectedLast`), which draws them on top. Control edges are left out of what's passed to the router, since they're drawn as stubs.
 
 | Interaction | Handled by | Effect |
 |---|---|---|
@@ -78,7 +81,7 @@ A [cycle record](Session.md#cycle-records-cyclerecordts) says what the next Step
 Connecting, deleting and keyboard selection are switched off: the canvas can be rearranged (in Edit mode), not edited.
 
 The canvas also renders:
-- **`LayoutPanel`** (top left): **Copy layout** reads every node's current position and the current bend points and puts `layoutSource(circuit, positions, bends)` on the clipboard: the template's `layout: { nodes: { … }, wires: { … } }` block (`wires` only when a wire has bend points), with aligned columns and any `rotation` kept, ready to paste into `src/templates/`. **Reset layout** goes back to the open circuit's home (`OpenCircuit.home`): a template's layout in code, or an imported circuit's layout as imported. After a layout edit the canvas reports the whole layout through `onLayout`, and that is autosaved ([Sharing](../Decisions/Sharing.md)).
+- **`LayoutPanel`** (top left): **Copy layout** puts `layoutSource(…)` of the document and every node's current position on the clipboard: the template's `layout: { nodes: { … }, wires: { … } }` block (`wires` only when a wire has bend points), with aligned columns and any `rotation` kept, ready to paste into `src/templates/`. **Reset layout** goes back to the open circuit's home (`OpenCircuit.home`): a template's layout in code, or an imported circuit's layout as imported. The canvas draws the document's layout. It keeps a position or bend point of its own only during a drag, which becomes one edit on release, and that is autosaved ([Sharing](../Decisions/Sharing.md)).
 - **`JunctionDots`**: the fan-out dots computed by the router, drawn in canvas coordinates through React Flow's `ViewportPortal`.
 - Everything inside a `RoutesContext` provider, so each wire can find its route. See [Wire Routing](Wire%20Routing.md).
 
@@ -105,7 +108,7 @@ The tests under `test/ui/` cover the pure logic, in folders that match `src/ui/`
 - `workbench/`: `mode.test.ts`
 - `program/`: `effectText.test.ts`
 - `canvas/`: `bends.test.ts`, `defaultLayout.test.ts`, `dotGrid.test.ts`, `nodeLayout.test.ts`, `portGrid.test.ts`, `registry.test.ts`, `toFlow.test.ts`, and `routing/geometry.test.ts`, `routing/route.test.ts`
-- `files/`: `autosave.test.ts`, `layout.test.ts`, `layoutSource.test.ts`
+- `files/`: `autosave.test.ts`, `fileNames.test.ts`, `layoutSource.test.ts`
 - `panels/`: `registers.test.ts`
 - `shared/`: `format.test.ts`, `icon.test.ts`
 - `tracing/`: `activeWires.test.ts`, `fieldTrace.test.ts`

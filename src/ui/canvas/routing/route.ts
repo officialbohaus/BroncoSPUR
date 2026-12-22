@@ -18,7 +18,7 @@ export type NodeGeom = {
  * A wire between two ports, keyed like the React Flow edge (the `to` port), with any
  * hand-placed bend points (`Layout.wires`) the route must pass through, in order.
  */
-type WireGeom = { id: string; source: string; sourceHandle: string; target: string; targetHandle: string; bends?: Pt[] }
+type WireGeom = { id: string; source: string; sourceHandle: string; target: string; targetHandle: string; bends?: readonly Pt[] }
 
 /** The router's spacing settings, in canvas px (why each is what it is: site/src/content/docs/Code/Wire Routing.md). */
 const ROUTING = {
@@ -84,7 +84,7 @@ export function routeWires(A: Avoid, nodes: NodeGeom[], wires: WireGeom[]): Map<
             if (!from || !to) return []
             const conn = router.addConnector({ shape: from.shape, pin: from.pin }, { shape: to.shape, pin: to.pin })
             // Bend points become libavoid's routing checkpoints: the wire still routes around nodes between them.
-            if (w.bends?.length) conn.setRoutingCheckpoints(w.bends)
+            if (w.bends?.length) conn.setRoutingCheckpoints([...w.bends])
             return [{ w, from, to, conn }]
         })
 

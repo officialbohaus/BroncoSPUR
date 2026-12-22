@@ -1,7 +1,8 @@
 import { useRef, type MouseEvent } from 'react'
 import { circuitJson } from '#src/sim/tools/circuitFile.ts'
-import type { OpenCircuit } from './autosave.ts'
-import { fileName } from './layout.ts'
+import { fileOf } from '#src/session/document.ts'
+import { useSession } from '../workbench/SessionContext.ts'
+import { fileName } from './fileNames.ts'
 import { Icon } from '../shared/Icon.tsx'
 
 /**
@@ -10,10 +11,11 @@ import { Icon } from '../shared/Icon.tsx'
  * currently arranged, as a circuit file (`{ version, components, wires, layout }`).
  * The menu is a browser popover, so Escape and a click outside close it.
  */
-export function FileMenu({ open, onImport }: { open: OpenCircuit; onImport(file: File): void }) {
+export function FileMenu({ circuitName, onImport }: { circuitName: string; onImport(file: File): void }) {
+    const session = useSession()
     const input = useRef<HTMLInputElement>(null)
     const menu = useRef<HTMLDivElement>(null)
-    const name = fileName(open.name)
+    const name = fileName(circuitName)
 
     // A popover sits in the top layer, not under its button, so it's placed by hand
     // just below the button each time it opens.
@@ -24,7 +26,7 @@ export function FileMenu({ open, onImport }: { open: OpenCircuit; onImport(file:
     }
 
     const download = () => {
-        const url = URL.createObjectURL(new Blob([circuitJson(open.circuit)], { type: 'application/json' }))
+        const url = URL.createObjectURL(new Blob([circuitJson(fileOf(session.document))], { type: 'application/json' }))
         const a = document.createElement('a')
         a.href = url
         a.download = name

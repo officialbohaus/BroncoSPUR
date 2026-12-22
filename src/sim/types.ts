@@ -24,7 +24,7 @@ export interface ComponentDef<S = any> {
 
     // for components that hold a program (e.g. InstrMem): build the state that
     // holds `words`, starting at byte address `base`. Used by Simulator.start().
-    load?(words: number[], base: number): S;
+    load?(words: readonly number[], base: number): S;
 
     // for components a person sets by hand (e.g. SwitchBank): the state after setting
     // `key` to `value`. Used by Simulator.set(), between clock edges. Returns new state,
@@ -51,11 +51,12 @@ export type ComponentPos = { id: string, x: number, y: number, rotation?: 0 | 90
 // A bend point along a wire, in the same coordinates as ComponentPos (Horizon 2).
 export type WirePoint = { x: number, y: number };
 
+// Read-only: an edit makes a new layout and leaves the old one as it was (src/session/edits.ts).
 export type Layout = {
-    nodes: Record<string, ComponentPos>;  // keyed by component id
+    readonly nodes: Readonly<Record<string, Readonly<ComponentPos>>>;  // keyed by component id
     // Wire bend points (Horizon 2), keyed by the wire's destination port ("id.port").
     // An input has exactly one driver, so its `to` port identifies the wire.
-    wires?: Record<string, WirePoint[]>;
+    readonly wires?: Readonly<Record<string, readonly WirePoint[]>>;
 };
 
 
