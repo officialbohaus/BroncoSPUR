@@ -51,7 +51,7 @@ describe('Session', () => {
         const s = new Session(circuit, demo.words)
         const version = s.view.version
         s.set('nope', 'x', 1)
-        expect(s.view.error).toMatch(/no such component/)
+        expect(s.view.error).toEqual({ action: 'set', message: expect.stringMatching(/no such component/) })
         expect(s.view.version).toBe(version)
         expect(s.canStep).toBe(false)
         s.dismissError()

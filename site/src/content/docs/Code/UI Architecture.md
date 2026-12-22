@@ -42,7 +42,7 @@ More on what they carry:
 - **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
 - **`version`** goes up whenever the current cycle is replaced: Step, Back, Reset, load and set. As part of a React key it replays the "updated" flash. `ComponentNode` also compares it to tell a new cycle from a re-render, so it knows which control chips pulse.
 - **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
-- **`error`** is the message from a Step, Reset or `set` that threw. A failed action makes no cycle, so the Session is still on the same one. Back, load and a Reset that works clear it.
+- **`error`** says which action threw (Step, Reset or `set`) and gives its message. The error box offers Back or Reset, unless Reset is what failed. A failed action makes no cycle, so the Session is still on the same one. Back, load and a Reset that works clear it.
 - **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
 - **`changed`** is what changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`).
 - **`epoch`** goes up on `reset()` and `load()`. `SessionProvider` clears the pinned wire and the field pins when it does; clicking empty canvas clears them too.

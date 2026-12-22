@@ -113,7 +113,7 @@ describe('Read-only cycles', () => {
         })
         const before = at(s)
         s.step()
-        expect(s.view.error).toMatch(/misaligned/)
+        expect(s.view.error).toEqual({ action: 'step', message: expect.stringMatching(/misaligned/) })
         expect(at(s)).toBe(before)
         expect(s.view.canBack).toBe(false)
     })
@@ -320,7 +320,7 @@ describe('Reset', () => {
         s.set('sw', 'memRead', 1)
         const before = at(s), epoch = s.epoch
         s.reset()
-        expect(s.view.error).toMatch(/misaligned/)
+        expect(s.view.error).toEqual({ action: 'reset', message: expect.stringMatching(/misaligned/) })
         expect(at(s)).toBe(before)
         expect(s.view.canBack).toBe(true)
         expect(s.epoch).toBe(epoch)

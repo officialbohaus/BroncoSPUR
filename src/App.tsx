@@ -155,7 +155,7 @@ function Workbench({ open, importedName, onPick, onOpen, onLayout, onReset, mode
                     <ReactFlowProvider>
                         <Canvas onSelect={setSelected} home={home} onLayout={onLayout} onReset={onReset} />
                     </ReactFlowProvider>
-                    <StepError />
+                    <ActionError />
                     {importError && (
                         <div className="sim-error" role="alert">
                             <strong>Couldn’t import that file</strong>
@@ -188,17 +188,17 @@ function useClockKeys(clock: Clock, mode: Mode) {
     }, [clock, mode])
 }
 
-/** The error from the last Step that failed, until Back, Reset or dismissing it. */
+/** The error from the last Step, Reset or switch that failed, until Back, a Reset that works, or dismissing it. */
 // Its own component, so a Step re-renders this box rather than the whole Workbench.
-function StepError() {
+function ActionError() {
     const { error } = useCycle()
     const { dismissError } = useSession()
     if (!error) return null
     return (
         <div className="sim-error" role="alert">
-            <strong>Step failed</strong>
-            <span>{error}</span>
-            <span className="muted">Back or Reset to continue.</span>
+            <strong>That didn’t work</strong>
+            <span>{error.message}</span>
+            {error.action !== 'reset' && <span className="muted">Back or Reset to continue.</span>}
             <button className="sim-error-close" onClick={dismissError} title="Dismiss">×</button>
         </div>
     )

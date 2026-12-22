@@ -6,6 +6,9 @@ import { atProgramEnd } from './program.ts'
 import { cycleRecord, type CycleRecord } from './cycleRecord.ts'
 import { perCycle } from './perCycle.ts'
 
+/** An action that threw, and why. The action is kept so the message can't advise the very thing that failed. */
+export type SessionError = { action: 'step' | 'set' | 'reset'; message: string }
+
 /**
  * What the current cycle looks like: everything `useCycle()` gives. A new object after
  * every change to the Session, so React re-renders its readers; the same object until then.
@@ -34,8 +37,8 @@ export type CycleView = {
     canStep: boolean
     /** False at cycle 0, and once every cycle kept has been undone. */
     canBack: boolean
-    /** The message from the last action that threw (e.g. a misaligned `lw`); cleared by Back, Reset and load. */
-    error: string | null
+    /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, load or a Reset that works. */
+    error: SessionError | null
 }
 
 // Each cycle's record, worked out once: `records` lists every cycle's after every change.
@@ -63,7 +66,7 @@ export class Session {
     /** The cycles run so far, the current one last. Never empty. */
     private cycles: readonly Cycle[]
     private version = 0
-    private error: string | null = null
+    private error: SessionError | null = null
     private current: CycleView
     private readonly listeners = new Set<() => void>()
 
@@ -98,7 +101,7 @@ export class Session {
 
     /** One clock edge. On an error the Session stays on this cycle and the error is set. */
     step = (): void => {
-        const next = this.attempt(() => this.sim.step(this.now))
+        const next = this.attempt('step', () => this.sim.step(this.now))
         // The new cycle plus the `backLimit` before it. Cut after adding: slice(-0) would keep them all.
         if (next) this.moveTo([...this.cycles, next].slice(-(this.backLimit + 1)))
     }
@@ -115,7 +118,7 @@ export class Session {
      * can't settle with the switches as they are, the Session stays on this cycle and the error is set.
      */
     reset = (): void => {
-        const next = this.attempt(() => this.sim.reset(this.first, this.now))
+        const next = this.attempt('reset', () => this.sim.reset(this.first, this.now))
         if (next) this.restart(next)
     }
 
@@ -130,7 +133,7 @@ export class Session {
      * The clock stays put: the new cycle takes the current one's place.
      */
     set = (id: string, key: string, value: number): void => {
-        const next = this.attempt(() => this.sim.set(this.now, id, key, value))
+        const next = this.attempt('set', () => this.sim.set(this.now, id, key, value))
         if (next) this.moveTo([...this.cycles.slice(0, -1), next])
     }
 
@@ -144,12 +147,12 @@ export class Session {
         return this.cycles[this.cycles.length - 1]
     }
 
-    // Makes a new cycle; if that throws, keeps its message as the error and returns undefined.
-    private attempt(action: () => Cycle): Cycle | undefined {
+    // Makes a new cycle; if that throws, keeps the action and its message as the error and returns undefined.
+    private attempt(action: SessionError['action'], make: () => Cycle): Cycle | undefined {
         try {
-            return action()
+            return make()
         } catch (e) {
-            this.error = e instanceof Error ? e.message : String(e)
+            this.error = { action, message: e instanceof Error ? e.message : String(e) }
             this.notify()
             return undefined
         }
