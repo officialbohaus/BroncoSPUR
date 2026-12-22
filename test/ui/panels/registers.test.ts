@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { circuitRegisters, hiddenLook, SPECIAL_REGISTERS, splitRegisters, writtenRegisters } from '#src/ui/panels/registers.ts'
 import { mips } from '#src/templates/mips.ts'
 import { stub } from '#src/templates/stub.ts'
-import type { CycleRecord } from '#src/ui/session/cycleRecord.ts'
+import type { CycleRecord } from '#src/session/cycleRecord.ts'
 
 const zeros = () => Array<number>(32).fill(0)
 const row = (effect: CycleRecord['effect']): CycleRecord => ({ cycle: 0, pc: 0, word: 0, tokens: [], effect })

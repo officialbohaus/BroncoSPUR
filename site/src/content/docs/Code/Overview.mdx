@@ -6,14 +6,15 @@ sidebar:
 
 import { FileTree } from '@astrojs/starlight/components'
 
-How the code is organized, how data flows through it, and where to start reading. The design reasons live in [Decisions](../Decisions/Overview.md); the interface between the two halves is the [API Contract](../API%20Contract.md).
+How the code is organized, how data flows through it, and where to start reading. The design reasons live in [Decisions](../Decisions/Overview.md); the interface between the simulator and the rest is the [API Contract](../API%20Contract.md).
 
-## Two halves and a seam
+## Three layers and a seam
 
-BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has two halves that only meet at a small, written contract:
+BroncoSPUR is a frontend-only React + TypeScript + Vite app. It has three layers, each built only on the ones before it ([Layers](../Decisions/Layers.md)):
 
 - **The simulator** (`src/sim/`) knows nothing about React or the screen. It turns [circuit](../Glossary.md#circuit) JSON into a `Simulator` that turns one read-only [cycle](../Glossary.md#cycle) into the next.
-- **The UI** (`src/ui/` and `src/App.tsx`) knows nothing about how [components](../Glossary.md#component) compute. It renders circuit JSON on a React Flow canvas and drives the `Simulator` through the API in the [API Contract](../API%20Contract.md).
+- **The Session** (`src/session/`) knows what has happened so far and what's happening now. It drives the `Simulator` and keeps the list of cycles, and knows nothing about React or the screen either.
+- **The UI** (`src/ui/` and `src/App.tsx`) knows nothing about how [components](../Glossary.md#component) compute. It renders circuit JSON on a React Flow canvas and drives the simulation through the Session, reading each cycle through the API in the [API Contract](../API%20Contract.md).
 
 The seam is the circuit file: `{ version, components, wires, layout }`. The simulator reads `components` and `wires` and ignores `layout`; the UI reads all of it.
 
@@ -37,7 +38,7 @@ flowchart TB
         toFlow -->|"nodes + edges"| canvas --> routes
     end
 
-    session(["<b>Session</b> · src/ui/session/<br/>owns the Simulator and the list of cycles"])
+    session(["<b>Session</b> · src/session/<br/>owns the Simulator and the list of cycles"])
 
     file -->|"components + wires<br/>(layout ignored)"| build
     file -->|"all of it"| toFlow
@@ -78,15 +79,16 @@ flowchart TB
     - programs.ts demo programs with their expected end state
     - stub.ts the PC incrementer: the small test circuit with its layout
     - index.ts the templates the header's circuit picker offers, with their programs
+  - session/
+    - session.ts the Session: owns the Simulator and the list of cycles; step/back/reset/load/set
+    - perCycle.ts works something out once per cycle
+    - changes.ts what changed on the last clock edge
+    - cycleRecord.ts one cycle record per cycle: PC, instruction tokens, what Step will do
+    - program.ts finds the PC, RegFile and DataMem; end of program; memory access
   - ui/
-    - session/
-      - session.ts the Session: owns the Simulator and the list of cycles; step/back/reset/load/set
+    - workbench/
       - SessionContext.ts the hooks: useSession, useCycle, useCanvasHover, useTracedFields, useHoverActions, useFormats
       - SessionProvider.tsx provides the Session and the shared hover, pin and format state
-      - perCycle.ts works something out once per cycle
-      - changes.ts what changed on the last clock edge
-      - cycleRecord.ts one cycle record per cycle: PC, instruction tokens, what Step will do
-      - program.ts finds the PC, RegFile and DataMem; end of program; memory access
       - mode.ts Simulate and Edit modes
     - canvas/
       - Canvas.tsx React Flow setup, interactions, layout panel, junction dots
@@ -115,6 +117,7 @@ flowchart TB
       - CardStack.tsx the current and previous instruction cards, and their motion
       - Listing.tsx every loaded instruction, with the PC marker
       - cycleText.ts a cycle number as the strip shows it
+      - effectText.ts an instruction's effect as text
     - panels/
       - Inspector.tsx the selected node's ports and state
       - StatePanel.tsx panel sections: Registers, Data memory
@@ -133,7 +136,7 @@ flowchart TB
       - cx.ts a class list from parts, skipping the ones that are off
   - App.tsx header (circuit and program pickers, A−/A+, theme), side panel, canvas, error box
   - index.css theme tokens, page layout, header and errors; each ui/ folder has its own .css, loaded in main.tsx's order
-- test/ mirrors src/ (test/sim, test/ui, test/templates)
+- test/ mirrors src/ (test/sim, test/session, test/ui, test/templates)
   - tools/docs-editor/ the docs editor's tests, on a temporary docs folder
   - docs/ tests that keep a docs page true to the code (Start here's answers)
 - site/ the docs site (Starlight): these pages are in site/src/content/docs/
@@ -157,7 +160,8 @@ flowchart TB
 | [Component Reference](Component%20Reference.md) | Generated: every component type's params, defaults, ports and examples |
 | [Component Library](Component%20Library.md) | What a component is, the library, `describe()`, [param](../Glossary.md#param) checking, the bit helpers and the types |
 | [UI Overview](UI%20Overview.md) | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
-| [UI Architecture](UI%20Architecture.md) | App layout, the `Session` and its hooks, how the UI re-renders when the cycle changes, the canvas, the Inspector, change tracking, layout tools |
+| [Session](Session.md) | The list of cycles, Step, Back and Reset, change tracking, cycle records, the end of the program |
+| [UI Architecture](UI%20Architecture.md) | App layout, the `Session`'s hooks, how the UI re-renders when the cycle changes, the canvas, the Inspector, layout tools |
 | [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md) | The visual registry, `toFlow`, node sizing, port chips, value formats, wire edges |
 | [Wire Routing](Wire%20Routing.md) | libavoid setup and why each setting is what it is, [fan-out](../Glossary.md#fan-out), junctions, wire jumps, performance |
 | [Testing](Testing.md) | What each test file covers, the guard tests, and how to run them |

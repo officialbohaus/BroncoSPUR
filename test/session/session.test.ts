@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mips } from '#src/templates/mips.ts'
 import { demo, sumLoop } from '#src/templates/programs.ts'
-import { Session } from '#src/ui/session/session.ts'
+import { Session } from '#src/session/session.ts'
 
 const circuit = mips
 const text = (s: Session) => s.view.records.at(-1)?.tokens?.map(t => t.text).join('') ?? null

@@ -18,12 +18,12 @@ title: "UI Architecture"
 
 `Section` (in `StatePanel.tsx`) keeps its open/closed state in React state, so it resets on reload, as the UI decision specifies. Registers first lists every `Register` component in the circuit (the PC), always, as a chip with its id, its width and its value in short hex (`circuitRegisters`). Then, under its own heading, the register file: it lists in full only the special registers, those away from their starting value and those written so far; `splitRegisters` and `writtenRegisters` in `registers.ts` decide (written registers come from past cycle records' effects), with the user's clicks as `Overrides` (kept in `RegistersSection`'s state), and the rest go in a compact "Hidden" block of names coloured by `hiddenLook`. Listed registers are chips in a two-column grid (`.reg-chip`): name with `n · formatRegNumber(n)` beneath, and the value in signed decimal with the hex word in a CSS-only pop-up (`.reg-chip-hex`, shown on hover or focus). Data memory has a format toggle in the header: hex · dec (the default) → hex → bin → dec (`PanelFormat` in `format.ts`); Registers has none, since its values are decimal with hex on hover. Data memory starts collapsed and opens the first time `touchesMemory()` is true, i.e. an `lw` or `sw` is the current instruction. For a `RegFile`, the Inspector shows only the registers the current instruction reads and writes.
 
-## Keeping React in step with the sim: the `Session`
+## Keeping React in step with the sim: the hooks
 
-The `Simulator` turns one read-only `Cycle` into the next, but doesn't know which one is current. A **`Session`** (`src/ui/session/session.ts`) does: it keeps the list of cycles run so far, the current one last, with no React in it:
+The [`Session`](Session.md) keeps the list of cycles and does Step, Back and Reset. It isn't part of the UI, and knows nothing about React. The UI connects to it in `src/ui/workbench/`:
 
-- `Workbench` creates one `Session` per opened circuit (`useState(() => new Session(circuit, program))`). Every action (`step`, `back`, `reset`, `load`, `set`) changes the list, bumps `version`, and calls its subscribers. Step adds a cycle and Back drops the last. At most 1000 earlier cycles are kept (`backLimit`); the oldest go first.
-- **`session.view`** is a `CycleView`: a new object after each change, the same object until then. `useCycle()` reads it with `useSyncExternalStore`, so a change re-renders exactly the components that call `useCycle()`.
+- `Workbench` creates one `Session` per opened circuit (`useState(() => new Session(circuit, program))`).
+- `useCycle()` reads **`session.view`** with `useSyncExternalStore`. The view is a new object after each change and the same one until then, so a change re-renders exactly the components that call `useCycle()`.
 - Components never hold on to sim values in their own state; they read them fresh on each render.
 
 `SessionProvider` (`SessionProvider.tsx`) wraps the screen and shares the `Session` and the UI state around it, in contexts split by what changes them. The hooks are in `SessionContext.ts`:
@@ -37,33 +37,19 @@ The `Simulator` turns one read-only `Cycle` into the next, but doesn't know whic
 | `useHoverActions()` | The setters for those two, plus `togglePin` and `clearPins` | Never |
 | `useFormats()` | `formatOf(port, width)`, `cycleFormat(port, width)`: the display format per **driving** port, shared by its chip, all its wires and the Inspector. Defaults to binary at 5 bits or fewer, hex otherwise. | A format change |
 
-More on what they carry:
+What the `Session`'s own fields mean is in [Session](Session.md#what-the-view-carries). How the UI uses them:
 
-- **`set(id, key, value)`** sets a hand-set input (a `SwitchBank` signal) between clock edges via `sim.set()`. The clock stays put: the new cycle takes the current one's place in the list.
-- **`version`** goes up whenever the current cycle is replaced: Step, Back, Reset, load and set. As part of a React key it replays the "updated" flash. `ComponentNode` also compares it to tell a new cycle from a re-render, so it knows which control chips pulse.
-- **`records`** are the cycle records so far, the current cycle last (empty without an InstrMem).
-- **`error`** says which action threw (Step, Reset or `set`) and gives its message. The error box offers Back or Reset, unless Reset is what failed. A failed action makes no cycle, so the Session is still on the same one. Back, load and a Reset that works clear it.
-- **`canStep`** is false once the PC is past the last loaded instruction (`atProgramEnd`, below), and while `error` is set.
-- **`changed`** is what changed on the last clock edge, drawn in lime: output ports, plus registers and memory words keyed `stateKey(id, index)` (e.g. `regs[8]`, `dmem[4]`).
-- **`epoch`** goes up on `reset()` and `load()`. `SessionProvider` clears the pinned wire and the field pins when it does; clicking empty canvas clears them too.
+- **`version`** is part of a React key, which replays the "updated" flash. `ComponentNode` also compares it to tell a new cycle from a re-render, so it knows which control chips pulse.
+- **`changed`** is drawn in lime.
+- **`error`** is shown in the error box, which offers Back or Reset, unless Reset is what failed.
+- **`epoch`**: `SessionProvider` clears the pinned wire and the field pins when it goes up; clicking empty canvas clears them too.
 - `useFieldTraces()` (`tracing/fieldLink.ts`) gives only the traces to draw, for the nodes and the canvas; `useFieldLink()` adds which tokens and registers are lit, which follows the canvas hover.
 
 The Back button is disabled from `canBack`; Step from `canStep`. Reset is never disabled: at cycle 0 it gives cycle 0 again.
 
-## Change tracking: `changes.ts`
+## The effect as text: `effectText.ts`
 
-Lime means "changed on the last clock edge". `changedSince(before, now)` compares the current cycle with the one before it in the `Session`'s list, and gives nothing at cycle 0. Because it always compares cycle N−1 with N, a cycle looks the same whether you stepped into it or came back to it.
-
-Registers and memory are compared too: `stateEntries(id, state)` turns an array state into `id[i]` entries and a Map state into `id[address]` entries, so a word written for the first time counts as changed. The functions are pure and tested in `test/ui/session/changes.test.ts`.
-
-## Cycle records: `cycleRecord.ts`
-
-There is one **cycle record** per cycle in the `Session`'s list. It's worked out from the cycle once, on first use, and kept as long as the cycle is (`perCycle` in `session/perCycle.ts`). The current record feeds the program strip's focus; past records' effects tell the Registers panel which registers were written.
-
-- **`cycleRecord(circuit, cycle)`** takes the record for a cycle *before* its clock edge: the PC, the instruction word and its tokens (`disassembleTokens`), and its **effect**, what the next Step does. Past the end of the program the tokens are `null`. Without an InstrMem it returns `undefined`, and the strip renders nothing.
-- The effect is read from the inputs of the components that change on the edge, found without assuming ids: a register write when the RegFile's `regWrite` is 1 (with the load address if the DataMem's `memRead` is also 1), a store when `memWrite` is 1, and for `beq`, taken when the value into the PC's `d` isn't PC + 4. A `beq` has no effect when what addresses the InstrMem isn't a Register, since nothing can branch.
-- **`formatEffect`** prints it in signed decimal with hex addresses: `$t3 ← 8 (mem[0x0])`, `mem[0x4] ← 3`, `taken → 0x18`, `$zero ← 6 (discarded)`.
-- **`disassembleTokens(word)`** (`src/sim/tools/disassembler.ts`) splits the text into tokens tagged with the instruction field each comes from (`rs`, `rt`, `rd`, `imm`; `opcode`, plus `funct` for R-type mnemonics). The current instruction's tokens use them to link to the datapath (below).
+A [cycle record](Session.md#cycle-records-cyclerecordts) says what the next Step does as data. **`formatEffect`** (`src/ui/program/effectText.ts`) words it for the instruction card, in signed decimal with hex addresses: `$t3 ← 8 (mem[0x0])`, `mem[0x4] ← 3`, `taken → 0x18`, `$zero ← 6 (discarded)`.
 
 ## Linking the instruction to the datapath: `fieldTrace.ts`, `fieldLink.ts`
 
@@ -74,12 +60,6 @@ There is one **cycle record** per cycle in the `Session`'s list. It's worked out
 - **`InstrTokens`** renders the current instruction's tokens in the program strip's focus and the drum's middle row, each in its field's hue: hover to show, click to pin or unpin.
 - **`InstrHex`** (same file) shows the current instruction's word in hex under its text. `useFieldLink().bitKeys` gives each of the 32 bits the key of the shown trace it belongs to (from `FIELD_BITS`); a lit digit is painted with a per-bit gradient clipped to the glyph, over a four-segment bit bar. `CycleRecord.word` holds the word.
 - Drawing: `WireEdge` strokes a traced wire with `stripes()` (adding the `selected` stripe when its node is selected), and labels it with its value when a pinned key is on it; `ControlBreak` shows a traced control wire's full dashed path in its hue; `ComponentNode` gives traced chips `body-chip-trace` (and `trace-multi` for a combination), the Slice `node-traced` (whose CSS points the Slice drawing's `--s-accent` at the trace hue, so its callout takes it), and an end port's handle `trace-end` (a ring). `Canvas` draws traced wires last, so they stay on top.
-
-## End of program: `program.ts`
-
-- **`pcPort(circuit)`** finds the `InstrMem` and follows the wire into its `addr` input back to its driver, which is the PC's output (`pc.q` in MIPS). It doesn't assume the PC's id.
-- **`atProgramEnd(circuit, cycle)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
-- **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, cycle)`** is true while the DataMem's `memRead` or `memWrite` is 1.
 
 ## The canvas: `Canvas.tsx`
 
@@ -122,11 +102,12 @@ All colors and sizes are tokens on `:root`, copied by hand from the Figma mockup
 
 The tests under `test/ui/` cover the pure logic, in folders that match `src/ui/`:
 
-- `session/`: `changes.test.ts`, `cycleRecord.test.ts`, `mode.test.ts`, `program.test.ts`, `session.test.ts`
+- `workbench/`: `mode.test.ts`
+- `program/`: `effectText.test.ts`
 - `canvas/`: `bends.test.ts`, `defaultLayout.test.ts`, `dotGrid.test.ts`, `nodeLayout.test.ts`, `portGrid.test.ts`, `registry.test.ts`, `toFlow.test.ts`, and `routing/geometry.test.ts`, `routing/route.test.ts`
 - `files/`: `autosave.test.ts`, `layout.test.ts`, `layoutSource.test.ts`
 - `panels/`: `registers.test.ts`
 - `shared/`: `format.test.ts`, `icon.test.ts`
 - `tracing/`: `activeWires.test.ts`, `fieldTrace.test.ts`
 
-The React components themselves are checked by driving the running app in a browser, not by unit tests. See [Testing](Testing.md).
+The `Session`'s tests are in `test/session/` ([Session](Session.md#tests)). The React components themselves are checked by driving the running app in a browser, not by unit tests. See [Testing](Testing.md).

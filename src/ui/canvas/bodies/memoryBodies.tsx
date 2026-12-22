@@ -10,7 +10,7 @@
 //   - DataMem's read is gated by memRead, so its read row is amber too
 // Values that changed on the last clock edge flash lime, then settle to white or gray.
 import { formatAddress, formatValue } from '../../shared/format.ts'
-import { stateKey } from '../../session/changes.ts'
+import { stateKey } from '#src/session/changes.ts'
 import { disassemble, disassembleTokens, REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import { InstrTokens } from '../../tracing/InstrTokens.tsx'
 import type { BodyDef, BodyProps, SizeContext } from './types.ts'

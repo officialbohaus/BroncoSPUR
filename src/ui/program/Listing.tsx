@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { disassemble } from '#src/sim/tools/disassembler.ts'
 import { formatAddress, formatValue } from '../shared/format.ts'
-import { pcPort } from '../session/program.ts'
-import { useCycle, useSession } from '../session/SessionContext.ts'
+import { pcPort } from '#src/session/program.ts'
+import { useCycle, useSession } from '../workbench/SessionContext.ts'
 import { cx } from '../shared/cx.ts'
 
 /** The listing's marker for the line at the PC: `PC ▶`. */

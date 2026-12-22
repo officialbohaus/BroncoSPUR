@@ -5,7 +5,7 @@
 // by name. Clicking a name overrides that either way (`Overrides`).
 import { describe } from '#src/sim/library.ts'
 import type { Circuit } from '#src/sim/types.ts'
-import type { CycleRecord } from '../session/cycleRecord.ts'
+import type { CycleRecord } from '#src/session/cycleRecord.ts'
 
 /** The circuit's Register components (e.g. the PC), in circuit order, with their widths. */
 export const circuitRegisters = (circuit: Circuit): { id: string; width: number }[] =>

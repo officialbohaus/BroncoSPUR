@@ -66,7 +66,7 @@ The constructor checks and orders the circuit. It throws on an unknown type, a d
 
 ## `Cycle` (`#sim/cycle`)
 
-One finished, read-only cycle. Going back means using an earlier one again; the UI's `Session` keeps the list.
+One finished, read-only cycle. Going back means using an earlier one again; the `Session` keeps the list.
 
 | Member | Returns | What it gives |
 |---|---|---|

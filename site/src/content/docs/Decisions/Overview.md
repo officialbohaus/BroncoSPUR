@@ -18,6 +18,8 @@ The design decisions for BroncoSPUR. Each note records what was settled, why, an
 | [Tech Stack](Tech%20Stack.md) | Frontend only: React, TypeScript, Vite, Vitest, React Flow. Feature branches, PRs, CI, GitHub Pages. | No CI or Pages; the demo runs from `npm run dev`. |
 | [Component Registration](Component%20Registration.md) | One file per component under a category folder; the type name is the file name. A generated, typed index replaces the hand-kept `library.ts` map. Each component documents itself in required doc-comment tags, from which the reference sheet is generated. | Added after the demo (2026-12-09). |
 | [Live Edit](Live%20Edit.md) | Simulate and Edit modes. Edits mid-run keep the cycle and carry state across; each behaviour change starts a revision. Action undo for single changes, revision undo across cycles; Back stays for cycles. | Added after the demo (2026-12-09). |
+| [Layers](Layers.md) | Three layers: simulator, Session, UI. Each imports only from the ones before it, and lint checks it. What a version with no screen would need stays out of the UI. | Added after the demo (2026-12-22). |
+| [Circuit Document](Circuit%20Document.md) | One copy of the open circuit, which every edit goes through. Broken circuits stay open, ids are permanent, undo keeps old versions, and the program is part of it. | Settled 2026-12-22, not built yet. |
 | [UI](UI.md) | The Figma mockup is the Horizon 2 vision. The Dec 2 screen is a view-only canvas with a state panel, Inspector, hover and pinned values with a per-port format toggle, and amber control wires. | This note *is* the Dec 2 screen. |
 
 ## Why the project is shaped this way

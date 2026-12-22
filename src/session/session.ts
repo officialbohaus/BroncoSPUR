@@ -10,20 +10,19 @@ import { perCycle } from './perCycle.ts'
 export type SessionError = { action: 'step' | 'set' | 'reset'; message: string }
 
 /**
- * What the current cycle looks like: everything `useCycle()` gives. A new object after
- * every change to the Session, so React re-renders its readers; the same object until then.
+ * What the current cycle looks like: everything the UI's `useCycle()` gives. A new object
+ * after every change to the Session, so a reader can tell that something changed; the same object until then.
  */
 export type CycleView = {
     /** The current cycle: read values with `get` and `input`, and state with `inspect`. */
     cycle: Cycle
     /**
-     * Goes up whenever the current cycle is replaced: Step, Back, Reset, load and set. As part of
-     * a React key it replays the "updated" flash, and it lets ComponentNode tell a new cycle from
-     * a re-render, for the control chips' pulse.
+     * Goes up whenever the current cycle is replaced: Step, Back, Reset, load and set, so a reader
+     * can tell a new cycle from the same one.
      */
     version: number
     /**
-     * What changed on the last clock edge, drawn in lime: output ports ("id.port"),
+     * What changed on the last clock edge: output ports ("id.port"),
      * and registers and memory words (`stateKey(id, index)`, e.g. "regs[8]").
      */
     changed: ReadonlySet<string>
@@ -37,7 +36,7 @@ export type CycleView = {
     canStep: boolean
     /** False at cycle 0, and once every cycle kept has been undone. */
     canBack: boolean
-    /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, load or a Reset that works. */
+    /** The last action that threw (e.g. a Step onto a misaligned `lw`), until Back, load, `dismissError()` or a Reset that works. */
     error: SessionError | null
 }
 
@@ -47,8 +46,8 @@ const recordOf = perCycle(cycle => cycleRecord(cycle.circuit, cycle))
 /**
  * One circuit being simulated: its simulator and the list of cycles run so far, the current
  * one last. Step adds a cycle, Back drops the last, and everything the UI shows is worked
- * out from the list. Plain TypeScript with no React: `useSession()` and `useCycle()`
- * (SessionContext.ts) read it, and `subscribe` tells them when it changed.
+ * out from the list. It knows nothing about the screen: the UI reads it through
+ * `useSession()` and `useCycle()` (ui/workbench/SessionContext.ts), and `subscribe` tells them when it changed.
  *
  * The actions are arrow-function fields, so they can be passed on directly (`onClick={session.back}`).
  */

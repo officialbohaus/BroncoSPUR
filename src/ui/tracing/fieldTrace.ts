@@ -20,8 +20,8 @@ import { describe } from '#src/sim/library.ts'
 import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
 import { activity, dependencies } from './activeWires.ts'
-import { perCycle } from '../session/perCycle.ts'
-import { pcPort } from '../session/program.ts'
+import { perCycle } from '#src/session/perCycle.ts'
+import { pcPort } from '#src/session/program.ts'
 import { isControlSource } from '../canvas/registry.ts'
 
 /** The instruction bits each field occupies, as P&H numbers them. */

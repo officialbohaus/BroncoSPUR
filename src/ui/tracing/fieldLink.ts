@@ -10,7 +10,7 @@ import type { CSSProperties } from 'react'
 import { bits } from '#src/sim/bits.ts'
 import type { Field, Token } from '#src/sim/tools/disassembler.ts'
 import { FIELD_BITS, traceFields, type TraceKey, type Traces } from './fieldTrace.ts'
-import { useCanvasHover, useCycle, useTracedFields } from '../session/SessionContext.ts'
+import { useCanvasHover, useCycle, useTracedFields } from '../workbench/SessionContext.ts'
 
 /** The key a token's trace goes by: its first field (`rs`; `opcode` for the mnemonic), or undefined for punctuation. */
 export const tokenKey = (t: Token): Field | undefined => t.fields?.[0]

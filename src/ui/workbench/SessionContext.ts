@@ -1,7 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { Field } from '#src/sim/tools/disassembler.ts'
 import type { Format } from '../shared/format.ts'
-import type { CycleView, Session } from './session.ts'
+import type { CycleView, Session } from '#src/session/session.ts'
 
 // The UI's shared state, split by how often each part changes, so a reader re-renders
 // only when something it reads changes: a hover no longer redraws every node.

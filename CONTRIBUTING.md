@@ -70,7 +70,7 @@ Every issue also has a **Track**, a **Priority** and a **Status** on the Roadmap
 
 | Field | Values | Meaning |
 |---|---|---|
-| **Track** | Sim, UI, Docs, Infra, ISA | The part of the project it touches. **Sim** is the simulator and components (`src/sim/`). **UI** is the React app (`src/ui/`). **Docs** is `site/src/content/docs/` and pages like this one. **Infra** covers CI, tooling and the repo. **ISA** is the instruction-set work: formats, decode tables, assembler and disassembler. |
+| **Track** | Sim, UI, Docs, Infra, ISA | The part of the project it touches. **Sim** is the simulator and components (`src/sim/`), and the Session (`src/session/`). **UI** is the React app (`src/ui/`). **Docs** is `site/src/content/docs/` and pages like this one. **Infra** covers CI, tooling and the repo. **ISA** is the instruction-set work: formats, decode tables, assembler and disassembler. |
 | **Priority** | Now, Next, Later | When, relative to everything else. **Now** is being worked on or ready to pick up. **Next** comes after the Now work. **Later** is the backlog. There are no dates: the order is what matters. |
 | **Status** | Todo, In progress, In review, Done | Where it is. **Todo** means nobody has started. **In progress** means someone has claimed it. **In review** means a pull request is open. **Done** means it's merged or closed. |
 
@@ -145,6 +145,7 @@ flowchart LR
 - **Follow the code around you.** Match the file's style, and use the `#src/*` and `#sim/*` import aliases the way neighbouring files do. ESLint enforces the rest (`npm run lint`).
 - **Explain small choices.** When you make a non-obvious implementation choice, put a one-line comment directly above it saying why.
 - **Respect the seam.** The simulator (`src/sim/`) knows nothing about React or the screen, and the UI (`src/ui/`) knows nothing about how components compute. They meet at the circuit JSON and the [API Contract](site/src/content/docs/API%20Contract.md). A change to that contract is recorded in its change log.
+- **Keep to the layers.** The simulator (`src/sim/`) says how a circuit behaves, the Session (`src/session/`) what has happened so far and what's happening now, and the UI (`src/ui/`) how it's shown. Each imports only from the ones before it, and `npm run lint` checks that. To place something, ask whether a version with no screen would need it; if so, it doesn't go in the UI. Why: [Layers](site/src/content/docs/Decisions/Layers.md).
 - **Write the tests.** Tests live in `test/`, mirroring `src/`, and use Vitest ([Testing](site/src/content/docs/Code/Testing.md)):
   - **A feature's scenarios become tests with the same names.** Use the feature's title in the `describe` and each scenario's name in a `test`:
 

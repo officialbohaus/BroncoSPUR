@@ -58,7 +58,7 @@ If a component throws, there's simply no new cycle. The one given is untouched, 
 
 ## Going back, and Reset
 
-Going back isn't the simulator's job: whoever holds an earlier cycle can use it again. The `Session` keeps the list, so Back drops the last cycle (see [UI Architecture](UI%20Architecture.md)).
+Going back isn't the simulator's job: whoever holds an earlier cycle can use it again. The `Session` keeps the list, so Back drops the last cycle (see [Session](Session.md)).
 
 `reset(first, now)` gives cycle 0 again: `first`, which `start` returned, but with the hand-set inputs (a `SwitchBank`'s signals) as they are in `now`.
 
@@ -95,4 +95,4 @@ Every error is a plain `Error` with a message naming the culprit, e.g. `wire[pc.
 - **`inputs`**: all of a component's inputs, 0 when unconnected, empty for a component without inputs
 - **`inspect`**: a register's state on each cycle, `undefined` for stateless components
 
-Programs and InstrMem are tested in `test/sim/memory.test.ts`, and Back and its limit in `test/ui/session/history.test.ts`. See [Testing](Testing.md).
+Programs and InstrMem are tested in `test/sim/memory.test.ts`, and Back and its limit in `test/session/history.test.ts`. See [Testing](Testing.md).

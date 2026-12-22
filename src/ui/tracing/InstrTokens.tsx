@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import type { Token } from '#src/sim/tools/disassembler.ts'
 import { hue, hueVars, tokenKey, useFieldLink } from './fieldLink.ts'
-import { useHoverActions, useTracedFields } from '../session/SessionContext.ts'
+import { useHoverActions, useTracedFields } from '../workbench/SessionContext.ts'
 import { cx } from '../shared/cx.ts'
 
 /**

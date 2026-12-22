@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/templates/stub.ts'
-import { perCycle } from '#src/ui/session/perCycle.ts'
+import { perCycle } from '#src/session/perCycle.ts'
 
 describe('perCycle', () => {
     test('works an answer out once per cycle, including when it is undefined', () => {

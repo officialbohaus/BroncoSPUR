@@ -4,15 +4,17 @@ title: "UI Overview"
 
 `src/App.tsx` and `src/ui/`. Start here before working on the UI. This page gives the big picture: the few ideas the code is built on, what happens when you press Step or hover a wire, which file does what, and how to make the common changes. The detail is in three pages:
 
-- [UI Architecture](UI%20Architecture.md): the screen, the `Session` and its hooks, change tracking, cycle records, field tracing, the canvas, the panels.
+- [UI Architecture](UI%20Architecture.md): the screen, the `Session`'s hooks, field tracing, the canvas, the panels.
 - [Nodes and Port Chips](Nodes%20and%20Port%20Chips.md): the visual registry, `toFlow`, node sizing, port chips, value formats, wires, the schematic drawings.
 - [Wire Routing](Wire%20Routing.md): libavoid, junction dots, wire jumps.
+
+The `Session`, which the UI reads, is a layer of its own: [Session](Session.md).
 
 What the screen should do is decided in [UI](../Decisions/UI.md). These pages explain how the code does it.
 
 ## Four ideas
 
-**1. The simulation lives outside React, in a Session that tells React when it changed.** The `Simulator` (`src/sim/`) turns one read-only `Cycle` into the next. A `Session` (`session/session.ts`), which `Workbench` creates once, keeps the list of cycles, the current one last. Each action (Step, Back, Reset, load, set) changes the list and tells the Session's subscribers, so every component that calls `useCycle()` re-renders. Hover, pins and formats are in contexts of their own, so a hover re-renders only what reads hover. The UI changes the simulation only through those actions. It reads the current cycle with `cycle.get("id.port")` and `cycle.inspect(id)`.
+**1. The simulation lives outside React, in a Session that tells React when it changed.** The `Simulator` (`src/sim/`) turns one read-only `Cycle` into the next. A `Session` (`src/session/session.ts`), which `Workbench` creates once, keeps the list of cycles, the current one last. Each action (Step, Back, Reset, load, set) changes the list and tells the Session's subscribers, so every component that calls `useCycle()` re-renders. Hover, pins and formats are in contexts of their own, so a hover re-renders only what reads hover. The UI changes the simulation only through those actions. It reads the current cycle with `cycle.get("id.port")` and `cycle.inspect(id)`.
 
 **2. Values are read during render, not stored.** Components keep no sim values in their own state. Each render reads them from the current cycle. React state holds only choices the user makes in the UI: which wire is pinned, which chips are collapsed, display formats, which sections are open, which registers are shown. So there is no copy of the sim's values that can go stale.
 
@@ -22,8 +24,8 @@ What the screen should do is decided in [UI](../Decisions/UI.md). These pages ex
 |---|---|---|---|
 | Activity | `tracing/activeWires.ts` | Which inputs are used this cycle and which outputs feed them, worked back from the clock edge | Wire and chip colors (white when used, gray when not), drawings, traces |
 | Field traces | `fieldTrace.ts` | Where each instruction field's value goes this cycle, and where it stops | Trace hues on wires, chips, Slices, registers and hex digits |
-| Changes | `changes.ts` (via the `Session`) | Which ports, registers and memory words changed on the last clock edge | Lime highlighting |
-| Cycle records | `cycleRecord.ts` (via the `Session`) | Each cycle's PC, instruction and effect | Program strip, the Registers panel's "written" list |
+| Changes | `src/session/changes.ts` (via the `Session`) | Which ports, registers and memory words changed on the last clock edge | Lime highlighting |
+| Cycle records | `src/session/cycleRecord.ts` (via the `Session`) | Each cycle's PC, instruction and effect | Program strip, the Registers panel's "written" list |
 
 There is one history, the `Session`'s list of cycles. Changes and cycle records are worked out from it.
 
@@ -99,9 +101,9 @@ When a wire carries several traces, their hues alternate in stripes (`stripes()`
 | Concern | Files |
 |---|---|
 | App shell, pickers, text size, theme | `App.tsx`, `shared/theme.ts`, `src/templates/index.ts` |
-| Sim ↔ React bridge | `session/session.ts` (the `Session`), `session/SessionContext.ts` (the hooks), `session/SessionProvider.tsx` |
-| History for lime and for the strip | `session/changes.ts`, `session/cycleRecord.ts` |
-| Finding parts without assuming ids | `session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
+| Session ↔ React bridge | `src/session/session.ts` (the `Session`), `workbench/SessionContext.ts` (the hooks), `workbench/SessionProvider.tsx` |
+| History for lime and for the strip | `src/session/changes.ts`, `src/session/cycleRecord.ts` |
+| Finding parts without assuming ids | `src/session/program.ts` (`pcPort`, `regFileId`, `dataMemId`, `driverOf`, `atProgramEnd`, `touchesMemory`) |
 | Circuit → React Flow | `canvas/toFlow.ts`, `canvas/registry.ts` |
 | A node | `canvas/ComponentNode.tsx`, `canvas/nodeLayout.ts`, `canvas/portGrid.ts`, `shared/measure.ts`, `shared/format.ts`, `shared/ValueText.tsx`, `shared/Icon.tsx` |
 | Schematic drawings | `canvas/bodies/`: `index.ts` (`bodyFor` and its table), `types.ts` (`BodyDef`, `BodyProps`), `shapeBodies.tsx` (mux, ALU, Slice), `memoryBodies.tsx`, `controlBody.tsx`, `switchBody.tsx`, `parts.tsx`, `bodies.css` |
@@ -142,4 +144,4 @@ The `.ts` files are pure logic with unit tests. The `.tsx` files render it.
 
 ## Tests
 
-The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `session/` (`session`, `changes`, `cycleRecord`, `program`, `mode`), `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/` (`activeWires`, `fieldTrace`), and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).
+The pure modules have unit tests in `test/ui/`, in the same folders as `src/ui/`: `workbench/mode`, `program/effectText`, `canvas/` (`registry`, `toFlow`, `nodeLayout`, `portGrid`, `defaultLayout`, `dotGrid`, `bends`, and `routing/`: geometry, and routing against the real libavoid build), `files/` (`autosave`, `layout`, `layoutSource`), `panels/registers`, `tracing/` (`activeWires`, `fieldTrace`), and `shared/` (`format`, `icon`). React components are checked by running the app in a browser. See [Testing](Testing.md).
