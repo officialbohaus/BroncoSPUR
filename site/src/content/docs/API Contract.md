@@ -91,11 +91,13 @@ class CircuitError extends Error { problems: readonly Problem[] }   // what new 
 | `missing-port` | A wire names a port that doesn't exist | the wire |
 | `wrong-direction` | A wire doesn't run from an output to an input | the wire |
 | `width-mismatch` | A wire's two ends have different widths | the wire |
-| `driven-twice` | An input has more than one wire | all of those wires |
+| `driven-twice` | An input has more than one wire, even if some of them are faulty | all of those wires |
 | `loop` | Components feed each other with no register between them (one problem per loop) | the components in the loop, and the wires between them |
 | `unconnected-input` | **Warning.** Nothing is wired to an input, so it reads 0 | the component, and `port` |
 
-`checkCircuit` never runs the circuit, so a fault that depends on values, such as a misaligned address, is thrown by `start` or `step` instead. A mistake is listed once, at its cause: wires on a component whose type or params are wrong aren't checked until that is fixed.
+`checkCircuit` never runs the circuit, so a fault that depends on values, such as a misaligned address, is thrown by `start` or `step` instead. A mistake is listed once, at its cause: wires on a component whose type or params are wrong aren't checked until that is fixed. They still count towards `driven-twice`.
+
+`checkCircuit` **throws** a plain `Error` only when a component's own file is wrong (its `combInputs` names something that isn't an input).
 
 ## `Cycle` (`#sim/cycle`)
 

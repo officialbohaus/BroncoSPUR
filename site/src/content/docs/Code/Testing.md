@@ -39,7 +39,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
 | `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
 | `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
-| `checkCircuit.test.ts` | Every problem code and what it points at; all problems listed at once; knock-on problems left out; a loop names only its own components; the templates have no problems |
+| `checkCircuit.test.ts` | Every problem code and what it points at; all problems listed at once; knock-on problems left out; a loop names only its own components; a loop and a chain of 20,000 components; the templates have no problems |
 | `circuitFile.test.ts` | Circuit files: every template round-trips through `circuitJson` and `parseCircuit`; non-JSON, a wrong shape, a newer `version` and circuits the `Simulator` can't build are rejected with a readable reason, listing every error; a missing layout, stray ids and bad bend points are tidied |
 
 ### Component registry (`test/scripts/components/`)

@@ -1,6 +1,6 @@
 import { trunc } from "./bits.ts";
 import { Cycle, readInputs, type Wiring } from "./cycle.ts";
-import { analyze, CircuitError, type Analysis } from "./checkCircuit.ts";
+import { analyze, CircuitError, errorsIn, type Analysis } from "./checkCircuit.ts";
 import type { Circuit, ComponentDef, Port } from "./types.ts";
 
 /**
@@ -75,7 +75,7 @@ export class Simulator {
      */
     constructor(circuit: Circuit) {
         const { problems, defs, ports, driver, order } = analyze(circuit)
-        if (problems.some(p => p.severity === 'error')) throw new CircuitError(problems)
+        if (errorsIn(problems).length > 0) throw new CircuitError(problems)
         this.circuit = circuit
         this.defs = defs
         this.ports = ports

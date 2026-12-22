@@ -26,7 +26,7 @@ test('the templates have no problems, not even warnings', () => {
 
 test('every problem is listed, not only the first', () => {
     const c = circuit({ a: 'Flux', b: { type: 'Slice', params: { high: 3 } }, k: narrow, r: 'Register' }, ['k.out -> r.d', 'k.nope -> r.d'])
-    expect(checkCircuit(c).map(p => p.code)).toEqual(['unknown-type', 'unknown-param', 'width-mismatch', 'missing-port'])
+    expect(checkCircuit(c).map(p => p.code)).toEqual(['unknown-type', 'unknown-param', 'width-mismatch', 'missing-port', 'driven-twice'])
 })
 
 describe('components', () => {
@@ -50,13 +50,19 @@ describe('components', () => {
     test('unknown-param: one for each', () => {
         const found = errors(circuit({ rs: { type: 'Slice', params: { high: 3, low: 0 } } }))
         expect(found.map(p => p.code)).toEqual(['unknown-param', 'unknown-param'])
-        expect(found[0].message).toBe('"rs" (Slice) has no setting called "high". It takes width, hi, lo.')
+        expect(found[0].message).toBe('"rs" (Slice) has no param called "high". It takes width, hi, lo.')
     })
 
     test('bad-params: with the component\'s own reason', () => {
         const [problem] = errors(circuit({ s: { type: 'Slice', params: { hi: 40 } } }))
         expect(facts(problem)).toEqual({ code: 'bad-params', components: ['s'], wires: [] })
         expect(problem.message).toMatch(/got \[40:0\] of a 32-bit input/)
+        expect(problem.message).toMatch(/^The params of "s" don't work\. /)
+    })
+
+    test('bad-params: also when only the starting state fails', () => {
+        const bank = { type: 'SwitchBank', params: { initial: null } }
+        expect(errors(circuit({ s: bank })).map(facts)).toEqual([{ code: 'bad-params', components: ['s'], wires: [] }])
     })
 })
 
@@ -67,6 +73,14 @@ describe('wires', () => {
         expect(one('a.q -> b.x').map(facts)).toEqual([{ code: 'missing-port', components: [], wires: [wire('a.q -> b.x')] }])
         expect(one('ghost.q -> b.d')[0].message).toMatch(/no port "ghost.q"/)
         expect(one('nonsense -> b.x').map(p => p.message)).toEqual([expect.stringMatching(/no port "nonsense" or "b.x"/)])
+    })
+
+    test('missing-port: an end with no "." names no component, even one letter away from an unreadable one', () => {
+        const c = circuit({ k: 'Flux', r: 'Register' }, ['k1 -> r.d'])
+        expect(errors(c).map(facts)).toEqual([
+            { code: 'unknown-type', components: ['k'], wires: [] },
+            { code: 'missing-port', components: [], wires: [wire('k1 -> r.d')] },
+        ])
     })
 
     test('wrong-direction: starting at an input, ending at an output, or backwards', () => {
@@ -85,6 +99,21 @@ describe('wires', () => {
         const into = ['a.q -> b.d', 'b.q -> b.d']
         expect(errors(circuit({ a: 'Register', b: 'Register' }, into)).map(facts))
             .toEqual([{ code: 'driven-twice', components: [], wires: into.map(wire) }])
+    })
+
+    test('driven-twice: counts a wire that is faulty itself', () => {
+        // From a port that isn't there, from an input, and from a component that couldn't be read.
+        for (const [faulty, code] of [['a.nope', 'missing-port'], ['a.d', 'wrong-direction'], ['u.out', 'unknown-type']]) {
+            const into = ['a.q -> b.d', `${faulty} -> b.d`]
+            const found = errors(circuit({ a: 'Register', b: 'Register', u: 'Flux' }, into))
+            expect(found.map(p => p.code)).toEqual([...new Set(['unknown-type', code, 'driven-twice'])])
+            expect(found.at(-1)!.wires).toEqual(into.map(wire))
+        }
+    })
+
+    test('driven-twice: not for an output, or an input of a component that could not be read', () => {
+        const c = circuit({ a: 'Register', b: 'Register', u: 'Flux' }, ['a.q -> b.q', 'b.q -> b.q', 'a.q -> u.in', 'b.q -> u.in'])
+        expect(errors(c).map(p => p.code)).toEqual(['unknown-type', 'wrong-direction', 'wrong-direction'])
     })
 })
 
@@ -122,6 +151,18 @@ describe('loops', () => {
     test('loops that share a component are one', () => {
         const c = circuit({ m: 'Adder', p: 'Not', q: 'Not' }, ['m.sum -> p.a', 'p.out -> m.a', 'm.sum -> q.a', 'q.out -> m.b'])
         expect(errors(c).map(p => p.components)).toEqual([['m', 'p', 'q']])
+    })
+
+    test('a loop of 20,000 components, and as many after it, is one problem', () => {
+        const size = 20_000
+        const ids = Array.from({ length: 2 * size }, (_, i) => `n${i}`)
+        // n0 to n19999 feed each other in a ring; the rest are a chain that starts from it.
+        const wires = ids.slice(1).map((id, i) => `n${i}.out -> ${id}.a`)
+        const ring = [...wires.slice(0, size - 1), `n${size - 1}.out -> n0.a`]
+        const found = checkCircuit(circuit(Object.fromEntries(ids.map(id => [id, 'Not'])), [...ring, ...wires.slice(size - 1)]))
+        expect(found.map(p => p.code)).toEqual(['loop'])
+        expect(found[0].components).toEqual(ids.slice(0, size))
+        expect(found[0].wires).toEqual(ring.map(wire))
     })
 
     test('a register breaks a loop', () => {

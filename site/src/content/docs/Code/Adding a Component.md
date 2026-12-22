@@ -149,7 +149,7 @@ export const myCircuit: CircuitDesign = {
 | `Type "X" is defined more than once` | Two categories have a file with the same name | Rename one: type names are global |
 | `… the default export must be the component's factory function` | The file has no default export, or it isn't a function | `export default (…) => ({ … })` |
 | `"id" has an unknown type, "X"` (or `Unknown component type: X`) | A circuit uses a type that isn't registered | Check the spelling, or regenerate the index |
-| `"id" (X) has no setting called "p". It takes a, b.` | A circuit (or an `@example`) passes a param the type doesn't declare | Use one of the listed params. If the factory reads the param but doesn't destructure it in its signature, destructure it there. |
+| `"id" (X) has no param called "p". It takes a, b.` | A circuit (or an `@example`) passes a param the type doesn't declare | Use one of the listed params. If the factory reads the param but doesn't destructure it in its signature, destructure it there. |
 | `src/sim/components/<file>:` followed by a list, from `docTags.test.ts` | The doc comment is incomplete | Fix each listed item; the tag table above says what each needs |
 | `[components] index not regenerated: …` in the dev server's log | The plugin found a naming problem, and kept the last good index | Fix what the rest of the message says |
 | `"x" isn't a valid type name` / `isn't a valid category` (scaffold) | The name or category isn't PascalCase | Use PascalCase, with hyphens only between nested categories |

@@ -336,13 +336,13 @@ describe('params', () => {
     const one = (params: Record<string, any>) => ({ version: 1 as const, wires: [], components: [{ id: 'rs', type: 'Slice', params }] })
 
     test('a param the type does not declare is an error naming the ones it does', () => {
-        expect(() => new Simulator(one({ high: 25 }))).toThrow('"rs" (Slice) has no setting called "high". It takes width, hi, lo.')
+        expect(() => new Simulator(one({ high: 25 }))).toThrow('"rs" (Slice) has no param called "high". It takes width, hi, lo.')
     })
 
     test('declared params are fine, and a type with none says so', () => {
         expect(() => new Simulator(one({ hi: 25, lo: 21 }))).not.toThrow()
         expect(() => new Simulator({ version: 1, wires: [], components: [{ id: 'ac', type: 'AluControl', params: { x: 1 } }] }))
-            .toThrow('"ac" (AluControl) has no setting called "x". It takes no settings.')
+            .toThrow('"ac" (AluControl) has no param called "x". It takes no params.')
     })
 })
 

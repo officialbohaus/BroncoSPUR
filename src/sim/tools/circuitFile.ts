@@ -4,7 +4,7 @@
 // the code that writes and checks it lives here. The editor's Import and Export use it,
 // and so does its autosave (src/ui/files/autosave.ts), so a file and a saved circuit are read by
 // the same checks.
-import { CircuitError } from '#src/sim/checkCircuit.ts'
+import { CircuitError, errorsIn } from '#src/sim/checkCircuit.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import type { CircuitFile, ComponentInstance, ComponentPos, Layout, Wire, WirePoint } from '#src/sim/types.ts'
 
@@ -53,7 +53,7 @@ export function parseCircuit(text: string): CircuitFile {
 
 /** Why a circuit was refused: the one reason in a sentence, or several as a list. */
 function cannotSimulate(e: unknown): string {
-    const errors = e instanceof CircuitError ? e.problems.filter(p => p.severity === 'error') : []
+    const errors = e instanceof CircuitError ? errorsIn(e.problems) : []
     if (errors.length < 2) return `This circuit can’t be simulated: ${e instanceof Error ? e.message : String(e)}`
     return [`This circuit can’t be simulated. ${errors.length} problems:`, ...errors.map(p => `• ${p.message}`)].join('\n')
 }

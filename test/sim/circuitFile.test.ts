@@ -60,7 +60,7 @@ describe('circuitJson and parseCircuit', () => {
         expect(() => parseCircuit(text)).toThrow([
             'This circuit can’t be simulated. 2 problems:',
             '• "four" has an unknown type, "Flux".',
-            '• "rs" (Slice) has no setting called "high". It takes width, hi, lo.',
+            '• "rs" (Slice) has no param called "high". It takes width, hi, lo.',
         ].join('\n'))
     })
 
