@@ -31,7 +31,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 | File | Covers |
 |---|---|
-| `simulator.test.ts` | Running small circuits; the two-phase clock; `reset`; `get`; `input`; `inspect`; a throwing step; `set`. Details in [Simulator](Simulator.md). |
+| `simulator.test.ts` | Running small circuits; the two-phase clock; `reset`; `get`; `input` and `inputs`; `inspect`; a throwing step; `set`. Details in [Simulator](Simulator.md). |
 | `alu.test.ts` | The P&H codes, ports, each operation, wrapping, unsigned results below zero, signed `slt` (also at narrower widths), `zero` as `beq` uses it, unknown codes throwing |
 | `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
 | `memory.test.ts` | `InstrMem` and programs (`start(words)`): reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, reloading, unsigned words, and circuits with zero or two program-holding components |
@@ -84,6 +84,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `session/cycleRecord.test.ts` | Cycle records for the Demo program, one per cycle with its effect; a branch not taken, then taken; none without an InstrMem; `formatEffect` in signed decimal, and a write to `$zero` shown as discarded |
 | `session/mode.test.ts` | The clock keys: ← and → are Back and Step in both modes; ⌘Z and ⇧⌘Z (or Ctrl) are Undo and Redo in Edit mode and swallowed in Simulate mode, so ⌘Z never moves the clock; → does nothing while Step is disabled; text fields and selects keep their keys |
 | `panels/registers.test.ts` | Which registers are listed (`splitRegisters`): the special ones, those away from their starting value (from `init`), those written; clicks overriding either way; `hiddenLook`'s colours; `writtenRegisters`; `circuitRegisters` |
+| `tracing/activeWires.test.ts` | Used wires are kept with their cycle, also with two Sessions; they follow the instruction; an unconnected `sel` reads as 0 |
 | `tracing/fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |
 
 ### Docs editor (`test/tools/docs-editor/`)

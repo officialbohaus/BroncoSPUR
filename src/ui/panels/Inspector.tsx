@@ -2,6 +2,7 @@ import { describe } from '#src/sim/library.ts'
 import { REG_NAMES } from '#src/sim/tools/disassembler.ts'
 import type { Port } from '#src/sim/types.ts'
 import { formatValue } from '../shared/format.ts'
+import { driverOf } from '../session/program.ts'
 import { useCycle, useFormats, useSession } from '../session/SessionContext.ts'
 import { visualFor } from '../canvas/registry.ts'
 import { cx } from '../shared/cx.ts'
@@ -17,7 +18,6 @@ export function Inspector({ selected }: { selected: string | null }) {
     if (!component) return <p className="panel-empty">Select a component on the canvas.</p>
 
     const { inputs, outputs } = describe(component.type, component.params)
-    const driverOf = (port: string) => circuit.wires.find(w => w.to === `${component.id}.${port}`)?.from
 
     // Inputs show the value of the output that drives them, in that output's format.
     const row = (p: Port, source: string | undefined) => {
@@ -39,10 +39,7 @@ export function Inspector({ selected }: { selected: string | null }) {
     }
 
     const state = cycle.inspect(component.id)
-    const input = (port: string) => {
-        const src = driverOf(port)
-        return src === undefined ? undefined : cycle.get(src)
-    }
+    const input = (port: string) => cycle.input(`${component.id}.${port}`)
 
     return (
         <div className="inspector">
@@ -53,7 +50,7 @@ export function Inspector({ selected }: { selected: string | null }) {
             <table className="value-table">
                 <tbody>
                     {inputs.length > 0 && <tr className="table-group"><td colSpan={2}>Inputs</td></tr>}
-                    {inputs.map(p => row(p, driverOf(p.name)))}
+                    {inputs.map(p => row(p, driverOf(circuit, `${component.id}.${p.name}`)))}
                     {outputs.length > 0 && <tr className="table-group"><td colSpan={2}>Outputs</td></tr>}
                     {outputs.map(p => row(p, `${component.id}.${p.name}`))}
                 </tbody>

@@ -23,7 +23,7 @@ And what each `Cycle` holds:
 | `values` | `ReadonlyMap<"id.port", number>` | The value of every **output** port |
 | `states` | `ReadonlyMap<id, unknown>` | Each stateful component's state (a Register's number, a memory's `Map`); `undefined` for stateless ones |
 
-Only outputs have stored values. An input's value is always its driver's value, read on demand (`readInputs` inside the simulator, `cycle.input()` outside it).
+Only outputs have stored values. An input's value is always its driver's value, read on demand: `readInputs` in `cycle.ts` collects a component's inputs, for the simulator as it settles and for `cycle.inputs()` after.
 
 ## Building: the constructor
 
@@ -76,6 +76,7 @@ These are on the `Cycle`:
 
 - **`get("alu.out")`** returns an output's value. It throws for an input port and for an unknown port.
 - **`input("alu.a")`** returns an input's value, or `undefined` when nothing is wired to it (the component itself reads 0). It throws for an output port and for an unknown port.
+- **`inputs("alu")`** returns all of a component's inputs by name, as the component reads them: an unconnected one is 0. It throws for an unknown component.
 - **`inspect<T>("pc")`** returns a component's state, or `undefined` if it's stateless, and throws for an unknown id. It isn't a copy, so it's typed read-only. Shapes per component are in the [API Contract](../API%20Contract.md).
 
 ## Errors
@@ -91,6 +92,7 @@ Every error is a plain `Error` with a message naming the culprit, e.g. `wire[pc.
 - **a throwing step** leaving the cycle it was given unchanged
 - **`get`** (unknown and input ports throw), and building a register fed by a later component
 - **`input`**: the driver's value, `undefined` when unconnected
+- **`inputs`**: all of a component's inputs, 0 when unconnected, empty for a component without inputs
 - **`inspect`**: a register's state on each cycle, `undefined` for stateless components
 
 Programs and InstrMem are tested in `test/sim/memory.test.ts`, and Back and its limit in `test/ui/session/history.test.ts`. See [Testing](Testing.md).

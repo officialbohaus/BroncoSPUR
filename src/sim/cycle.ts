@@ -1,4 +1,4 @@
-import type { Circuit, PortType } from './types.ts'
+import type { Circuit, PortType, Values } from './types.ts'
 
 /** A component's state as the outside sees it: arrays and Maps lose the methods that change them. */
 export type ReadonlyState<T> =
@@ -19,6 +19,27 @@ export type Wiring = {
     typeOf(port: string): PortType | undefined
     /** The output that drives an input, if it's wired. */
     driverOf(input: string): string | undefined
+    /** The names of a component's inputs, or `undefined` if there's no such component. */
+    inputsOf(id: string): readonly string[] | undefined
+}
+
+/**
+ * All of a component's inputs by name, as the component itself reads them: the value of the
+ * output driving each one, or 0 when nothing does.
+ * @param values the outputs' values to read them from
+ * @throws if `id` isn't a component in this circuit
+ */
+export function readInputs(wiring: Wiring, id: string, values: ReadonlyMap<string, number>): Values {
+    const names = wiring.inputsOf(id)
+    if (!names) throw new Error(`inputs("${id}"): no such component`)
+    const inputs: Values = {}
+    for (const name of names) {
+        const source = wiring.driverOf(`${id}.${name}`)
+        // while the Simulator settles, a non-combinational input (e.g. a register's d) can be
+        // read before its driver has run, which isn't an error: it reads 0
+        inputs[name] = source === undefined ? 0 : values.get(source) ?? 0
+    }
+    return inputs
 }
 
 /**
@@ -69,6 +90,15 @@ export class Cycle {
         if (type === 'output') throw new Error(`input("${port}"): "${port}" is an output port; read it with get()`)
         const source = this.wiring.driverOf(port)
         return source === undefined ? undefined : this.values.get(source)
+    }
+
+    /**
+     * Returns all of a component's inputs by name, e.g. `inputs("alu")` → `{ a: 5, b: 3, op: 2 }`,
+     * as the component reads them: one with nothing wired to it is 0 (`input` tells the two apart).
+     * @throws if `id` isn't a component in this circuit
+     */
+    inputs(id: string): Values {
+        return readInputs(this.wiring, id, this.values)
     }
 
     /**

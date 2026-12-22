@@ -1,5 +1,4 @@
 import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
-import type { Circuit, ComponentInstance } from '#src/sim/types.ts'
 
 /**
  * The output port that addresses instruction memory (the PC's `q` in MIPS), or
@@ -38,18 +37,15 @@ export const driverOf = (circuit: ReadonlyCircuit, input: string): string | unde
     circuit.wires.find(w => w.to === input)?.from
 
 /** The component that owns a port ("id.port"), if there is one. */
-export const componentOf = (circuit: Circuit, port: string): ComponentInstance | undefined =>
+export const componentOf = (circuit: ReadonlyCircuit, port: string): ReadonlyCircuit['components'][number] | undefined =>
     circuit.components.find(c => c.id === port.split('.')[0])
 
 /**
  * Whether the current instruction reads or writes data memory (an `lw` or `sw`):
  * the DataMem's `memRead` or `memWrite` is 1 this cycle.
  */
-export function touchesMemory(circuit: Circuit, cycle: Cycle): boolean {
+export function touchesMemory(circuit: ReadonlyCircuit, cycle: Cycle): boolean {
     const dmem = dataMemId(circuit)
     if (!dmem) return false
-    return ['memRead', 'memWrite'].some(port => {
-        const src = driverOf(circuit, `${dmem}.${port}`)
-        return src !== undefined && cycle.get(src) === 1
-    })
+    return ['memRead', 'memWrite'].some(port => cycle.input(`${dmem}.${port}`) === 1)
 }

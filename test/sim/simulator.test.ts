@@ -208,6 +208,25 @@ describe('input', () => {
     })
 })
 
+describe('inputs', () => {
+    test('gives all of a component\'s inputs by name', () => {
+        const cycle = new Simulator(pcCounter()).start()
+        expect(cycle.inputs('add')).toEqual({ a: 0, b: 4 })
+        expect(cycle.inputs('pc')).toEqual({ d: 4 })
+    })
+
+    test('an input with nothing wired to it is 0, as the component reads it', () => {
+        const cycle = new Simulator({ version: 1, wires: [], components: [{ id: 'add', type: 'Adder' }] }).start()
+        expect(cycle.inputs('add')).toEqual({ a: 0, b: 0 })
+    })
+
+    test('is empty for a component without inputs, and throws for one that does not exist', () => {
+        const cycle = new Simulator({ version: 1, wires: [], components: [{ id: 'k', type: 'Constant' }] }).start()
+        expect(cycle.inputs('k')).toEqual({})
+        expect(() => cycle.inputs('nope')).toThrow(/no such component/)
+    })
+})
+
 describe('inspect', () => {
     test('returns a register\'s state on that cycle', () => {
         const sim = new Simulator(pcCounter())

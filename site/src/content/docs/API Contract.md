@@ -74,6 +74,7 @@ One finished, read-only cycle. Going back means using an earlier one again; the 
 | `cycle.circuit` | read-only `Circuit` | The circuit it ran on. |
 | `cycle.get(port)` | `number` | The value on an **output** port, e.g. `get("alu.out")`. **Throws** on a port that doesn't exist, and on an input port. |
 | `cycle.input(port)` | `number \| undefined` | The value on an **input** port, e.g. `input("alu.a")`: its driver's value, or `undefined` when nothing is wired to it (the component itself reads 0). **Throws** on a port that doesn't exist, and on an output port. |
+| `cycle.inputs(id)` | `Values` | **All** of a component's inputs by name, as the component reads them, e.g. `inputs("alu")` → `{ a: 5, b: 3, op: 2 }`. One with nothing wired to it is 0; `input` tells the two apart. **Throws** if `id` isn't in the circuit. |
 | `cycle.inspect<T>(id)` | read-only `T \| undefined` | A component's state, not a copy. Returns `undefined` for stateless components. **Throws** on an unknown component id. The type parameter is only a cast for convenience, e.g. `inspect<Map<number, number>>("imem")`. |
 | `cycle.values`, `cycle.states` | `ReadonlyMap` | Every output's value by `"id.port"`, and every component's state by id, for comparing whole cycles. |
 
@@ -187,3 +188,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-10: Circuit files (#14): `circuitJson` and `parseCircuit` are added in `#sim/tools/circuitFile`. They live on the sim side because the file format is this contract. No existing type or member changes.
 - 2026-12-11: `Layout.wires` is used: bend points are edited on the canvas, autosaved, exported, and written by Copy layout (#16). The shape is unchanged.
 - 2026-12-22: Read-only cycles (#138). `start`, `step`, `set` and `reset` each return a new `Cycle`, which has `get`, `inspect` and the new `input`. `load(words)` becomes `start(words)`. `back`, `canBack`, `cycle` and `HISTORY_SIZE` leave the `Simulator`: the `Session` keeps the list of cycles. `inspect` returns the state itself, typed read-only, instead of a copy.
+- 2026-12-22: `cycle.inputs(id)` is added: all of a component's inputs at once, with 0 for unconnected ones (#138, #129).
