@@ -20,4 +20,5 @@ export default ({ width = 32, initial = 0 } = {}): ComponentDef<number> => ({
     initState: () => initial,
     evaluate: (_in, state) => ({ q: state }),
     clock: ({ d }) => d,
+    clockUses: () => ['d'],
 })

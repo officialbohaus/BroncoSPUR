@@ -72,11 +72,6 @@ export const registry: Record<string, Visual> = {
     Not: { title: 'NOT', form: 'pill', ports: { left: ['a'], right: ['out'] } },
 }
 
-/** Component types whose outputs are control signals (see "Control wires" in Decisions/UI). */
-const CONTROL_SOURCES = new Set(['Control', 'AluControl', 'SwitchBank'])
-/** Whether a type's outputs are control signals, drawn as broken amber wires and left out of routing. */
-export const isControlSource = (type: string) => CONTROL_SOURCES.has(type)
-
 /** A type's visual. Throws for a type with no registry entry. */
 export function visualFor(type: string): Visual {
     const v = registry[type]

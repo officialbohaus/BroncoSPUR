@@ -5,7 +5,7 @@ import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import { stub } from '#src/templates/stub.ts'
 import type { Field } from '#src/sim/tools/disassembler.ts'
-import { sliceFor, traceFields, type FieldTrace, type TraceGroup } from '#src/ui/tracing/fieldTrace.ts'
+import { sliceFor, traceFields, type FieldTrace, type TraceGroup } from '#src/session/fieldTrace.ts'
 
 // The app always asks for traces together (traceFields); one trace as sets reads more clearly in these tests.
 /** One trace on its own (a mnemonic is opcode, plus funct for R-type), as sets. */

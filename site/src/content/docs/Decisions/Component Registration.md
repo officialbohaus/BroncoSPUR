@@ -78,7 +78,7 @@ Rejected:
 
 ## The UI side
 
-How a type is drawn stays in `src/ui/`, keyed by type: `registry.ts`, and the activity rules in `tracing/activeWires.ts`. That keeps the [Datamodel](Datamodel.md) rule that the sim knows nothing visual. The guard test makes a missing registry entry impossible to miss.
+How a type is drawn stays in `src/ui/`, keyed by type, in `registry.ts`. That keeps the [Datamodel](Datamodel.md) rule that the sim knows nothing visual. The guard test makes a missing registry entry impossible to miss. *(Changed 2026-12-22, #139)* Which inputs a component uses, and which outputs are control signals, are how it behaves, not how it looks. They moved from the UI into the component file.
 
 ## Current components
 

@@ -99,9 +99,9 @@ class CircuitError extends Error { problems: readonly Problem[] }   // what new 
 
 `checkCircuit` never runs the circuit, so a fault that depends on values, such as a misaligned address, is thrown by `start` or `step` instead. A mistake is listed once, at its cause: a wire's end on a component whose type or params are wrong isn't checked until that is fixed. The wire's other end still is (`missing-port`, `wrong-direction`), and the wire still counts towards `driven-twice`.
 
-`tryDescribe(component)` gives a component's ports as [`describe`](#component-descriptions-simlibrary) does, or `null` when it has a wrong type or params, by the same test as `checkCircuit`. Use it for a circuit that may have errors.
+`tryDescribe(component)` gives a component's ports as [`describe`](#component-descriptions-simlibrary) does, or `null` when it has a wrong type or params, by the same test as `checkCircuit`. It also gives `controlOutputs`, the names of the outputs that are control signals. Use it for a circuit that may have errors.
 
-`checkCircuit` **throws** a plain `Error` only when a component's own file is wrong (its `combInputs` names something that isn't an input).
+`checkCircuit` **throws** a plain `Error` only when a component's own file is wrong (its `combInputs` names something that isn't an input, or its `controlOutputs` something that isn't an output).
 
 ## `Cycle` (`#sim/cycle`)
 
@@ -114,6 +114,8 @@ One finished, read-only cycle. Going back means using an earlier one again; the 
 | `cycle.get(port)` | `number` | The value on an **output** port, e.g. `get("alu.out")`. **Throws** on a port that doesn't exist, and on an input port. |
 | `cycle.input(port)` | `number \| undefined` | The value on an **input** port, e.g. `input("alu.a")`: its driver's value, or `undefined` when nothing is wired to it (the component itself reads 0). **Throws** on a port that doesn't exist, and on an output port. |
 | `cycle.inputs(id)` | `Values` | **All** of a component's inputs by name, as the component reads them, e.g. `inputs("alu")` → `{ a: 5, b: 3, op: 2 }`. One with nothing wired to it is 0; `input` tells the two apart. **Throws** if `id` isn't in the circuit. |
+| `cycle.usedByOutput(port)` | `string[]` | The inputs an output depends on this cycle, e.g. `usedByOutput("mux.out")` → `["mux.sel", "mux.b"]` while `sel` is 1. **Throws** on a port that isn't an output. |
+| `cycle.usedByClock(id)` | `string[]` | The inputs the next clock edge uses in a component, e.g. `usedByClock("pc")` → `["pc.d"]`. Empty for a component with no clock. **Throws** if `id` isn't in the circuit. |
 | `cycle.inspect<T>(id)` | read-only `T \| undefined` | A component's state, not a copy. Returns `undefined` for stateless components. **Throws** on an unknown component id. The type parameter is only a cast for convenience, e.g. `inspect<Map<number, number>>("imem")`. |
 | `cycle.values`, `cycle.states` | `ReadonlyMap` | Every output's value by `"id.port"`, and every component's state by id, for comparing whole cycles. |
 
@@ -158,7 +160,7 @@ describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs:
 | `Control` | `opcode` (6) | `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1 each), `ALUOp` (2) | P&H names exactly. The table is in `src/sim/shared/decodeTables.ts`. An unknown opcode gives all zeros and **never throws**. |
 | `AluControl` | `ALUOp` (2), `funct` (6) | `op` (4) | An unknown funct or `ALUOp` gives add and **never throws**. |
 
-**Control outputs** are every output of `Control` and `AluControl`. The UI styles any wire from them as a control wire. See "Arbitrary control sources" in [Decisions/UI](Decisions/UI.md) for what changes once other sources exist.
+**Control outputs** are the outputs a component lists in `controlOutputs`. Today `Control`, `AluControl` and `SwitchBank` list all of theirs. The UI styles any wire from a control output as a control wire.
 
 ## Programs and disassembly
 
@@ -233,3 +235,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-22: Broken circuits open (#140). `parseCircuit` returns a circuit with errors instead of throwing, except for unusable ids. `tryDescribe` and the problem code `cannot-start` are added.
 - 2026-12-22: `ComponentInstance` gets an optional `name` (#140). `parseCircuit` keeps it, trimmed, drops a blank one and throws on one that isn't text.
 - 2026-12-22: `checkCircuit` also lists a wire on a component that can't be read when its other end is missing or runs the wrong way (#140). Such a wire used to be skipped.
+- 2026-12-22: Components say which inputs they use (#139). `cycle.usedByOutput(port)` and `cycle.usedByClock(id)` are added, and `tryDescribe` also gives `controlOutputs`. Nothing that worked before changes.

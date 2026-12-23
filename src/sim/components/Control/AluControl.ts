@@ -23,6 +23,8 @@ export default (): ComponentDef => ({
     inputs: [{ name: 'ALUOp', width: 2 }, { name: 'funct', width: 6 }],
     outputs: [{ name: 'op', width: 4 }],
     combInputs: ['ALUOp', 'funct'],
+    controlOutputs: ['op'],
+    outputUses: (_output, { ALUOp }) => ALUOp === 0b10 ? ['ALUOp', 'funct'] : ['ALUOp'],
     evaluate: ({ ALUOp, funct }) => {
         const name = ALUOp === 0b10
             ? MIPS_FUNCT[funct as keyof typeof MIPS_FUNCT]

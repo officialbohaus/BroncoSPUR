@@ -6,7 +6,7 @@ import type { WireEdge as WireEdgeType } from './toFlow.ts'
 import { ValueText } from '../shared/ValueText.tsx'
 import { midpoint, pathD } from './routing/geometry.ts'
 import { useRoutes } from './routing/useWireRoutes.ts'
-import { activeInputs } from '../tracing/activeWires.ts'
+import { activeInputs } from '#src/session/activity.ts'
 import { ControlBreak } from './ControlBreak.tsx'
 import { hue, stripes, useFieldLink, withSelected } from '../tracing/fieldLink.ts'
 import { moveBend, nearPort, removeBend, snap, useBends } from './bends.ts'
@@ -72,7 +72,7 @@ export function WireEdge(props: EdgeProps<WireEdgeType>) {
     const at = { transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }
 
     // A data wire is active (white) when the input it feeds, the edge id, is used this
-    // cycle (tracing/activeWires.ts), and faint gray otherwise. Hovering, a pin or a
+    // cycle (src/session/activity.ts), and faint gray otherwise. Hovering, a pin or a
     // selected node wins.
     const stroke = hot || lit ? 'var(--wire-hot)'
         : active ? 'var(--wire-active)' : 'var(--wire-faint)'

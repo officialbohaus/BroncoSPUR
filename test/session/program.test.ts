@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { Simulator } from '#src/sim/simulator.ts'
 import { stub } from '#src/templates/stub.ts'
-import { atProgramEnd, dataMemId, driverOf, pcPort, regFileId, touchesMemory } from '#src/session/program.ts'
+import { atProgramEnd, controlPorts, dataMemId, driverOf, pcPort, regFileId, touchesMemory } from '#src/session/program.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
 import type { Circuit } from '#src/sim/types.ts'
@@ -79,5 +79,24 @@ describe('circuit lookups', () => {
 
     test('touchesMemory is false for a circuit without a DataMem', () => {
         expect(touchesMemory(stub, new Simulator(stub).start())).toBe(false)
+    })
+})
+
+describe('controlPorts', () => {
+    test('every output that is a control signal, and the same answer for the same circuit', () => {
+        expect([...controlPorts(stub)]).toEqual(['control.sel'])
+        expect(controlPorts(stub)).toBe(controlPorts(stub))
+    })
+
+    test('a component with wrong params has its type’s default ones, and an unknown type has none', () => {
+        const portsOf = (type: string, params?: Record<string, unknown>) =>
+            [...controlPorts({ version: 1, components: [{ id: 'c', type, params }], wires: [] })]
+        expect(portsOf('Control', { tabel: {} })).toEqual(portsOf('Control'))
+        expect(portsOf('Control')).toContain('c.RegWrite')
+        expect(portsOf('AluControl', { nope: 1 })).toEqual(['c.op'])
+        expect(portsOf('SwitchBank', { nope: 1 })).toEqual(['c.out'])
+        expect(portsOf('Nope')).toEqual([])
+        // every object has an inherited toString, which isn't a type
+        expect(portsOf('toString')).toEqual([])
     })
 })

@@ -88,13 +88,15 @@ These are on the `Cycle`:
 - **`get("alu.out")`** returns an output's value. It throws for an input port and for an unknown port.
 - **`input("alu.a")`** returns an input's value, or `undefined` when nothing is wired to it (the component itself reads 0). It throws for an output port and for an unknown port.
 - **`inputs("alu")`** returns all of a component's inputs by name, as the component reads them: an unconnected one is 0. It throws for an unknown component.
+- **`usedByOutput("mux.out")`** returns the inputs an output depends on this cycle: `["mux.sel", "mux.b"]` while `sel` is 1. It throws for an input port and for an unknown port.
+- **`usedByClock("pc")`** returns the inputs the next clock edge uses in a component: `["pc.d"]`. It's empty for a component with no clock, and throws for an unknown component.
 - **`inspect<T>("pc")`** returns a component's state, or `undefined` if it's stateless, and throws for an unknown id. It isn't a copy, so it's typed read-only. Shapes per component are in the [API Contract](../API%20Contract.md).
 
 ## Errors
 
 A circuit that can't be built throws a `CircuitError`. Its `problems` each have a `code` and the components or wires at fault, for an editor to highlight; the codes are in the [API Contract](../API%20Contract.md#problems-simcheckcircuit). Its message is every error's message, one to a line.
 
-A mistake in a component's own file isn't a problem with the circuit, so it isn't listed: if `combInputs` names something that isn't an input, `checkCircuit` and `new Simulator` throw a plain `Error`.
+A mistake in a component's own file isn't a problem with the circuit, so it isn't listed: if `combInputs` names something that isn't an input, or `controlOutputs` something that isn't an output, `checkCircuit` and `new Simulator` throw a plain `Error`.
 
 Everything else is also a plain `Error` with a readable message: a fault while running, such as a misaligned address, or asking a `Cycle` for a port that doesn't exist.
 

@@ -6,7 +6,7 @@ title: "Component Library"
 
 ## A component in one paragraph
 
-A component type is a **factory**: a function from a `params` object to a `ComponentDef`. The def lists its `inputs` and `outputs` (name and bit width), which inputs affect outputs in the same cycle (`combInputs`), an `evaluate(inputs, state) → outputs` function, and, if it holds state, `initState()` and `clock(inputs, state) → nextState`. A def can also have a `load(words, base) → state` hook if it accepts a program. Defs hold no values; the [Simulator](Simulator.md) keeps all state and values.
+A component type is a **factory**: a function from a `params` object to a `ComponentDef`. The def lists its `inputs` and `outputs` (name and bit width), which inputs affect outputs in the same cycle (`combInputs`), an `evaluate(inputs, state) → outputs` function, and, if it holds state, `initState()` and `clock(inputs, state) → nextState`. It also says which inputs it used (`clockUses`, `outputUses`) and which outputs are control signals (`controlOutputs`). A def can also have a `load(words, base) → state` hook if it accepts a program. Defs hold no values; the [Simulator](Simulator.md) keeps all state and values.
 
 ```ts title="src/sim/components/State/Register.ts"
 // Its doc comment is left out.
@@ -17,6 +17,7 @@ export default ({ width = 32, initial = 0 } = {}): ComponentDef<number> => ({
     initState: () => initial,
     evaluate: (_in, state) => ({ q: state }),
     clock: ({ d }) => d, // [!callout /clock/] On the edge, the next state is d.
+    clockUses: () => ['d'],
 })
 ```
 
