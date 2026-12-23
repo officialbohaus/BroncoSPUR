@@ -2,45 +2,53 @@
 title: "Component Library"
 ---
 
-`src/sim/components/`, `src/sim/shared/`, `src/sim/library.ts`, `src/sim/params.ts`, `src/sim/bits.ts`, `src/sim/types.ts`, owned by Brad. What a component is, how the library exposes them, the bit helpers and the types. The components themselves are listed in the generated [Component Reference](Component%20Reference.md). For *why* components are factories returning a `ComponentDef`, read [Components](../Concepts/Components.mdx) first.
+`src/sim/components/`, `src/sim/shared/`, `src/sim/library.ts`, `src/sim/component.ts`, `src/sim/bits.ts`, `src/sim/types.ts`, owned by Brad. What a component is, how the library exposes them, the bit helpers and the types. The components themselves are listed in the generated [Component Reference](Component%20Reference.md). For *why* components are factories returning a `ComponentDef`, read [Components](../Concepts/Components.mdx) first.
 
 ## A component in one paragraph
 
-A component type is a **factory**: a function from a `params` object to a `ComponentDef`. The def lists its `inputs` and `outputs` (name and bit width), which inputs affect outputs in the same cycle (`combInputs`), an `evaluate(inputs, state) → outputs` function, and, if it holds state, `initState()` and `clock(inputs, state) → nextState`. It also says which inputs it used (`clockUses`, `outputUses`) and which outputs are control signals (`controlOutputs`). A def can also have a `load(words, base) → state` hook if it accepts a program. Defs hold no values; the [Simulator](Simulator.md) keeps all state and values.
+A component type is a **factory**: a function from a `params` object to a `ComponentDef`, made with `component`. It carries its `summary` and its `params` as data: what each one sets, its default and its limits. The def lists its `inputs` and `outputs` (name, bit width and what each carries), which inputs affect outputs in the same cycle (`combInputs`), an `evaluate(inputs, state) → outputs` function, and, if it holds state, `initState()` and `clock(inputs, state) → nextState`. It also says which inputs it used (`clockUses`, `outputUses`) and which outputs are control signals (`controlOutputs`). A def can also have a `load(words, base) → state` hook if it accepts a program. Defs hold no values; the [Simulator](Simulator.md) keeps all state and values.
 
 ```ts title="src/sim/components/State/Register.ts"
 // Its doc comment is left out.
-export default ({ width = 32, initial = 0 } = {}): ComponentDef<number> => ({
-    inputs: [{ name: 'd', width }],
-    outputs: [{ name: 'q', width }],
-    combInputs: [], // [!callout /combInputs/] q doesn't depend on d in the same cycle.
-    initState: () => initial,
-    evaluate: (_in, state) => ({ q: state }),
-    clock: ({ d }) => d, // [!callout /clock/] On the edge, the next state is d.
-    clockUses: () => ['d'],
+export default component({
+    summary: 'A register: stores `d` on each clock edge, and outputs the stored value on `q`. Used as the PC.',
+    params: {
+        width: width('Width of `d` and `q`, in bits.'), // [!callout /width:/] A width is 1 to 32, and 32 by default.
+        initial: number('The value it holds at cycle 0, and again after Reset.', { default: 0 }),
+    },
+    build: ({ width, initial }): ComponentDef<number> => ({
+        inputs: [{ name: 'd', width, about: 'The value stored on the next clock edge.' }],
+        outputs: [{ name: 'q', width, about: 'The stored value.' }],
+        combInputs: [], // [!callout /combInputs/] q doesn't depend on d in the same cycle.
+        initState: () => initial,
+        evaluate: (_in, state) => ({ q: state }),
+        clock: ({ d }) => d, // [!callout /clock/] On the edge, the next state is d.
+        clockUses: () => ['d'],
+    }),
 })
 ```
 
 ## The components
 
-Every component, with its params, defaults, ports and examples, is in the generated [Component Reference](Component%20Reference.md): it's written from each component's own doc comment, so it can't drift from the code. Each component lives in its own file, `src/sim/components/<Category>/<Type>.ts`; helpers shared by several (`ALU_OP` in `shared/aluOps.ts`, the decode tables in `shared/decodeTables.ts`, the two-input gate builder in `shared/gates.ts`) live in `src/sim/shared/`.
+Every component, with its params, defaults, ports and examples, is in the generated [Component Reference](Component%20Reference.md): it's generated from each component's own file, so it can't drift from the code. Each component lives in its own file, `src/sim/components/<Category>/<Type>.ts`; helpers shared by several (`ALU_OP` in `shared/aluOps.ts`, the decode tables in `shared/decodeTables.ts`, the two-input gate builder in `shared/gates.ts`) live in `src/sim/shared/`.
 
-What each component does, including its gotchas (decoders never throwing, `Slice`'s `in` input being a keyword, `slt` needing the width), is in its doc comment and so in the reference.
+What each component does, including its gotchas (decoders never throwing, `Slice`'s `in` input being a keyword, `slt` needing the width), is in its file and so in the reference.
 
 ## The library
 
 `library.ts` maps each type name to its factory. It's the generated index of `src/sim/components/` re-exported, so adding a type's file registers it ([Adding a Component](Adding%20a%20Component.md)):
 
 ```ts
-export const library: Record<string, (params?: any) => ComponentDef> = components   // from components/index.ts
+export const library: Record<string, ComponentFactory> = components   // from components/index.ts
 ```
 
-The `Simulator` instantiates every component the same way: `library[type](params)`, after checking that `params` has only keys the type declares (`unknownParams` in `params.ts`). Two functions expose the library to the UI without exposing `ComponentDef`'s internals:
+The `Simulator` instantiates every component the same way: `library[type](params)`, after checking that `params` has only keys the type declares. The factory checks each value against its limits. These expose the library to the UI without exposing `ComponentDef`'s internals:
 
 - **`describe(type, params?)`** calls the factory and returns copies of its `inputs` and `outputs`. Params apply, so `describe('Slice', { hi: 25, lo: 21 })` reports a 5-bit `out`. Ports are therefore defined in exactly one place, the component, and the UI reads widths this way to draw handles and choose formats. Throws on an unknown type. For a circuit that may have errors, `tryDescribe(component)` in `checkCircuit.ts` gives `null` instead.
+- **`describeType(type)`** gives its `summary` and `params`: each param's `kind`, `about`, `default` and limits. It's for a library that explains each component ([#31](https://github.com/officialbohaus/BroncoSPUR/issues/31)) and a form that edits one ([#33](https://github.com/officialbohaus/BroncoSPUR/issues/33)). `paramProblem` in `component.ts` says why a value isn't allowed. Throws on an unknown type.
 - **Every type name** is `Object.keys(library)`. The UI's registry test walks it to check every type can be drawn.
 
-Because `describe(type)` and two tests call factories with **no** params, every factory must work with defaults. That's why `Slice` defaults to the whole input instead of requiring `hi` and `lo`.
+Because `describe(type)` and two tests call factories with **no** params, every param has a default. That's why `Slice` defaults to the whole input instead of requiring `hi` and `lo`.
 
 ## Bit helpers (`bits.ts`)
 
@@ -59,4 +67,4 @@ JavaScript numbers are doubles, and its bitwise operators work on signed 32-bit 
 
 ## Adding a component
 
-See [Adding a Component](Adding%20a%20Component.md): one file, its doc comment, a UI registry entry, and the generated index and reference sheet do the rest.
+See [Adding a Component](Adding%20a%20Component.md): one file that describes itself, a UI registry entry, and the generated index and reference sheet do the rest.

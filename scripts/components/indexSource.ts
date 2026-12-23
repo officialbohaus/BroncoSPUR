@@ -3,25 +3,33 @@
 // each type's category, and `ComponentEntry`, the typed form of a circuit's component
 // entry, with each type's summary and param descriptions as doc comments so they show
 // on hover while writing a circuit.
-import type { ComponentDoc } from './docs.ts'
+import { allowedText, defaultText, type ParamSpec } from '../../src/sim/component.ts'
+import type { ComponentRuntime } from './load.ts'
 import type { ComponentFile } from './scan.ts'
 
-/** A file's documentation, ready to be written into the index. */
-type IndexEntry = ComponentFile & { doc: ComponentDoc }
+/** A component file and what it says about itself, ready to be written into the index. */
+type IndexEntry = ComponentFile & { runtime: ComponentRuntime }
 
 /** Text safe inside a `/** … *\/` comment, as comment lines at `indent`. */
 function jsdoc(text: string, indent: string): string {
-    const lines = text.replaceAll('*/', '*\\/').split('\n')
+    const lines = text.replaceAll('*/', '*\\/').split('\n').flatMap(wrapped)
     if (lines.length === 1) return `${indent}/** ${lines[0]} */\n`
     return `${indent}/**\n${lines.map(l => `${indent} *${l ? ` ${l}` : ''}`).join('\n')}\n${indent} */\n`
 }
 
-/** A param's hover text: its description and its default. */
-function paramText(p: ComponentDoc['params'][number]): string {
-    const desc = p.description || '(undocumented)'
-    if (p.required) return `${desc}\n\nRequired.`
-    return p.default === undefined ? desc : `${desc}\n\nDefault: \`${p.default}\``
+/** A line broken at spaces, so that no piece is over 100 characters unless one word is. */
+function wrapped(line: string): string[] {
+    const out = ['']
+    for (const word of line.split(' ')) {
+        const longer = out.at(-1) ? `${out.at(-1)} ${word}` : word
+        if (longer.length > 100 && out.at(-1)) out.push(word)
+        else out[out.length - 1] = longer
+    }
+    return out
 }
+
+/** A param's hover text: its description, what it allows and its default. */
+const paramText = (p: ParamSpec) => `${p.about}\n\n${allowedText(p)} Default: \`${defaultText(p)}\``
 
 /** The full text of src/sim/components/index.ts for these files. */
 export function indexSource(entries: IndexEntry[]): string {
@@ -60,22 +68,18 @@ export function indexSource(entries: IndexEntry[]): string {
     )
     if (entries.length === 0) out.push('    never')
     for (const e of entries) {
-        const params = e.doc.params
-        const anyRequired = params.some(p => p.required)
-        const summary = `**${e.type}** (${e.category}): ${e.doc.summary || '(undocumented)'}`
+        const params = Object.entries(e.runtime.params)
+        const summary = `**${e.type}** (${e.category}): ${e.runtime.summary}`
         out.push('    | {', '        id: string')
         out.push(jsdoc(summary, '        ').trimEnd())
         out.push(`        type: '${e.type}'`)
-        if (params.length === 0 && !e.doc.signatureKnown) {
-            // Built by a helper and not documented yet: still type-check against its real params.
-            out.push(`        params?: Params<'${e.type}'>`)
-        } else if (params.length === 0) {
+        if (params.length === 0) {
             out.push('        params?: Record<string, never>')
         } else {
-            out.push(`        params${anyRequired ? '' : '?'}: {`)
-            for (const p of params) {
+            out.push('        params?: {')
+            for (const [name, p] of params) {
                 out.push(jsdoc(paramText(p), '            ').trimEnd())
-                out.push(`            ${p.name}${p.required ? '' : '?'}: Param<'${e.type}', '${p.name}'>`)
+                out.push(`            ${name}?: Param<'${e.type}', '${name}'>`)
             }
             out.push('        }')
         }

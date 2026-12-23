@@ -3,14 +3,18 @@ import { describe, library } from '#src/sim/library.ts'
 
 group('describe', () => {
     test('reports the ports from the component definition', () => {
-        expect(describe('Mux2')).toEqual({
+        expect(describe('Mux2')).toMatchObject({
             inputs: [{ name: 'a', width: 32 }, { name: 'b', width: 32 }, { name: 'sel', width: 1 }],
             outputs: [{ name: 'out', width: 32 }],
         })
     })
 
+    test('says what each port carries', () => {
+        expect(describe('Mux2').inputs[2]).toEqual({ name: 'sel', width: 1, about: 'The select signal, usually from Control.' })
+    })
+
     test('uses params, so parameterised widths come through', () => {
-        expect(describe('Constant', { width: 3 }).outputs).toEqual([{ name: 'out', width: 3 }])
+        expect(describe('Constant', { width: 3 }).outputs).toMatchObject([{ name: 'out', width: 3 }])
         expect(describe('Adder', { width: 8 }).inputs.map(p => p.width)).toEqual([8, 8])
     })
 
@@ -29,7 +33,7 @@ group('describe', () => {
         const ports = describe('Register')
         ports.inputs[0].width = 99
         ports.outputs.push({ name: 'extra', width: 1 })
-        expect(describe('Register')).toEqual({
+        expect(describe('Register')).toMatchObject({
             inputs: [{ name: 'd', width: 32 }],
             outputs: [{ name: 'q', width: 32 }],
         })

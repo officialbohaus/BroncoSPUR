@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { mips } from '#src/templates/mips.ts'
 import { stub } from '#src/templates/stub.ts'
 import { checkCircuit } from '#src/sim/checkCircuit.ts'
+import { component } from '#src/sim/component.ts'
 import { library } from '#src/sim/library.ts'
 import type { Circuit } from '#src/sim/types.ts'
 import { toEdges, toNodes } from '#src/ui/canvas/toFlow.ts'
@@ -31,9 +32,12 @@ describe('toFlow', () => {
 
     test('a component with control and data outputs: only the control ones make control wires', () => {
         // No built-in type mixes the two yet, so one is added for this test.
-        library.Mixed = () => ({
-            inputs: [], outputs: [{ name: 'data', width: 1 }, { name: 'enable', width: 1 }],
-            combInputs: [], controlOutputs: ['enable'], evaluate: () => ({ data: 0, enable: 0 }),
+        library.Mixed = component({
+            summary: 'One of each.', params: {},
+            build: () => ({
+                inputs: [], outputs: [{ name: 'data', width: 1 }, { name: 'enable', width: 1 }],
+                combInputs: [], controlOutputs: ['enable'], evaluate: () => ({ data: 0, enable: 0 }),
+            }),
         })
         try {
             const edges = toEdges({

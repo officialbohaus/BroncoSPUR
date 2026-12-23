@@ -54,9 +54,9 @@ describe('components', () => {
     })
 
     test('bad-params: with the component\'s own reason', () => {
-        const [problem] = errors(circuit({ s: { type: 'Slice', params: { hi: 40 } } }))
+        const [problem] = errors(circuit({ s: { type: 'Slice', params: { hi: 3, lo: 9 } } }))
         expect(facts(problem)).toEqual({ code: 'bad-params', components: ['s'], wires: [] })
-        expect(problem.message).toMatch(/got \[40:0\] of a 32-bit input/)
+        expect(problem.message).toMatch(/got \[3:9\] of a 32-bit input/)
         expect(problem.message).toMatch(/^The params of "s" don't work\. /)
     })
 

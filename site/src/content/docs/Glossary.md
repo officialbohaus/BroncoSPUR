@@ -34,6 +34,10 @@ _Avoid_: palette, toolbox
 A setting of one component that shapes its behaviour or ports, such as a register's width or a mux's input count.
 _Avoid_: property, attribute, option
 
+**Limits**:
+The values a param allows, such as 1 to 32 for a width.
+_Avoid_: range, constraints
+
 **Port**:
 A named input or output of a component, with a fixed width in bits.
 _Avoid_: pin, terminal, handle

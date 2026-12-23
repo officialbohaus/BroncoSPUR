@@ -58,8 +58,8 @@ flowchart TB
     - simulator.ts the Simulator class: start, step, set, reset
     - checkCircuit.ts everything wrong with a circuit, as a list; its evaluation order; and tryDescribe()
     - types.ts Port, ComponentDef, ComponentInstance, Wire, Circuit, Layout, CircuitFile
-    - library.ts type name → factory (the generated index); and describe()
-    - params.ts the params a type declares; finding unknown ones
+    - library.ts type name → factory (the generated index); describe() and describeType()
+    - component.ts what a component file is made with; the kinds of param and their limits
     - bits.ts mask, trunc, toSigned, bits: unsigned bit helpers
     - components/ one file per component type, in category folders (see Adding a Component)
       - index.ts GENERATED: every type, its category, and the typed ComponentEntry
@@ -162,7 +162,7 @@ flowchart TB
 | Page | Covers |
 |---|---|
 | [Simulator](Simulator.md) | How a circuit is built, settled, stepped and reset; read-only cycles; errors |
-| [Adding a Component](Adding%20a%20Component.md) | How to add a component type: the file, its doc comment, the UI entry, and the generated index and reference behind it |
+| [Adding a Component](Adding%20a%20Component.md) | How to add a component type: the file, how it describes itself, the UI entry, and the generated index and reference behind it |
 | [Component Reference](Component%20Reference.md) | Generated: every component type's params, defaults, ports and examples |
 | [Component Library](Component%20Library.md) | What a component is, the library, `describe()`, [param](../Glossary.md#param) checking, the bit helpers and the types |
 | [UI Overview](UI%20Overview.md) | Start here for the UI: the four ideas it's built on, what happens on Step and on hover, colors, the file map, recipes for common changes, pitfalls |
@@ -183,7 +183,7 @@ flowchart TB
 - **The UI never mutates the sim's objects.** It calls the `Session`'s `step`, `back`, `reset`, `set` and `edit`, and reads the current `Cycle` through `get` and `inspect`. `inspect` returns the state itself, not a copy, so it's typed read-only.
 - **Tests mirror `src/`**, one file per module, run with Vitest. See [Testing](Testing.md).
 - **Decisions get written down.** When code settles something non-obvious (a libavoid option, a UI rule), the matching note under Decisions is updated in the same change.
-- **A component's documentation lives in its file.** Each component's doc comment is the only place its summary, params, ports, examples and behavior are written: the required tags are in [Component Registration](../Decisions/Component%20Registration.md), and the tests enforce them. Don't describe individual components in hand-written pages; link to the generated [Component Reference](Component%20Reference.md) instead.
+- **A component's documentation lives in its file.** It's the only place its summary, params, ports, examples and behavior are written: what's required is in [Component Registration](../Decisions/Component%20Registration.md), and the tests enforce them. Don't describe individual components in hand-written pages; link to the generated [Component Reference](Component%20Reference.md) instead.
 - **Generated files are never edited by hand.** `src/sim/components/index.ts` and `Code/Component Reference.md` say so at the top; change their source and run `npm run gen:components`. A test fails when either is out of date.
 - **Docs are updated in the same change as the code.** A change to how something works updates its page under Code (and its decision, if one changes), so the docs never describe an older version.
 

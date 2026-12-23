@@ -3,7 +3,9 @@
 import type { ComponentEntry } from './components/index.ts';
 export type { ComponentEntry };
 
-export type Port = { name: string, width: number };
+// `about` says what the port carries. The simulator doesn't need it, so a test's own component
+// may leave it out; a test checks that every component in the library has it.
+export type Port = { name: string, width: number, about?: string };
 export type PortType = "input" | "output"
 export type Values = Record<string, number>;
 

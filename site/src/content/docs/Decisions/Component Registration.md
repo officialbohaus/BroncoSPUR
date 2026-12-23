@@ -18,7 +18,19 @@ Settled 2026-12-09, by grilling. Built on branch `component-registry`; the how-t
 
 ## Documentation lives in the code
 
+> **Changed 2026-12-22 (#139):** the summary, the params and the port meanings are now data in the component file, and only `@example`, `@behavior` and `@note` stay in the doc comment. A file's default export is one object: `component({ summary, params, build })`.
+> - **Why:** the app has to read them. The library (#31) shows the summary, and the Inspector (#33) builds its form from the params. A param's limits weren't written anywhere, so a width of 0 or "abc" was accepted.
+> - **What answers the old objection:** a params object was rejected below because it could disagree with the factory. Here `build` is given its values from that object, already checked, so there's nothing to disagree with.
+> - **Limits are errors:** a value outside them is listed by `checkCircuit`, and the circuit can't run until it's fixed.
+> - **It's called `params`**, not settings, because circuit files and the [Glossary](../Glossary.md#param) already say params.
+> - **The cost:** the generator and the dev server run each component file instead of only parsing it.
+> - Rejected: a params list beside an unchanged factory (defaults written twice); keeping port meanings in the comment (the app couldn't show them).
+>
+> The rest of this section is as decided on 2026-12-09.
+
 The reference is **generated from doc comments written in the code**, not inferred from it. A JSDoc block above each factory, with these tags:
+
+*(Changed 2026-12-22, #139)* This table is the old rule. For what's required now, see [Adding a Component](../Code/Adding%20a%20Component.md#3-describe-it).
 
 | Tag | Required | Holds |
 |---|---|---|
@@ -47,7 +59,7 @@ The reference is **generated from doc comments written in the code**, not inferr
   - an `@example` doesn't build
   - a type has no UI registry entry (as before)
 - **Unknown params are an error.** The `Simulator` rejects params a type doesn't declare, so a typo in a circuit file (or an example) fails instead of silently using the default.
-  - *(Built 2026-12-09)* Types are erased at runtime, so a type's params are read by calling its factory once with a proxy that records what its signature destructures (`src/sim/params.ts`). That makes "every param is destructured in the factory's signature" a rule for component files.
+  - *(Built 2026-12-09)* Types are erased at runtime, so a type's params are read by calling its factory once with a proxy that records what its signature destructures (`src/sim/params.ts`). That makes "every param is destructured in the factory's signature" a rule for component files. *(Changed 2026-12-22, #139)* The params are data, so they're read directly, and `params.ts` and that rule are gone.
 
 Rejected:
 
@@ -59,15 +71,15 @@ Rejected:
 
 ## Typed circuit entries
 
-`CircuitFile` component entries are typed per type, built from the map's factory types: type names autocomplete, params are checked, and the factory's doc comment shows on hover. This is a type-level change to the [Datamodel](Datamodel.md) contract only; the JSON shape is unchanged.
+`CircuitFile` component entries are typed per type, built from the map's factory types: type names autocomplete, params are checked, and the factory's doc comment shows on hover. This is a type-level change to the [Datamodel](Datamodel.md) contract only; the JSON shape is unchanged. *(Changed 2026-12-22, #139)* The hover text comes from the component's `summary` and its params' descriptions, not a doc comment.
 
-*(Built 2026-12-09)* The typed form is a separate type, **`CircuitDesign`**, for circuits written by hand (the templates); `CircuitFile` stays as it was for code that reads circuits. Making `CircuitFile` itself strict would have broken every place the UI reads a component's params generically (`c.params?.init`), and a circuit loaded at runtime can't be typed anyway. A `CircuitDesign` is a `CircuitFile`, so it goes anywhere one is expected. `ComponentEntry` is written into the generated index, so each type and param carries its doc text for hover; a component built by a helper whose signature can't be read (the gates) is typed by its factory's real param type until its `@param` tags exist.
+*(Built 2026-12-09)* The typed form is a separate type, **`CircuitDesign`**, for circuits written by hand (the templates); `CircuitFile` stays as it was for code that reads circuits. Making `CircuitFile` itself strict would have broken every place the UI reads a component's params generically (`c.params?.init`), and a circuit loaded at runtime can't be typed anyway. A `CircuitDesign` is a `CircuitFile`, so it goes anywhere one is expected. `ComponentEntry` is written into the generated index, so each type and param carries its doc text for hover; a component built by a helper whose signature can't be read (the gates) is typed by its factory's real param type until its `@param` tags exist. *(Changed 2026-12-22, #139)* There are no `@param` tags: every type's params, the gates' included, are read from its `params`.
 
 ## The reference sheet
 
 `site/src/content/docs/Code/Component Reference.md`, generated and checked in, so it reads in VS Code, on GitHub and in the docs site.
 - **Grouping:** by category. Sections are alphabetical, parents before their children, Uncategorized last. Components are alphabetical within a section.
-- **Per component:** the summary, params with defaults (inferred ones marked), ports with widths and meanings, behavior, examples and notes.
+- **Per component:** the summary, params with defaults (inferred ones marked), ports with widths and meanings, behavior, examples and notes. *(Changed 2026-12-22, #139)* No default is inferred: each is written in `params`, and what a param allows is shown beside it.
 
 ## Scaffold
 

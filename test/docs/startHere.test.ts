@@ -1,12 +1,12 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, test } from 'vitest'
 import { describe as describePorts, library } from '#src/sim/library.ts'
-import type { ComponentDef } from '#src/sim/types.ts'
+import type { ComponentFactory, NumberParam } from '#src/sim/component.ts'
 import { stub } from '#src/templates/stub.ts'
 import { portsOf, type Visual } from '#src/ui/canvas/registry.ts'
 import { template } from '#root/scripts/new-component.ts'
+import { tempFolder } from '#root/test/tempFolder.ts'
 
 // Start here's answers are fenced blocks titled with the file they belong in; these tests
 // check them against the code, so the page can't drift from the codebase (#97).
@@ -43,23 +43,14 @@ const withoutDocComment = (src: string) => src.split('\n').filter((l) => l.trim(
 const INCREMENT = 'src/sim/components/Arithmetic/Increment.ts'
 const INCREMENT_TEST = 'test/sim/increment.test.ts'
 
-// A temp folder inside the repo (node_modules is ignored), so the answer's #src imports resolve.
-const CACHE = fileURLToPath(new URL('../../node_modules/.cache/start-here/', import.meta.url))
-const made: string[] = []
-afterAll(() => {
-    for (const dir of made) rmSync(dir, { recursive: true })
-})
-
 const importLine = `from '#src/${INCREMENT.replace(/^src\//, '')}'`
 if (!answer(INCREMENT_TEST).includes(importLine))
     throw new Error(`Start here's ${INCREMENT_TEST} answer has no import ${importLine} to point at the saved Increment`)
 // The page's Increment and its test answer, saved side by side so the test imports this Increment.
-mkdirSync(CACHE, { recursive: true })
-const dir = mkdtempSync(CACHE)
-made.push(dir)
+const dir = tempFolder('start-here')
 writeFileSync(join(dir, 'Increment.ts'), answer(INCREMENT))
 writeFileSync(join(dir, 'increment.test.ts'), answer(INCREMENT_TEST).replace(importLine, `from './Increment.ts'`))
-const increment: (params?: { width?: number }) => ComponentDef = (await import(/* @vite-ignore */ join(dir, 'Increment.ts'))).default
+const increment: ComponentFactory<{ width: NumberParam }> = (await import(/* @vite-ignore */ join(dir, 'Increment.ts'))).default
 
 // A reader who did the exercise already has the real Increment in the library; leave theirs alone.
 const registered = !('Increment' in library)
@@ -91,12 +82,14 @@ describe('Start here: a first-hour path for new contributors', () => {
         expect(def.evaluate({ in: 0xffffffff }, undefined)).toEqual({ out: 0 })
         expect(increment({ width: 4 }).evaluate({ in: 15 }, undefined)).toEqual({ out: 0 })
 
-        // It's the scaffold with only the doc comment, evaluate and an added import changed.
+        // It's the scaffold with only the descriptions, evaluate and an added import changed.
         const scaffold = withoutDocComment(template('Increment'))
         expect(answer(INCREMENT)).not.toContain('TODO')
         for (const line of scaffold.filter((l) => l.startsWith('import '))) expect(answer(INCREMENT)).toContain(line)
         const changed = (l: string) => l.startsWith('import ') || l.trim().startsWith('evaluate:')
-        expect(withoutDocComment(answer(INCREMENT)).filter((l) => !changed(l))).toEqual(scaffold.filter((l) => !changed(l)))
+        // A description is the first text on the line of a summary, a param or a port.
+        const described = (l: string) => l.replace(/(summary: |about: |width\()'[^']*'/, "$1''")
+        expect(withoutDocComment(answer(INCREMENT)).filter((l) => !changed(l)).map(described)).toEqual(scaffold.filter((l) => !changed(l)).map(described))
 
         // Its registry entry places exactly its ports.
         const entryLine = lineStarting(answer('src/ui/canvas/registry.ts').split('\n'), 'Increment:', 'registry')

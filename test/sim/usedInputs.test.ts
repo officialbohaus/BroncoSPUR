@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { tryDescribe } from '#src/sim/checkCircuit.ts'
-import { library } from '#src/sim/library.ts'
+import { component } from '#src/sim/component.ts'
+import { describeType, library } from '#src/sim/library.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 import type { Circuit, ComponentDef, Values } from '#src/sim/types.ts'
 
@@ -25,7 +26,7 @@ const missingClockUses = (defs: Record<string, ComponentDef>) =>
 
 const defaults = Object.fromEntries(Object.keys(library).map(type => [type, library[type]()]))
 
-// Story #139. "A component describes itself" comes with the settings, in the second pull request.
+// Story #139.
 describe('Components report the inputs they use', () => {
     test('A mux uses only its selected input', () => {
         expect(cycleOf('Mux2', { a: 5, b: 7, sel: 1 }).usedByOutput('x.out')).toEqual(['x.sel', 'x.b'])
@@ -41,6 +42,16 @@ describe('Components report the inputs they use', () => {
     test("A stateful component that doesn't report its clock inputs", () => {
         expect(missingClockUses(defaults)).toEqual([])
         expect(missingClockUses({ ...defaults, Forgetful: { ...defaults.Register, clockUses: undefined } })).toEqual(['Forgetful'])
+    })
+
+    test('A component describes itself', () => {
+        const { summary, params } = describeType('Register')
+        expect(summary).toMatch(/^A register: stores `d` on each clock edge/)
+        expect(params).toEqual({
+            width: { kind: 'number', about: 'Width of `d` and `q`, in bits.', default: 32, min: 1, max: 32 },
+            initial: { kind: 'number', about: 'The value it holds at cycle 0, and again after Reset.', default: 0 },
+        })
+        expect(() => describeType('toString')).toThrow('Unknown component type')
     })
 })
 
@@ -133,7 +144,7 @@ describe('control outputs', () => {
     })
 
     test("naming an output that isn't there is reported as the component file's mistake", () => {
-        library.Typo = () => ({ ...defaults.Not, controlOutputs: ['otu'] })
+        library.Typo = component({ summary: 'A typo.', params: {}, build: () => ({ ...defaults.Not, controlOutputs: ['otu'] }) })
         try {
             expect(() => tryDescribe({ id: 'x', type: 'Typo' })).toThrow('Typo: controlOutputs lists "otu", which isn\'t an output')
         } finally {

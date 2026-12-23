@@ -1,5 +1,4 @@
 import { library } from './library.ts'
-import { unknownParams, declaredParams } from './params.ts'
 import type { ReadonlyCircuit } from './cycle.ts'
 import type { ComponentDef, ComponentInstance, Port, PortType, Wire } from './types.ts'
 
@@ -151,9 +150,9 @@ function define({ id, type, params }: ComponentInstance): { def?: ComponentDef; 
     if (!Object.hasOwn(library, type)) return { problems: [error('unknown-type', `"${id}" has an unknown type, "${type}".`, at)] }
 
     const factory = library[type]
-    const unknown = unknownParams(factory, params)
+    const declared = Object.keys(factory.params)
+    const unknown = Object.keys(params ?? {}).filter(name => !declared.includes(name))
     if (unknown.length > 0) {
-        const declared = declaredParams(factory)
         const takes = declared.length > 0 ? `It takes ${declared.join(', ')}.` : 'It takes no params.'
         return { problems: unknown.map(name => error('unknown-param', `"${id}" (${type}) has no param called "${name}". ${takes}`, at)) }
     }
