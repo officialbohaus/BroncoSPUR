@@ -71,7 +71,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `changes.test.ts` | What changed between two cycles: nothing at cycle 0, the stub's real PC path, and registers and memory words, new addresses included |
 | `cycleRecord.test.ts` | Cycle records for the Demo program, one per cycle with its effect; a branch not taken, then taken; none without an InstrMem |
 | `program.test.ts` | Finding the PC through InstrMem's address wire; the end-of-program check; which outputs are control signals |
-| `perCycle.test.ts` | An answer is worked out once per cycle |
+| `perCycle.test.ts` | An answer is worked out once per cycle, or once per circuit |
 | `activity.test.ts` | Used wires are kept with their cycle, also with two Sessions; they follow the instruction; they and field traces are worked out again after Reset, load and set |
 | `fieldTrace.test.ts` | Finding each field's Slice (`sliceFor`); where single traces go for `add`, `addi`, `beq`, `sw` and the mnemonic; several traces together (`traceFields`): combinations, and `other` only for what stays untraced |
 | `layer.test.ts` | The Session steps, goes back and resets with no screen; lint fails on an import in the wrong direction and names it ([Layers](../Decisions/Layers.md)) |

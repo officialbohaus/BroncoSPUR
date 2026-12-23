@@ -34,7 +34,7 @@ Also here: `visualFor(type)` (throws on an unregistered type) and `portsOf(visua
 - **Nodes**: one per component, at its `layout.nodes` position (top-left corner, in canvas pixels). Its data carries the registry entry and the ports from `tryDescribe(component)`. A component with no layout entry is placed by `placeUnpositioned` (`defaultLayout.ts`): in circuit order, in rows of a near-square grid of 384 × 256px cells, below any positioned components. So a new circuit can start with `layout: { nodes: {} }`. A component that can't be read (an unknown type, or wrong params) gets an `unreadable` node, drawn by `UnreadableNode.tsx` as a dashed box, `zz: Nope?`, with a bare handle for each port its wires name.
 - **Edges**: one per wire. Handles are identified by **port name**, so a wire `pc.q → add.a` becomes `source: 'pc', sourceHandle: 'q', target: 'add', targetHandle: 'a'`.
 - **An edge's id is its `to` port** (`add.a`). An input has exactly one driver, so this is unique, and it's the same key the layout format uses for wire bend points.
-- **Edge data**: `from` (the driving port, what `cycle.get()` reads), `width`, `control` (driven by a control source) and `signal` (the driving port's name, used for the control label).
+- **Edge data**: `from` (the driving port, what `cycle.get()` reads), `width`, `control` (driven by a control output) and `signal` (the driving port's name, used for the control label).
 
 ## A node: `ComponentNode.tsx`
 
@@ -45,7 +45,7 @@ Each node renders its name (or its id when it has none), type and summary, an ic
 A port chip is a small tab on the node's edge, sticking out 8px (`OUT`), with the port's React Flow handle at its tip, so wires meet the port and not the body.
 - **Output chips** read `name │ value`. Clicking the **name** collapses the value; a collapsed chip keeps a hatched sliver after the divider so it's clear a value is folded away, and clicking the sliver expands it again. Clicking the **value** cycles hex → bin → dec for that port.
 - **Input chips** also have a value, mirrored (`value │ name`) and collapsed by default; clicking the name opens it.
-- **Control chips** (schematic visuals): an input driven by a control source (`Control`, `AluControl`, `SwitchBank`) is the entry point of its broken control wire. Its label is the signal's name, its value is always shown and can't be cycled, and it's amber only while the signal is used and nonzero (see "Schematic visuals" below).
+- **Control chips** (schematic visuals): an input driven by a control output is the entry point of its broken control wire. Its label is the signal's name, its value is always shown and can't be cycled, and it's amber only while the signal is used and nonzero (see "Schematic visuals" below).
 - Hovering a chip lights up its wires (see [UI Architecture](UI%20Architecture.md), `hoveredPort`).
 - A value that changed on the last clock edge is lime, including the hatch of a collapsed chip. In the schematic visuals it flashes lime and fades: the chip is re-created with a React key built from the Session's `version`, so the CSS animation replays on every step.
 

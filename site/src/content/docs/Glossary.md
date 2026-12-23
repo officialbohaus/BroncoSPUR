@@ -127,7 +127,7 @@ _Avoid_: lint, notice
 ## Control
 
 **Control signal**:
-A value that selects or enables something in the datapath, such as `RegWrite` or `ALUSrc`, produced by Control or ALU Control.
+A value that selects or enables something in the datapath, such as `RegWrite` or `ALUSrc`. Each component says which of its outputs are control signals.
 _Avoid_: control line, flag
 
 **Control wire**:

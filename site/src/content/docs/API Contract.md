@@ -101,7 +101,7 @@ class CircuitError extends Error { problems: readonly Problem[] }   // what new 
 
 `tryDescribe(component)` gives a component's ports as [`describe`](#component-descriptions-simlibrary) does, or `null` when it has a wrong type or params, by the same test as `checkCircuit`. It also gives `controlOutputs`, the names of the outputs that are control signals. Use it for a circuit that may have errors.
 
-`checkCircuit` **throws** a plain `Error` only when a component's own file is wrong (its `combInputs` names something that isn't an input).
+`checkCircuit` **throws** a plain `Error` only when a component's own file is wrong (its `combInputs` names something that isn't an input, or its `controlOutputs` something that isn't an output).
 
 ## `Cycle` (`#sim/cycle`)
 
@@ -160,7 +160,7 @@ describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs:
 | `Control` | `opcode` (6) | `RegDst`, `ALUSrc`, `MemtoReg`, `RegWrite`, `MemRead`, `MemWrite`, `Branch` (1 each), `ALUOp` (2) | P&H names exactly. The table is in `src/sim/shared/decodeTables.ts`. An unknown opcode gives all zeros and **never throws**. |
 | `AluControl` | `ALUOp` (2), `funct` (6) | `op` (4) | An unknown funct or `ALUOp` gives add and **never throws**. |
 
-**Control outputs** are every output of `Control` and `AluControl`. The UI styles any wire from them as a control wire. See "Arbitrary control sources" in [Decisions/UI](Decisions/UI.md) for what changes once other sources exist.
+**Control outputs** are the outputs a component lists in `controlOutputs`. Today `Control`, `AluControl` and `SwitchBank` list all of theirs. The UI styles any wire from a control output as a control wire.
 
 ## Programs and disassembly
 

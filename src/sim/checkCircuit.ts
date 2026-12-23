@@ -52,7 +52,8 @@ export class CircuitError extends Error {
  * isn't checked, since its ports aren't known. The wire's other end still is, and the wire
  * still counts towards an input having more than one.
  * @throws a plain `Error` if a component's own file is wrong (its `combInputs` names something
- * that isn't an input): that's a mistake in the code, not in the circuit.
+ * that isn't an input, or its `controlOutputs` something that isn't an output): that's a mistake
+ * in the code, not in the circuit.
  */
 export function checkCircuit(circuit: ReadonlyCircuit): Problem[] {
     return analyze(circuit).problems

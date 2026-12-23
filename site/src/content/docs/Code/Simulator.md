@@ -88,6 +88,8 @@ These are on the `Cycle`:
 - **`get("alu.out")`** returns an output's value. It throws for an input port and for an unknown port.
 - **`input("alu.a")`** returns an input's value, or `undefined` when nothing is wired to it (the component itself reads 0). It throws for an output port and for an unknown port.
 - **`inputs("alu")`** returns all of a component's inputs by name, as the component reads them: an unconnected one is 0. It throws for an unknown component.
+- **`usedByOutput("mux.out")`** returns the inputs an output depends on this cycle: `["mux.sel", "mux.b"]` while `sel` is 1. It throws for an input port and for an unknown port.
+- **`usedByClock("pc")`** returns the inputs the next clock edge uses in a component: `["pc.d"]`. It's empty for a component with no clock, and throws for an unknown component.
 - **`inspect<T>("pc")`** returns a component's state, or `undefined` if it's stateless, and throws for an unknown id. It isn't a copy, so it's typed read-only. Shapes per component are in the [API Contract](../API%20Contract.md).
 
 ## Errors

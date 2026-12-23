@@ -88,8 +88,15 @@ describe('controlPorts', () => {
         expect(controlPorts(stub)).toBe(controlPorts(stub))
     })
 
-    test('none from a component that can’t be read', () => {
-        const circuit = { version: 1 as const, components: [{ id: 'c', type: 'Control', params: { tabel: {} } }], wires: [] }
-        expect(controlPorts(circuit).size).toBe(0)
+    test('a component with wrong params has its type’s default ones, and an unknown type has none', () => {
+        const portsOf = (type: string, params?: Record<string, unknown>) =>
+            [...controlPorts({ version: 1, components: [{ id: 'c', type, params }], wires: [] })]
+        expect(portsOf('Control', { tabel: {} })).toEqual(portsOf('Control'))
+        expect(portsOf('Control')).toContain('c.RegWrite')
+        expect(portsOf('AluControl', { nope: 1 })).toEqual(['c.op'])
+        expect(portsOf('SwitchBank', { nope: 1 })).toEqual(['c.out'])
+        expect(portsOf('Nope')).toEqual([])
+        // every object has an inherited toString, which isn't a type
+        expect(portsOf('toString')).toEqual([])
     })
 })

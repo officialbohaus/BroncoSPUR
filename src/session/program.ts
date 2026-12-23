@@ -1,5 +1,6 @@
 import { tryDescribe } from '#src/sim/checkCircuit.ts'
 import type { Cycle, ReadonlyCircuit } from '#src/sim/cycle.ts'
+import { perCircuit } from './perCycle.ts'
 
 /**
  * The output port that addresses instruction memory (the PC's `q` in MIPS), or
@@ -41,22 +42,21 @@ export const driverOf = (circuit: ReadonlyCircuit, input: string): string | unde
 export const componentOf = (circuit: ReadonlyCircuit, port: string): ReadonlyCircuit['components'][number] | undefined =>
     circuit.components.find(c => c.id === port.split('.')[0])
 
-// Kept with its circuit, because every node and wire asks on every render. A circuit is never
-// changed (an edit makes a new one), so the answer can't go out of date.
-const controlPortsOf = new WeakMap<ReadonlyCircuit, ReadonlySet<string>>()
-
 /**
  * Every output ("id.port") that is a control signal, as each component says in its definition.
- * A component that can't be read has none, since its ports aren't known.
+ * Worked out once per circuit, because every node and wire asks on every render, and an edit
+ * makes a new circuit.
+ *
+ * A component whose params are wrong has the control outputs its type has by default, so its
+ * wires still look like control wires. A SwitchBank's outputs are named by its params, so only
+ * one called `out`, its default, is covered. An unknown type has none.
  */
-export function controlPorts(circuit: ReadonlyCircuit): ReadonlySet<string> {
-    let ports = controlPortsOf.get(circuit)
-    if (!ports) {
-        ports = new Set(circuit.components.flatMap(c => (tryDescribe(c)?.controlOutputs ?? []).map(name => `${c.id}.${name}`)))
-        controlPortsOf.set(circuit, ports)
-    }
-    return ports
-}
+export const controlPorts = perCircuit((circuit): ReadonlySet<string> =>
+    new Set(circuit.components.flatMap(c => {
+        // tryDescribe again, with no params: it also gives null for a type that isn't in the library
+        const ports = tryDescribe(c) ?? tryDescribe({ id: c.id, type: c.type })
+        return (ports?.controlOutputs ?? []).map(name => `${c.id}.${name}`)
+    })))
 
 /**
  * Whether the current instruction reads or writes data memory (an `lw` or `sw`):

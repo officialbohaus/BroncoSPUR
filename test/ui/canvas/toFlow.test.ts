@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { mips } from '#src/templates/mips.ts'
 import { stub } from '#src/templates/stub.ts'
 import { checkCircuit } from '#src/sim/checkCircuit.ts'
 import { library } from '#src/sim/library.ts'
@@ -76,6 +77,14 @@ describe('a circuit with errors', () => {
 
     test('its wires are drawn, and two into one input have ids of their own', () => {
         expect(toEdges(broken).map(e => e.id)).toEqual(['add.a', 'add.b', 'zz.in', 'zz.in#2'])
+    })
+
+    test('the wires from a Control with a misspelled param are still control wires', () => {
+        const components = mips.components.map(c => c.id === 'control' ? { ...c, params: { tabel: {} } } : c)
+        const controlWires = (circuit: Circuit) => toEdges(circuit).filter(e => e.data!.control).map(e => e.id)
+        const misspelled = controlWires({ ...mips, components })
+        expect(misspelled).toHaveLength(9)
+        expect(misspelled).toEqual(controlWires(mips))
     })
 
     test('a wire with a missing end, or running backwards, is left out', () => {

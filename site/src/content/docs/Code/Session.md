@@ -13,7 +13,7 @@ title: "Session"
 | `changes.ts` | What changed on the last clock edge |
 | `cycleRecord.ts` | A cycle's PC, instruction and effect |
 | `program.ts` | Finds the PC, the register file and data memory; control outputs; the end of the program |
-| `perCycle.ts` | Works something out once per cycle |
+| `perCycle.ts` | Works something out once per cycle, or once per circuit |
 | `activity.ts` | Which inputs are used this cycle |
 | `fieldTrace.ts` | Where each instruction field's value goes this cycle |
 
@@ -90,11 +90,13 @@ There is one **cycle record** per cycle in the `Session`'s list. It's worked out
 - **`pcPort(circuit)`** finds the `InstrMem` and follows the wire into its `addr` input back to its driver, which is the PC's output (`pc.q` in MIPS). It doesn't assume the PC's id.
 - **`atProgramEnd(circuit, cycle)`** is true when that PC value is past the highest loaded address (or nothing is loaded). Circuits without an InstrMem, like the stub, never end.
 - **`regFileId`, `dataMemId`, `driverOf`** find components and wire sources without assuming ids. **`touchesMemory(circuit, cycle)`** is true while the DataMem's `memRead` or `memWrite` is 1.
-- **`controlPorts(circuit)`** is every output that is a control signal, from each component's `controlOutputs`. It's worked out once per circuit.
+- **`controlPorts(circuit)`** is every output that is a control signal, from each component's `controlOutputs`. A component whose params are wrong has its type's default ones; an unknown type has none. It's worked out once per circuit (`perCircuit`, below).
 
-## Worked out once per cycle: `perCycle.ts`
+## Worked out once: `perCycle.ts`
 
 **`perCycle(compute)`** wraps a function of a cycle so each cycle's answer is worked out on first use and kept as long as the cycle is. A cycle never changes, so the answer can't go out of date. Cycle records use it, and so do used inputs and field traces.
+
+**`perCircuit(compute)`** does the same for a function of a circuit. An edit makes a new circuit, so this answer can't go out of date either. `controlPorts` uses it, because every node and wire asks on every render.
 
 ## Used inputs and field traces: `activity.ts`, `fieldTrace.ts`
 

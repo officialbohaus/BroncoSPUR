@@ -80,6 +80,7 @@ export function toNodes(circuit: ReadonlyCircuit, layout: Layout): CanvasNode[] 
             id,
             type: 'component',
             position: positions[id],
+            // Only the ports are copied: control outputs are read from the circuit (`controlPorts`).
             data: { id, type, params, visual: visualFor(type), inputs: ports.inputs, outputs: ports.outputs },
         }
     })
