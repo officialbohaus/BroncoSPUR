@@ -5,6 +5,7 @@ import { demo, sumLoop } from '#src/templates/programs.ts'
 import { documentOf } from '#src/session/document.ts'
 import { loadProgram } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
+import { currentCycle } from './currentCycle.ts'
 
 // The Session's list of cycles: Step adds one, Back drops the last, and only so many are kept.
 
@@ -54,7 +55,7 @@ const shiftChain: Circuit = {
 const CYCLE_CAP = 1000
 
 const open = (circuit: Circuit, backLimit?: number) => new Session(documentOf({ ...circuit, layout: { nodes: {} } }), backLimit)
-const at = (s: Session) => s.view.cycle
+const at = (s: Session) => currentCycle(s.view)
 const stepN = (s: Session, n: number) => { for (let i = 0; i < n; i++) s.step() }
 const outputs = (s: Session, ...ports: string[]) => ports.map(p => at(s).get(p))
 

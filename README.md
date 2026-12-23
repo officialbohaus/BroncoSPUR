@@ -21,7 +21,7 @@ New to the code? [Start here](site/src/content/docs/Start%20Here.md) takes you f
 |---|---|
 | `npm run dev` | Starts the dev server with hot reload |
 | `npm test` | Runs the Vitest suite in watch mode (`npx vitest run` runs it once) |
-| `npm run build` | Type-checks and builds to `dist/` |
+| `npm run build` | Type-checks the code and its tests, and builds to `dist/` |
 | `npm run lint` | Runs ESLint |
 | `npm run preview` | Serves the production build |
 | `npm run docs:dev` | Previews the docs site with live reload (after `npm install --prefix site`) |

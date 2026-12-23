@@ -4,6 +4,7 @@ import { demo } from '#src/templates/programs.ts'
 import { keyAction, ownsKeys, pressKey, type KeyPress } from '#src/ui/workbench/mode.ts'
 import { documentOf } from '#src/session/document.ts'
 import { Session } from '#src/session/session.ts'
+import { currentCycle } from '#root/test/session/currentCycle.ts'
 
 const key = (k: string, mods: Partial<KeyPress> = {}): KeyPress =>
     ({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods })
@@ -18,7 +19,7 @@ describe('Switch between simulating and editing', () => {
     test('⌘Z never moves the clock', () => {
         const session = new Session(documentOf(mips, demo))
         for (let i = 0; i < 4; i++) session.step()
-        const before = session.view.cycle
+        const before = currentCycle(session.view)
 
         expect(pressKey(cmdZ, 'simulate', session)).toBe(true)
         expect(pressKey(shiftCmdZ, 'simulate', session)).toBe(true)
@@ -60,9 +61,9 @@ describe('pressKey', () => {
     test('→ steps and ← steps back', () => {
         const session = new Session(documentOf(mips, demo))
         pressKey(key('ArrowRight'), 'edit', session)
-        expect(session.view.cycle.number).toBe(1)
+        expect(currentCycle(session.view).number).toBe(1)
         pressKey(key('ArrowLeft'), 'edit', session)
-        expect(session.view.cycle.number).toBe(0)
+        expect(currentCycle(session.view).number).toBe(0)
     })
 
     test('→ does nothing when Step is disabled', () => {

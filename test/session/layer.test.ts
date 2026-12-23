@@ -4,6 +4,7 @@ import { documentOf } from '#src/session/document.ts'
 import { Session } from '#src/session/session.ts'
 import { mips } from '#src/templates/mips.ts'
 import { demo } from '#src/templates/programs.ts'
+import { currentCycle } from './currentCycle.ts'
 
 const CYCLE_CAP = 100
 
@@ -18,17 +19,17 @@ describe('The Session is its own layer', () => {
     // That nothing here comes from the UI or React is lint's to check: this file is under the rule too.
     test('The Session runs without a screen', () => {
         const session = new Session(documentOf(mips, demo))
-        const start = session.view.cycle
+        const start = currentCycle(session.view)
         while (session.canStep) {
-            if (session.view.cycle.number >= CYCLE_CAP) throw new Error('never ended')
+            if (currentCycle(session.view).number >= CYCLE_CAP) throw new Error('never ended')
             session.step()
         }
-        expect(session.view.cycle.number).toBe(8)
+        expect(currentCycle(session.view).number).toBe(8)
         session.back()
-        expect(session.view.cycle.number).toBe(7)
+        expect(currentCycle(session.view).number).toBe(7)
         session.reset()
-        expect(session.view.cycle.number).toBe(0)
-        expect([...session.view.cycle.values]).toEqual([...start.values])
+        expect(currentCycle(session.view).number).toBe(0)
+        expect([...currentCycle(session.view).values]).toEqual([...start.values])
     })
 
     test('An import in the wrong direction', async () => {

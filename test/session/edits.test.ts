@@ -5,6 +5,7 @@ import { demo, sumLoop } from '#src/templates/programs.ts'
 import { documentOf, fileOf, nameOf, type CircuitDocument } from '#src/session/document.ts'
 import { bend, loadProgram, move, rename, setLayout, type Edit } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
+import { currentCycle } from './currentCycle.ts'
 
 const document: CircuitDocument = documentOf(mips, demo)
 
@@ -106,15 +107,15 @@ describe('One circuit document', () => {
         const s = new Session(documentOf(stub))
         for (let i = 0; i < 5; i++) s.step()
         const { view } = s
-        expect(s.view.cycle.get('pc.q')).toBe(20)
+        expect(currentCycle(s.view).get('pc.q')).toBe(20)
         s.edit(rename('pc', 'counter'))
         expect(nameOf(s.document.circuit, 'pc')).toBe('counter')
         expect(s.document.circuit.wires).toBe(stub.wires)
         expect(s.view).toBe(view)
-        expect(s.view.cycle.get('pc.q')).toBe(20)
+        expect(currentCycle(s.view).get('pc.q')).toBe(20)
         // the run goes on under the new name
         s.step()
-        expect(s.view.cycle.number).toBe(6)
+        expect(currentCycle(s.view).number).toBe(6)
         s.back()
         expect(nameOf(s.document.circuit, 'pc')).toBe('counter')
     })
@@ -127,9 +128,9 @@ describe('One circuit document', () => {
         expect(s.document.layout.nodes.alu).toMatchObject({ x: 320, y: 160 })
         // the very same view, so nothing that reads the cycle is redrawn
         expect(s.view).toBe(view)
-        expect(s.view.cycle.number).toBe(5)
+        expect(currentCycle(s.view).number).toBe(5)
         s.back()
-        expect(s.view.cycle.number).toBe(4)
+        expect(currentCycle(s.view).number).toBe(4)
         expect(s.document.layout.nodes.alu).toMatchObject({ x: 320, y: 160 })
     })
 })

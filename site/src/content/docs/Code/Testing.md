@@ -15,6 +15,21 @@ Tests import from source with the `#src/*` alias, like the app does.
 
 Vitest skips `.claude/` (`vite.config.ts`), so the copies of `test/` inside local agent worktrees don't run with the real suite.
 
+## Type-checking the tests
+
+Vitest strips types without checking them, so a test with a wrong type still passes `npx vitest run`. `npm run build` is what checks them: its first step, `tsc -b`, checks the app, the scripts and `test/`, and CI runs it on every pull request.
+
+```sh title="Check types without building"
+npx tsc -b
+```
+
+`tsconfig.test.json` is the tests' part, listed in `tsconfig.json`. It has the app's rules, and adds:
+
+- **Node's types**, because tests read files and start servers. `src/` is still checked without them (`tsconfig.app.json`), so app code can't use Node by accident.
+- **`allowJs`**, because the docs editor is plain JavaScript (`.mjs`). TypeScript works out its types from the code, so a renamed or removed function breaks the check of the tests that use it. The `.mjs` files themselves aren't checked.
+
+A Session has no current cycle when its circuit can't run, so `view.cycle` may be null. A test whose circuit runs gets it with `currentCycle(session.view)` (`test/session/currentCycle.ts`), which fails with the circuit's problems if there is none.
+
 ## Coverage and CI
 
 ```sh title="Measure coverage"

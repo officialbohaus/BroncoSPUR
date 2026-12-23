@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "types": ["vite/client", "node"],
+    /* The docs editor's tests import its .mjs modules: read their types from the code. */
+    "allowJs": true
+  },
+  "include": ["test"]
+}

@@ -31,7 +31,7 @@ npm run dev        # the app at http://localhost:5173
 | `npm run dev` | Starts the app with hot reload |
 | `npx vitest run` | Runs every test once (`npm test` runs them in watch mode) |
 | `npm run lint` | Runs ESLint |
-| `npm run build` | Type-checks and builds; CI runs this too |
+| `npm run build` | Type-checks the code and its tests, and builds; CI runs this too |
 | `npm run new:component <Name> [Category]` | Creates a new component from a template ([Adding a Component](site/src/content/docs/Code/Adding%20a%20Component.md)) |
 | `npm run docs:dev` | Previews the docs site with live reload; run `npm install --prefix site` once first |
 | `npm run docs:build` | Builds the docs site, failing on a broken link between pages; run `npm install --prefix site` once first |
