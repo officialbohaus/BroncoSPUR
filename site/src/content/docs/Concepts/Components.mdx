@@ -20,36 +20,39 @@ Why have instances at all? Picture two registers in one circuit. Their logic is 
 
 ## Why factories take one `params` object
 
-The simulator instantiates every component in the same generic way: `library[type](params)`. It can't know what arguments each component type wants. If factories took separate positional arguments, the simulator would need special code for every one. Instead, every factory takes a single object and pulls out the fields it cares about:
+The simulator instantiates every component in the same generic way: `library[type](params)`. It can't know what arguments each component type wants. If factories took separate positional arguments, the simulator would need special code for every one. Instead, every factory takes a single object of [params](../Glossary.md#param). A component file lists its params and says how to build the definition from them:
 
 ```ts
-export const comp = ({ width = 32, options = 0, initial = 1 } = {}): ComponentDef => ({ ... })
+export default component({
+    summary: 'What the component is and does.',
+    params: {
+        width: width('Width of the ports, in bits.'),
+        initial: number('The value at cycle 0.', { default: 1 }),
+    },
+    build: ({ width, initial }): ComponentDef => ({ ... }),
+})
 ```
 
-That destructuring does two things:
-1. It names the parameters the `ComponentDef`'s methods will use.
-2. It gives each one a default, in case the JSON leaves it out.
+`component` turns that into the factory. Called with params, it:
+1. checks each value given against the param's limits (a width is a whole number from 1 to 32), and throws if one is outside them
+2. fills in the default of each param the JSON leaves out
+3. calls `build` with the result
 
 So you only specify what differs from the default:
 
 ```ts
-comp({ width: 16 })   // width = 16, options = 0, initial = 1
-```
-
-The trailing `= {}` gives the params object *itself* a default. Without it, a JSON instance with no `params` field (`{ id: 'add', type: 'Adder' }`) would call `adder(undefined)`, and destructuring `undefined` throws. With it, you can just write:
-
-```ts
+comp({ width: 16 })   // width = 16, initial = 1
 comp()                // all defaults
 ```
 
-The trade-off: nothing guarantees at compile time that `params` has the right fields. The defaults are what keep missing fields safe at runtime.
+The params are data, not only code, so the app can read what each one means and allows. [Adding a Component](../Code/Adding%20a%20Component.md#2-write-build) lists the kinds of param.
 
 ## The fields of a `ComponentDef`
 
 ```ts
-export const comp = ({ width = 32, initial = 0 } = {}): ComponentDef<number> => ({
-    inputs:  [{ name: 'in1', width }],   // input ports: name + bit width
-    outputs: [{ name: 'out1', width }],  // output ports
+build: ({ width, initial }): ComponentDef<number> => ({
+    inputs:  [{ name: 'in1', width, about: 'What it carries.' }],   // input ports
+    outputs: [{ name: 'out1', width, about: 'What it carries.' }],  // output ports
     combInputs: ['in1'],                 // inputs that can change outputs in the same cycle
     initState: () => initial,            // optional: state at cycle 0
     evaluate: ({ in1 }, state) => ({ out1: in1 + state }),  // inputs + state → outputs
@@ -60,11 +63,11 @@ export const comp = ({ width = 32, initial = 0 } = {}): ComponentDef<number> => 
 
 ### `inputs` / `outputs`
 
-The names and bit [widths](../Glossary.md#width) of the component's ports. Any destructured [param](../Glossary.md#param) can be used here, so a component can have ports of different widths:
+The names and bit [widths](../Glossary.md#width) of the component's ports, and what each carries (`about`). Any [param](../Glossary.md#param) can be used here, so a component can have ports of different widths:
 
 ```ts
-const comp = ({ w1 = 32, w2 = 16 } = {}) => ({
-    inputs: [{ name: 'in1', width: w1 }, { name: 'in2', width: w2 }],
+build: ({ w1, w2 }) => ({
+    inputs: [{ name: 'in1', width: w1, about: '...' }, { name: 'in2', width: w2, about: '...' }],
     ...
 })
 ```

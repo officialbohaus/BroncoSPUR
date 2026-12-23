@@ -1,39 +1,36 @@
-// Every component documents itself (Decisions/Component Registration): a summary, an
-// @param per param, an @port per port, at least one @example that builds and starts, @behavior if
-// it keeps state, no unknown tags and no TODO left. The reference sheet and the hover
-// text in circuit files are generated from these, so a gap here is a gap there.
-import { readFileSync } from 'node:fs'
+// Every component documents itself (Decisions/Component Registration): a summary, a description
+// of each param and port, at least one @example that builds and starts, @behavior if it keeps
+// state, no unknown tags and no TODO left. The reference sheet and the hover text in circuit
+// files are generated from these, so a gap here is a gap there.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { readComponentDoc, type ComponentDoc } from '#root/scripts/components/docs.ts'
 import { loadComponent, type ComponentRuntime } from '#root/scripts/components/load.ts'
 import { COMPONENTS_DIR } from '#root/scripts/components/paths.ts'
 import { scanComponents } from '#root/scripts/components/scan.ts'
 import { template } from '#root/scripts/new-component.ts'
+import { component, paramProblem, width } from '#src/sim/component.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 
-/** Everything wrong with one component's doc comment, as messages. */
+/** Everything a component file leaves out or gets wrong about itself, as messages. */
 export function docProblems(type: string, doc: ComponentDoc, runtime: ComponentRuntime): string[] {
     const out: string[] = []
-    if (!doc.hasComment) return ['no doc comment above `export default`']
-    if (!doc.summary) out.push('no summary (the text before the first tag)')
-    for (const t of doc.unknownTags) out.push(`unknown tag ${t} (allowed: @param, @port, @example, @behavior, @note)`)
-    const text = [doc.summary, ...doc.params.map(p => p.description), ...doc.ports.map(p => p.description), ...doc.examples, ...doc.behavior, ...doc.notes].join('\n')
-    if (/\bTODO\b/.test(text)) out.push('a TODO is left in the doc comment')
-
-    for (const name of runtime.params) {
-        const p = doc.params.find(p => p.name === name)
-        if (!p?.tagged) out.push(`param "${name}" has no @param tag`)
-        else if (!p.description) out.push(`@param ${name} has no description`)
-        else if (!p.required && p.default === undefined) out.push(`@param ${name} gives no default: write [${name}=default], or no brackets if it's required`)
+    const ports = [...runtime.inputs, ...runtime.outputs]
+    const params = Object.entries(runtime.params)
+    if (!runtime.summary) out.push('the summary is empty')
+    for (const p of ports) if (!p.about) out.push(`port "${p.name}" has no about`)
+    for (const [name, p] of params) {
+        if (!p.about) out.push(`param "${name}" has no description`)
+        const value = typeof p.default === 'function' ? undefined : p.default
+        const problem = value === undefined ? null : paramProblem(name, p, value)
+        if (problem) out.push(`the default isn't allowed: ${problem}`)
     }
-    for (const p of doc.params) if (!runtime.params.includes(p.name)) out.push(`@param ${p.name} isn't a param the factory's signature reads`)
-
-    const ports = [...runtime.inputs, ...runtime.outputs].map(p => p.name)
-    for (const name of ports) if (!doc.ports.some(p => p.name === name)) out.push(`port "${name}" has no @port tag`)
-    for (const p of doc.ports) {
-        if (!ports.includes(p.name)) out.push(`@port ${p.name} isn't a port it has with default params`)
-        else if (!p.description) out.push(`@port ${p.name} has no description`)
-    }
+    if (doc.strayText) out.push('text before the first tag: what the component is goes in summary')
+    for (const t of doc.unknownTags) out.push(`unknown tag ${t} (allowed: @example, @behavior, @note)`)
+    const text = [runtime.summary, ...params.map(([, p]) => p.about), ...ports.map(p => p.about), ...doc.examples, ...doc.behavior, ...doc.notes].join('\n')
+    if (/\bTODO\b/.test(text)) out.push('a TODO is left')
 
     if (doc.examples.length === 0) out.push('no @example')
     for (const ex of doc.examples) {
@@ -58,12 +55,32 @@ describe('every component documents itself', () => {
     })
 })
 
+test('every gap is reported', () => {
+    const doc = readComponentDoc('/**\n * Old summary.\n * @port in x\n */\nexport default 1')
+    const params = component({ summary: '', params: { width: width('', { default: 0 }) }, build: () => ({ inputs: [], outputs: [], combInputs: [], evaluate: () => ({}) }) }).params
+    expect(docProblems('X', doc, { summary: '', params, inputs: [{ name: 'in', width: 1 }], outputs: [], stateful: true })).toEqual([
+        'the summary is empty', 'port "in" has no about', 'param "width" has no description',
+        `the default isn't allowed: "width" must be a whole number from 1 to 32, not 0.`,
+        'text before the first tag: what the component is goes in summary',
+        'unknown tag @port (allowed: @example, @behavior, @note)',
+        'no @example', 'no @behavior, which is required for a component that keeps state',
+    ])
+})
+
 describe('the scaffold template', () => {
-    test('has every required tag, and fails only on its TODOs until they are filled in', async () => {
-        const doc = readComponentDoc(template('Shifter'))
-        const factory = (await import('data:text/javascript,export default ({ width = 32 } = {}) => ({ inputs: [{ name: "in", width }], outputs: [{ name: "out", width }], combInputs: ["in"], evaluate: ({ in: v }) => ({ out: v }) })')).default
-        const runtime: ComponentRuntime = { factory, inputs: [{ name: 'in', width: 32 }], outputs: [{ name: 'out', width: 32 }], stateful: false, params: ['width'] }
-        // Its example names a type the library doesn't have yet, so only that and the TODO may fail.
-        expect(docProblems('Shifter', doc, runtime).filter(p => !p.includes('unknown type'))).toEqual(['a TODO is left in the doc comment'])
+    test('says everything it has to, and fails only on its TODOs until they are filled in', async () => {
+        // A temp folder inside the repo (node_modules is ignored), so the template's #src imports resolve.
+        const cache = fileURLToPath(new URL('../../../node_modules/.cache/scaffold/', import.meta.url))
+        mkdirSync(cache, { recursive: true })
+        const dir = mkdtempSync(cache)
+        try {
+            const abs = join(dir, 'Shifter.ts')
+            writeFileSync(abs, template('Shifter'))
+            const runtime = await loadComponent({ type: 'Shifter', category: 'Wiring', path: 'Wiring/Shifter.ts', abs })
+            // Its example names a type the library doesn't have yet, so only that and the TODO may fail.
+            expect(docProblems('Shifter', readComponentDoc(template('Shifter')), runtime).filter(p => !p.includes('unknown type'))).toEqual(['a TODO is left'])
+        } finally {
+            rmSync(dir, { recursive: true })
+        }
     })
 })

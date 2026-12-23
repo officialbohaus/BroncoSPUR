@@ -18,7 +18,7 @@ function write(file: string, text: string) {
 }
 
 try {
-    write(INDEX_FILE, generateIndex())
+    write(INDEX_FILE, await generateIndex())
     write(REFERENCE_FILE, await generateReference())
 } catch (e) {
     console.error(e instanceof Error ? e.message : e)

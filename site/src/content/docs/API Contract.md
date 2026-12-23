@@ -88,7 +88,7 @@ class CircuitError extends Error { problems: readonly Problem[] }   // what new 
 | `duplicate-id` | Several components share an id (one problem per id) | that id |
 | `unknown-type` | The type isn't in the library | the component |
 | `unknown-param` | A param the type doesn't declare (one problem per param) | the component |
-| `bad-params` | The component refuses its params, e.g. a `Slice` of bits 40 to 0 from a 32-bit input | the component |
+| `bad-params` | A param's value is outside its limits, or the component refuses the combination, e.g. a width of 0, or a `Slice` of bits 40 to 0 from a 32-bit input | the component |
 | `missing-port` | A wire names a port that doesn't exist | the wire |
 | `wrong-direction` | A wire doesn't run from an output to an input | the wire |
 | `width-mismatch` | A wire's two ends have different widths | the wire |
@@ -134,11 +134,13 @@ The UI needs every component's ports and widths to draw handles and choose value
 
 ```ts
 describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs: Port[] }
+describeType(type: string): { summary: string; params: Record<string, ParamSpec> }
 ```
 
 | Function | Notes |
 |---|---|
-| `describe` | Calls the type's own library factory and returns copies of its ports, so ports are defined only once, in the component. Params apply (`describe("Constant", { width: 3 })` gives a 3-bit output). Hides `ComponentDef`'s internals (`evaluate`, `clock`, `combInputs`, `load`). Throws on an unknown type. |
+| `describe` | Calls the type's own library factory and returns copies of its ports (`name`, `width`, and `about`: what it carries), so ports are defined only once, in the component. Params apply (`describe("Constant", { width: 3 })` gives a 3-bit output). Hides `ComponentDef`'s internals (`evaluate`, `clock`, `combInputs`, `load`). Throws on an unknown type. |
+| `describeType` | What the type is: its summary, and each param's `kind` (`number`, `map` or `table`), `about`, `default` and limits (`min`, `max`, `step`; for a map, `keys` and `values`). A default that follows another param is a function of the params, with `defaultText` to show for it. Throws on an unknown type. |
 | `libraryTypes` | Removed (#84). Only tests used it; they read `Object.keys(library)` instead. |
 
 ### Port names the UI can rely on
@@ -236,3 +238,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-22: `ComponentInstance` gets an optional `name` (#140). `parseCircuit` keeps it, trimmed, drops a blank one and throws on one that isn't text.
 - 2026-12-22: `checkCircuit` also lists a wire on a component that can't be read when its other end is missing or runs the wrong way (#140). Such a wire used to be skipped.
 - 2026-12-22: Components say which inputs they use (#139). `cycle.usedByOutput(port)` and `cycle.usedByClock(id)` are added, and `tryDescribe` also gives `controlOutputs`. Nothing that worked before changes.
+- 2026-12-22: Params have limits, and components describe themselves as data (#139). `describeType` is added, and ports have `about`. **A value outside its limits is now an error** (`bad-params`): a width must be a whole number from 1 to 32, and other values whole numbers. A gate's `widthA: 0` or `widthB: 0` used to mean "the same as `width`"; leave it out instead.

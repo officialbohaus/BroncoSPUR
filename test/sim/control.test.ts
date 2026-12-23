@@ -26,7 +26,7 @@ describe('Control', () => {
     })
 
     test('outputs use the P&H names; ALUOp is 2 bits, the rest 1', () => {
-        expect(describePorts('Control')).toEqual({
+        expect(describePorts('Control')).toMatchObject({
             inputs: [{ name: 'opcode', width: 6 }],
             outputs: [
                 { name: 'RegDst', width: 1 }, { name: 'ALUSrc', width: 1 }, { name: 'MemtoReg', width: 1 },
@@ -58,7 +58,7 @@ describe('AluControl', () => {
 describe('switchBank', () => {
     test('one output per signal, in order, with its width', () => {
         expect(describePorts('SwitchBank', { signals: { sel: 1, op: 4 } }).outputs)
-            .toEqual([{ name: 'sel', width: 1 }, { name: 'op', width: 4 }])
+            .toMatchObject([{ name: 'sel', width: 1 }, { name: 'op', width: 4 }])
     })
 
     test('outputs its state, starting from initial (missing ones at 0)', () => {

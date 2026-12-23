@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, test } from 'vitest'
 import { describe as describePorts, library } from '#src/sim/library.ts'
-import type { ComponentDef } from '#src/sim/types.ts'
+import type { ComponentFactory, NumberParam } from '#src/sim/component.ts'
 import { stub } from '#src/templates/stub.ts'
 import { portsOf, type Visual } from '#src/ui/canvas/registry.ts'
 import { template } from '#root/scripts/new-component.ts'
@@ -59,7 +59,7 @@ const dir = mkdtempSync(CACHE)
 made.push(dir)
 writeFileSync(join(dir, 'Increment.ts'), answer(INCREMENT))
 writeFileSync(join(dir, 'increment.test.ts'), answer(INCREMENT_TEST).replace(importLine, `from './Increment.ts'`))
-const increment: (params?: { width?: number }) => ComponentDef = (await import(/* @vite-ignore */ join(dir, 'Increment.ts'))).default
+const increment: ComponentFactory<{ width: NumberParam }> = (await import(/* @vite-ignore */ join(dir, 'Increment.ts'))).default
 
 // A reader who did the exercise already has the real Increment in the library; leave theirs alone.
 const registered = !('Increment' in library)
@@ -91,12 +91,14 @@ describe('Start here: a first-hour path for new contributors', () => {
         expect(def.evaluate({ in: 0xffffffff }, undefined)).toEqual({ out: 0 })
         expect(increment({ width: 4 }).evaluate({ in: 15 }, undefined)).toEqual({ out: 0 })
 
-        // It's the scaffold with only the doc comment, evaluate and an added import changed.
+        // It's the scaffold with only the descriptions, evaluate and an added import changed.
         const scaffold = withoutDocComment(template('Increment'))
         expect(answer(INCREMENT)).not.toContain('TODO')
         for (const line of scaffold.filter((l) => l.startsWith('import '))) expect(answer(INCREMENT)).toContain(line)
         const changed = (l: string) => l.startsWith('import ') || l.trim().startsWith('evaluate:')
-        expect(withoutDocComment(answer(INCREMENT)).filter((l) => !changed(l))).toEqual(scaffold.filter((l) => !changed(l)))
+        // A description is the first text on the line of a summary, a param or a port.
+        const described = (l: string) => l.replace(/(summary: |about: |width\()'[^']*'/, "$1''")
+        expect(withoutDocComment(answer(INCREMENT)).filter((l) => !changed(l)).map(described)).toEqual(scaffold.filter((l) => !changed(l)).map(described))
 
         // Its registry entry places exactly its ports.
         const entryLine = lineStarting(answer('src/ui/canvas/registry.ts').split('\n'), 'Increment:', 'registry')

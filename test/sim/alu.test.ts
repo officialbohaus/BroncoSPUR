@@ -11,7 +11,7 @@ describe('Alu', () => {
     })
 
     test('has a 4-bit op input and a 1-bit zero output', () => {
-        expect(describePorts('Alu')).toEqual({
+        expect(describePorts('Alu')).toMatchObject({
             inputs: [{ name: 'a', width: 32 }, { name: 'b', width: 32 }, { name: 'op', width: 4 }],
             outputs: [{ name: 'out', width: 32 }, { name: 'zero', width: 1 }],
         })

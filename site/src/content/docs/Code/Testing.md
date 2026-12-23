@@ -36,7 +36,8 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
 | `memory.test.ts` | `InstrMem` and programs (`start(words)`): reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, reloading, unsigned words, and circuits with zero or two program-holding components |
 | `readOnly.test.ts` | Every stateful component in the library returns new state and never changes the state it's given |
-| `usedInputs.test.ts` | A mux uses only its selected input, and a register file that isn't writing only `regWrite` (#139); a component with a clock must say which inputs it uses; for every component, changing an input it says it didn't use changes nothing; control outputs are real outputs |
+| `component.test.ts` | Param limits: values outside them are listed as problems, allowed ones aren't; defaults that follow another param; limits in words |
+| `usedInputs.test.ts` | A component describes itself; a mux uses only its selected input, and a register file that isn't writing only `regWrite` (#139); a component with a clock must say which inputs it uses; for every component, changing an input it says it didn't use changes nothing; control outputs are real outputs |
 | `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
 | `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
 | `bits.test.ts` | `mask`, `trunc`, `toSigned`, `bits` at the edges (0, 31 and 32 bits) |
@@ -47,9 +48,9 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 
 | File | Covers |
 |---|---|
-| `registry.test.ts` | The component folder follows the naming rules, every file default-exports a factory that builds, and the generated index and reference sheet are up to date. See [Adding a Component](Adding%20a%20Component.md). |
-| `docTags.test.ts` | Every component's doc comment is complete: summary, an `@param` per param and `@port` per port (checked against the running factory), an `@example` that builds, `@behavior` when it keeps state, no unknown tags, no `TODO`. Also that the scaffold's template has every tag. |
-| `docs.test.ts` | Reading doc comments: `@param` syntax and defaults, the signature fallback, continuation lines, unknown tags |
+| `registry.test.ts` | The component folder follows the naming rules, every file default-exports a component that builds, and the generated index and reference sheet are up to date. See [Adding a Component](Adding%20a%20Component.md). |
+| `docTags.test.ts` | Every component describes itself: a summary, a description for each param and port, defaults within their own limits, an `@example` that builds, `@behavior` when it keeps state, no unknown tags, no `TODO`. Also that the scaffold's template has all of it. |
+| `docs.test.ts` | Reading doc comments: examples, behavior and notes, continuation lines, unknown tags and stray text |
 | `scan.test.ts` | Folder rules (loose files, hyphens, PascalCase, duplicate types), nested categories, category order |
 
 ### Templates (`test/templates/`)
@@ -118,7 +119,7 @@ Tests that keep a docs page true to the code. Each scenario is a test of the sam
 
 | File | Covers |
 |---|---|
-| `startHere.test.ts` | [Start here](../Start%20Here.md): the reading order (three pages, each with a reason, after trying the PC incrementer); the practice answers agree with the code: `Increment` adds one and wraps at its width, it differs from the `new:component` template only in its doc comment, `evaluate` and imports, its registry entry places exactly its ports, its stub wire joins real ports, and the page's own test answer runs and passes |
+| `startHere.test.ts` | [Start here](../Start%20Here.md): the reading order (three pages, each with a reason, after trying the PC incrementer); the practice answers agree with the code: `Increment` adds one and wraps at its width, it differs from the `new:component` template only in its descriptions, `evaluate` and imports, its registry entry places exactly its ports, its stub wire joins real ports, and the page's own test answer runs and passes |
 
 ## Guard tests
 
@@ -129,7 +130,7 @@ A few tests protect decisions that would be easy to undo by accident. Each was c
 | Registry coverage (`registry.test.ts`) | Every component can be drawn, with exactly its ports |
 | `describe` matches the definition (`library.test.ts`) | Ports defined in one place |
 | Generated files up to date (`test/scripts/components/registry.test.ts`) | The index and reference sheet can't silently drift from the component files |
-| Complete doc comments (`test/scripts/components/docTags.test.ts`) | Every component documents itself, so the reference and hover text have no gaps |
+| Complete descriptions (`test/scripts/components/docTags.test.ts`) | Every component documents itself, so the reference and hover text have no gaps |
 | Unknown params (`simulator.test.ts`, "params") | A misspelled param fails instead of falling back to its default |
 | Read-only state (`readOnly.test.ts`) | No component changes the state it's given, so cycles already run stay as they were |
 | Stub geometry (`route.test.ts`) | Wires leave ports outward (`nudgeOrthogonalSegmentsConnectedToShapes` off) |

@@ -16,14 +16,14 @@ describe('the component folder', () => {
         expect(problems, problems.join('\n')).toEqual([])
     })
 
-    test('every file default-exports a factory that builds with default params', async () => {
+    test('every file default-exports a component that builds with default params', async () => {
         for (const f of files) await expect(loadComponent(f), f.path).resolves.toBeDefined()
     })
 })
 
 describe('the generated files are up to date', () => {
-    test(`src/sim/components/index.ts (run \`${GEN_COMMAND}\`)`, () => {
-        expect(readFileSync(INDEX_FILE, 'utf8') === generateIndex(), `src/sim/components/index.ts is out of date: run \`${GEN_COMMAND}\``).toBe(true)
+    test(`src/sim/components/index.ts (run \`${GEN_COMMAND}\`)`, async () => {
+        expect(readFileSync(INDEX_FILE, 'utf8') === await generateIndex(), `src/sim/components/index.ts is out of date: run \`${GEN_COMMAND}\``).toBe(true)
     })
 
     test(`site/src/content/docs/Code/Component Reference.md (run \`${GEN_COMMAND}\`)`, async () => {

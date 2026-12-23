@@ -1,5 +1,5 @@
 // `npm run new:component <Name> [Category]`: starts a component file from a template,
-// with every required doc tag present as a TODO (Decisions/Component Registration).
+// with everything it has to say about itself present as a TODO (Decisions/Component Registration).
 // The category is written as the reference shows it (`Logic-Gates` is
 // components/Logic/Gates/). With none, the file goes into Uncategorized. A category that
 // doesn't exist yet is created only after asking; with no terminal to ask in, the file
@@ -14,23 +14,25 @@ import { categoryPath, existingCategories, PASCAL, scanComponents, UNCATEGORIZED
 /** The new file's text: a minimal one-input, one-output component, docs to fill in. */
 export function template(type: string): string {
     const id = type[0].toLowerCase() + type.slice(1)
-    return `import type { ComponentDef } from "#src/sim/types.ts"
+    return `import { component, width } from "#src/sim/component.ts"
+import type { ComponentDef } from "#src/sim/types.ts"
 
 /**
- * TODO: what ${type} is and does, in a sentence or two.
- *
- * @param [width=32] TODO: what width sets.
- * @port in TODO: what this input carries.
- * @port out TODO: what this output carries.
  * @example { id: '${id}', type: '${type}', params: { width: 32 } }
  * @behavior TODO: what happens on the clock edge. Required if it keeps state (initState); otherwise delete this tag.
  * @note TODO: anything else worth knowing, or delete this tag.
  */
-export default ({ width = 32 } = {}): ComponentDef => ({
-    inputs: [{ name: 'in', width }],
-    outputs: [{ name: 'out', width }],
-    combInputs: ['in'],
-    evaluate: ({ in: v }) => ({ out: v }),
+export default component({
+    summary: 'TODO: what ${type} is and does, in a sentence or two.',
+    params: {
+        width: width('TODO: what width sets.'),
+    },
+    build: ({ width }): ComponentDef => ({
+        inputs: [{ name: 'in', width, about: 'TODO: what this input carries.' }],
+        outputs: [{ name: 'out', width, about: 'TODO: what this output carries.' }],
+        combInputs: ['in'],
+        evaluate: ({ in: v }) => ({ out: v }),
+    }),
 })
 `
 }
@@ -77,12 +79,12 @@ async function main() {
     const file = join(folder, `${type}.ts`)
     if (existsSync(file)) fail(`${relative(ROOT, file)} already exists.`)
     writeFileSync(file, template(type))
-    writeFileSync(INDEX_FILE, generateIndex())
+    writeFileSync(INDEX_FILE, await generateIndex())
 
     console.log(`Created ${relative(ROOT, file)} (category ${category}), and registered it in src/sim/components/index.ts.
 
 Next:
-  1. Write the factory, and replace every TODO in its doc comment (the tests fail while any is left).
+  1. Write build, and replace every TODO (the tests fail while any is left).
      With a clock, it needs clockUses. If an output ignores some inputs depending on their values, add
      outputUses. If any outputs are control signals, list them in controlOutputs.
   2. Add how it's drawn to src/ui/canvas/registry.ts (form, ports by side).

@@ -89,15 +89,15 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Adder** (Arithmetic): Adds `a` and `b`, wrapping around at the width like a hardware adder with no carry out.
-         * In MIPS: the PC + 4 adder and the branch-target adder.
+         * **Adder** (Arithmetic): Adds `a` and `b`, wrapping around at the width like a hardware adder with no
+         * carry out. In MIPS: the PC + 4 adder and the branch-target adder.
          */
         type: 'Adder'
         params?: {
             /**
              * Width of both inputs and the sum, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Adder', 'width'>
         }
@@ -105,15 +105,15 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Alu** (Arithmetic): The ALU: performs the operation `op` selects on `a` and `b`, and sets `zero` when the
-         * result is 0. The op codes are P&H's 4-bit ALU control codes.
+         * **Alu** (Arithmetic): The ALU: performs the operation `op` selects on `a` and `b`, and sets `zero`
+         * when the result is 0. The op codes are P&H's 4-bit ALU control codes.
          */
         type: 'Alu'
         params?: {
             /**
              * Width of `a`, `b` and `out`, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Alu', 'width'>
         }
@@ -121,8 +121,8 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **AluControl** (Control): ALU control: turns the 2-bit `ALUOp` from Control and the instruction's `funct` field
-         * into the ALU's 4-bit op code. The second level of P&H's two-level decode.
+         * **AluControl** (Control): ALU control: turns the 2-bit `ALUOp` from Control and the instruction's
+         * `funct` field into the ALU's 4-bit op code. The second level of P&H's two-level decode.
          */
         type: 'AluControl'
         params?: Record<string, never>
@@ -130,27 +130,27 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **And** (Logic): A bitwise AND of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
-         * for building datapaths out of gates.
+         * **And** (Logic): A bitwise AND of `a` and `b`. Helper logic for small glue such as `Branch AND
+         * Zero`, not for building datapaths out of gates.
          */
         type: 'And'
         params?: {
             /**
              * Width of both inputs and the output, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'And', 'width'>
             /**
              * Width of `a` alone, when it differs from `b`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthA?: Param<'And', 'widthA'>
             /**
              * Width of `b` alone, when it differs from `a`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthB?: Param<'And', 'widthB'>
         }
@@ -158,21 +158,21 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Constant** (Wiring): A fixed value: always outputs `value`, truncated to its width. In MIPS, the 4 added to
-         * the PC.
+         * **Constant** (Wiring): A fixed value: always outputs `value`, truncated to its width. In MIPS, the 4
+         * added to the PC.
          */
         type: 'Constant'
         params?: {
             /**
              * The value. Bits above the width are dropped.
              *
-             * Default: `0`
+             * A whole number. Default: `0`
              */
             value?: Param<'Constant', 'value'>
             /**
              * Width of `out`, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Constant', 'width'>
         }
@@ -180,16 +180,16 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Control** (Control): Main control: decodes the instruction's opcode into P&H's control signals (Figure 4.18,
-         * plus `addi`), from a decode table stored as data.
+         * **Control** (Control): Main control: decodes the instruction's opcode into P&H's control signals
+         * (Figure 4.18, plus `addi`), from a decode table stored as data.
          */
         type: 'Control'
         params?: {
             /**
-             * The decode table: opcode → one value per signal, with `null`
-             *    for a don't-care. The default is the MIPS table in `src/sim/shared/decodeTables.ts`.
+             * The decode table: opcode → one value per signal, with `null` for a don't-care. The default is the
+             * MIPS table in `src/sim/shared/decodeTables.ts`.
              *
-             * Default: `MIPS_CONTROL`
+             * A table; its rows aren't checked. Default: `MIPS_CONTROL`
              */
             table?: Param<'Control', 'table'>
         }
@@ -197,16 +197,16 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **DataMem** (State): Data memory: a sparse store of 32-bit words at byte addresses, which `lw` reads and `sw`
-         * writes.
+         * **DataMem** (State): Data memory: a sparse store of 32-bit words at byte addresses, which `lw` reads
+         * and `sw` writes.
          */
         type: 'DataMem'
         params?: {
             /**
-             * Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. Addresses
-             *    must be word-aligned, or it throws.
+             * Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. Addresses must be word-aligned.
              *
-             * Default: `{}`
+             * An object. Each value is a whole number. Each entry is for a whole number from 0 to 4294967292, in
+             * steps of 4. Default: `{}`
              */
             init?: Param<'DataMem', 'init'>
         }
@@ -214,8 +214,8 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **InstrMem** (State): Instruction memory: outputs the 32-bit word at byte address `addr`. Read-only while
-         * running; filled by loading a program.
+         * **InstrMem** (State): Instruction memory: outputs the 32-bit word at byte address `addr`. Read-only
+         * while running; filled by loading a program.
          */
         type: 'InstrMem'
         params?: Record<string, never>
@@ -228,7 +228,7 @@ export type ComponentEntry =
             /**
              * Width of `a`, `b` and `out`, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Mux2', 'width'>
         }
@@ -236,27 +236,27 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Nand** (Logic): A bitwise NAND of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`,
-         * not for building datapaths out of gates.
+         * **Nand** (Logic): A bitwise NAND of `a` and `b`. Helper logic for small glue such as `Branch AND
+         * Zero`, not for building datapaths out of gates.
          */
         type: 'Nand'
         params?: {
             /**
              * Width of both inputs and the output, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Nand', 'width'>
             /**
              * Width of `a` alone, when it differs from `b`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthA?: Param<'Nand', 'widthA'>
             /**
              * Width of `b` alone, when it differs from `a`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthB?: Param<'Nand', 'widthB'>
         }
@@ -264,27 +264,27 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Nor** (Logic): A bitwise NOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
-         * for building datapaths out of gates.
+         * **Nor** (Logic): A bitwise NOR of `a` and `b`. Helper logic for small glue such as `Branch AND
+         * Zero`, not for building datapaths out of gates.
          */
         type: 'Nor'
         params?: {
             /**
              * Width of both inputs and the output, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Nor', 'width'>
             /**
              * Width of `a` alone, when it differs from `b`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthA?: Param<'Nor', 'widthA'>
             /**
              * Width of `b` alone, when it differs from `a`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthB?: Param<'Nor', 'widthB'>
         }
@@ -297,7 +297,7 @@ export type ComponentEntry =
             /**
              * Width of `a` and `out`, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Not', 'width'>
         }
@@ -305,42 +305,45 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Or** (Logic): A bitwise OR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
-         * for building datapaths out of gates.
+         * **Or** (Logic): A bitwise OR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`,
+         * not for building datapaths out of gates.
          */
         type: 'Or'
         params?: {
             /**
              * Width of both inputs and the output, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Or', 'width'>
             /**
              * Width of `a` alone, when it differs from `b`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthA?: Param<'Or', 'widthA'>
             /**
              * Width of `b` alone, when it differs from `a`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthB?: Param<'Or', 'widthB'>
         }
     }
     | {
         id: string
-        /** **RegFile** (State): The register file: 32 registers of 32 bits, with two read ports and one write port. */
+        /**
+         * **RegFile** (State): The register file: 32 registers of 32 bits, with two read ports and one write
+         * port.
+         */
         type: 'RegFile'
         params?: {
             /**
-             * Starting values by register number, e.g. `{ 29: 0x7FFC }`. Registers
-             *    not listed start at 0, and `$0` stays 0 whatever is given. A number outside 0–31
-             *    throws.
+             * Starting values by register number, e.g. `{ 29: 0x7FFC }`. Registers not listed start at 0, and `$0`
+             * stays 0 whatever is given.
              *
-             * Default: `{}`
+             * An object. Each value is a whole number. Each entry is for a whole number from 0 to 31. Default:
+             * `{}`
              */
             init?: Param<'RegFile', 'init'>
         }
@@ -348,21 +351,21 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Register** (State): A register: stores `d` on each clock edge, and outputs the stored value on `q`. Used as
-         * the PC.
+         * **Register** (State): A register: stores `d` on each clock edge, and outputs the stored value on
+         * `q`. Used as the PC.
          */
         type: 'Register'
         params?: {
             /**
              * Width of `d` and `q`, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Register', 'width'>
             /**
              * The value it holds at cycle 0, and again after Reset.
              *
-             * Default: `0`
+             * A whole number. Default: `0`
              */
             initial?: Param<'Register', 'initial'>
         }
@@ -370,15 +373,15 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **ShiftLeft2** (Wiring): Shifts left by 2 (multiplies by 4), dropping the bits shifted off the top. In MIPS,
-         * turns the branch offset, counted in words, into bytes for the branch adder.
+         * **ShiftLeft2** (Wiring): Shifts left by 2 (multiplies by 4), dropping the bits shifted off the top.
+         * In MIPS, turns the branch offset, counted in words, into bytes for the branch adder.
          */
         type: 'ShiftLeft2'
         params?: {
             /**
              * Width of `in` and `out`, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'ShiftLeft2', 'width'>
         }
@@ -386,21 +389,21 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **SignExtend** (Wiring): Sign extension: widens a two's-complement value by copying its top bit into the new
-         * upper bits. In MIPS, the 16-bit immediate to 32 bits.
+         * **SignExtend** (Wiring): Sign extension: widens a two's-complement value by copying its top bit into
+         * the new upper bits. In MIPS, the 16-bit immediate to 32 bits.
          */
         type: 'SignExtend'
         params?: {
             /**
              * Width of `in`, in bits.
              *
-             * Default: `16`
+             * A whole number from 1 to 32. Default: `16`
              */
             from?: Param<'SignExtend', 'from'>
             /**
-             * Width of `out`: at least `from`, and at most 32.
+             * Width of `out`: at least `from`.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             to?: Param<'SignExtend', 'to'>
         }
@@ -408,27 +411,27 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Slice** (Wiring): A bit-field tap: passes bits `hi` down to `lo` of its input through, shifted down to bit
-         * 0. P&H's "Instruction [25–21]".
+         * **Slice** (Wiring): A bit-field tap: passes bits `hi` down to `lo` of its input through, shifted
+         * down to bit 0. P&H's "Instruction [25–21]".
          */
         type: 'Slice'
         params?: {
             /**
              * Width of the input bus, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Slice', 'width'>
             /**
              * Highest bit taken, inclusive.
              *
-             * Default: `width - 1`
+             * A whole number from 0 to 31. Default: `width - 1`
              */
             hi?: Param<'Slice', 'hi'>
             /**
              * Lowest bit taken, inclusive.
              *
-             * Default: `0`
+             * A whole number from 0 to 31. Default: `0`
              */
             lo?: Param<'Slice', 'lo'>
         }
@@ -436,23 +439,22 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **SwitchBank** (Control): Manual control: control signals set by hand instead of decoded from an instruction. One
-         * output per signal, named after it, which keeps its value until it's set again. On the
-         * canvas each signal is a switch to click.
+         * **SwitchBank** (Control): Manual control: control signals set by hand instead of decoded from an
+         * instruction. One output per signal, named after it, which keeps its value until it's set again. On
+         * the canvas each signal is a switch to click.
          */
         type: 'SwitchBank'
         params?: {
             /**
-             * The signals, in port order: each one's name and width in
-             *    bits.
+             * The signals, in port order: each one's name and width in bits.
              *
-             * Default: `{ out: 1 }`
+             * An object. Each value is a whole number from 1 to 32. Default: `{ out: 1 }`
              */
             signals?: Param<'SwitchBank', 'signals'>
             /**
              * Starting values, by signal name. Signals not listed start at 0.
              *
-             * Default: `{}`
+             * An object. Each value is a whole number. Default: `{}`
              */
             initial?: Param<'SwitchBank', 'initial'>
         }
@@ -460,27 +462,27 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Xnor** (Logic): A bitwise XNOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`,
-         * not for building datapaths out of gates.
+         * **Xnor** (Logic): A bitwise XNOR of `a` and `b`. Helper logic for small glue such as `Branch AND
+         * Zero`, not for building datapaths out of gates.
          */
         type: 'Xnor'
         params?: {
             /**
              * Width of both inputs and the output, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Xnor', 'width'>
             /**
              * Width of `a` alone, when it differs from `b`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthA?: Param<'Xnor', 'widthA'>
             /**
              * Width of `b` alone, when it differs from `a`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthB?: Param<'Xnor', 'widthB'>
         }
@@ -488,27 +490,27 @@ export type ComponentEntry =
     | {
         id: string
         /**
-         * **Xor** (Logic): A bitwise XOR of `a` and `b`. Helper logic for small glue such as `Branch AND Zero`, not
-         * for building datapaths out of gates.
+         * **Xor** (Logic): A bitwise XOR of `a` and `b`. Helper logic for small glue such as `Branch AND
+         * Zero`, not for building datapaths out of gates.
          */
         type: 'Xor'
         params?: {
             /**
              * Width of both inputs and the output, in bits.
              *
-             * Default: `32`
+             * A whole number from 1 to 32. Default: `32`
              */
             width?: Param<'Xor', 'width'>
             /**
              * Width of `a` alone, when it differs from `b`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthA?: Param<'Xor', 'widthA'>
             /**
              * Width of `b` alone, when it differs from `a`'s.
              *
-             * Default: `width`
+             * A whole number from 1 to 32. Default: `width`
              */
             widthB?: Param<'Xor', 'widthB'>
         }

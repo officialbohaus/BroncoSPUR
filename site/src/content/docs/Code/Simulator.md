@@ -34,7 +34,7 @@ The checking is in `src/sim/checkCircuit.ts`, in one function with two ways in:
 
 Both call `analyze`, which works in this order:
 
-1. **`readComponents`**: for each component, checks the id (not empty, no `.`, no duplicates), looks up its factory in `library`, checks its params are ones the type declares, and calls the factory and its `initState`. A component that fails any of the last three, or shares its id, is *unreadable*: nobody knows its ports.
+1. **`readComponents`**: for each component, checks the id (not empty, no `.`, no duplicates), looks up its factory in `library`, checks its params are ones the type declares, and calls the factory (which checks each value against its limits) and its `initState`. A component that fails any of the last three, or shares its id, is *unreadable*: nobody knows its ports.
 2. **`checkWires`**: for each wire, checks that both ends exist, that it runs from an output to an input, and that the widths match exactly. Then it looks for inputs with more than one wire, counting every wire that ends there, even a faulty one.
 3. **`sortByEdges`**: orders the components so each one is evaluated after everything it combinationally depends on (see below).
 4. **`findLoops`**: if some components couldn't be ordered, finds the loops among them.

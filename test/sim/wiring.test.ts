@@ -28,7 +28,7 @@ describe('Slice', () => {
     })
 
     test('the output is hi - lo + 1 bits wide', () => {
-        expect(describePorts('Slice', { hi: 25, lo: 21 })).toEqual({
+        expect(describePorts('Slice', { hi: 25, lo: 21 })).toMatchObject({
             inputs: [{ name: 'in', width: 32 }],
             outputs: [{ name: 'out', width: 5 }],
         })
@@ -40,11 +40,11 @@ describe('Slice', () => {
     })
 
     test('defaults to the whole input', () => {
-        expect(describePorts('Slice').outputs).toEqual([{ name: 'out', width: 32 }])
+        expect(describePorts('Slice').outputs).toMatchObject([{ name: 'out', width: 32 }])
     })
 
     test('a narrower input width slices within it', () => {
-        expect(describePorts('Slice', { width: 16, hi: 15, lo: 12 })).toEqual({
+        expect(describePorts('Slice', { width: 16, hi: 15, lo: 12 })).toMatchObject({
             inputs: [{ name: 'in', width: 16 }],
             outputs: [{ name: 'out', width: 4 }],
         })
@@ -54,7 +54,7 @@ describe('Slice', () => {
     test.each([
         [{ hi: 3, lo: 5 }], [{ hi: 32, lo: 0 }], [{ hi: 4, lo: -1 }], [{ hi: 2.5, lo: 0 }], [{ width: 8, hi: 8, lo: 0 }],
     ])('rejects bad bounds %o', params => {
-        expect(() => slice(params)).toThrow(/Slice/)
+        expect(() => slice(params)).toThrow(/Slice: need lo <= hi|must be a whole number from 0 to 31/)
     })
 
     test('works inside a circuit, with the narrow output wired onward', () => {
@@ -93,7 +93,7 @@ describe('SignExtend', () => {
     })
 
     test('defaults to 16 -> 32 bits', () => {
-        expect(describePorts('SignExtend')).toEqual({
+        expect(describePorts('SignExtend')).toMatchObject({
             inputs: [{ name: 'in', width: 16 }],
             outputs: [{ name: 'out', width: 32 }],
         })
@@ -105,7 +105,7 @@ describe('SignExtend', () => {
     })
 
     test.each([[{ from: 0 }], [{ from: 16, to: 8 }], [{ to: 33 }]])('rejects bad widths %o', params => {
-        expect(() => signExtend(params)).toThrow(/SignExtend/)
+        expect(() => signExtend(params)).toThrow(/SignExtend: need from <= to|must be a whole number from 1 to 32/)
     })
 })
 

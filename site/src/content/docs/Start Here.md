@@ -23,7 +23,7 @@ Read them in this order. Words with a dotted underline are in the Glossary: hove
 
 1. [Vision](Vision.md): what BroncoSPUR is for, who uses it and where it's heading.
 2. [Code overview](Code/Overview.mdx): the simulator and the UI, the circuit file between them, and where the code lives.
-3. [Components](Concepts/Components.mdx): what a component is (a factory that returns ports and an `evaluate` function). The practice below builds one.
+3. [Components](Concepts/Components.mdx): what a component is (a function that returns ports and an `evaluate` function). The practice below builds one.
 
 ## Practice: build a component
 
@@ -50,30 +50,32 @@ npm run new:component Increment Arithmetic
 
 This writes `src/sim/components/Arithmetic/Increment.ts` from a template and registers it. Now run `npx vitest run`: four tests fail. They're the checks that every component is documented, drawable and listed in the reference, and each step below turns some of them green. ([Create the file](Code/Adding%20a%20Component.md#1-create-the-file))
 
-#### 2. Write `evaluate` and the doc comment
+#### 2. Write `evaluate` and the descriptions
 
-The template passes its input straight through. Make it add one and keep the low `width` bits: `trunc` in `src/sim/bits.ts` does that. Then replace every `TODO` in the doc comment, which the Component Reference is generated from. ([Write the factory](Code/Adding%20a%20Component.md#2-write-the-factory), [Write the doc comment](Code/Adding%20a%20Component.md#3-write-the-doc-comment))
+The template passes its input straight through. Make it add one and keep the low `width` bits: `trunc` in `src/sim/bits.ts` does that. Then replace every `TODO`: what the component is, what its param sets, and what each port carries. The Component Reference is generated from them. Delete the `@behavior` and `@note` lines, which this one doesn't need. ([Write build](Code/Adding%20a%20Component.md#2-write-build), [Describe it](Code/Adding%20a%20Component.md#3-describe-it))
 
 <details>
 <summary>Show the answer</summary>
 
 ```ts title="src/sim/components/Arithmetic/Increment.ts"
 import { trunc } from "#src/sim/bits.ts"
+import { component, width } from "#src/sim/component.ts"
 import type { ComponentDef } from "#src/sim/types.ts"
 
 /**
- * Adds one to its input, wrapping around at the width.
- *
- * @param [width=32] Width of the input and the output, in bits.
- * @port in The value to increment.
- * @port out `in + 1`, keeping only the low `width` bits.
  * @example { id: 'inc', type: 'Increment' }
  */
-export default ({ width = 32 } = {}): ComponentDef => ({
-    inputs: [{ name: 'in', width }],
-    outputs: [{ name: 'out', width }],
-    combInputs: ['in'],
-    evaluate: ({ in: v }) => ({ out: trunc(v + 1, width) }),
+export default component({
+    summary: 'Adds one to its input, wrapping around at the width.',
+    params: {
+        width: width('Width of the input and the output, in bits.'),
+    },
+    build: ({ width }): ComponentDef => ({
+        inputs: [{ name: 'in', width, about: 'The value to increment.' }],
+        outputs: [{ name: 'out', width, about: '`in + 1`, keeping only the low `width` bits.' }],
+        combInputs: ['in'],
+        evaluate: ({ in: v }) => ({ out: trunc(v + 1, width) }),
+    }),
 })
 ```
 
@@ -136,7 +138,7 @@ npm run gen:components
 npx vitest run
 ```
 
-The first command rewrites the component index and the [Component Reference](Code/Component%20Reference.md). Run `npm install --prefix site` once (the docs site has its own packages), then `npm run docs:dev`, and you'll find `Increment` under Arithmetic, written from your doc comment. Every test should now pass.
+The first command rewrites the component index and the [Component Reference](Code/Component%20Reference.md). Run `npm install --prefix site` once (the docs site has its own packages), then `npm run docs:dev`, and you'll find `Increment` under Arithmetic, with your descriptions. Every test should now pass.
 
 #### 6. See it on the canvas
 

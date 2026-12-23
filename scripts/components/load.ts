@@ -1,35 +1,40 @@
-// What the generator needs from running the component files: their ports with
-// default params, whether they hold state, and the params they declare. Each file is
-// imported directly (not through the index, which may be out of date), in plain Node,
-// which strips the TypeScript itself.
+// What the generator needs from running the component files: what each says about itself, and
+// its ports with default params. Each file is imported directly (not through the index, which
+// may be out of date), in plain Node, which strips the TypeScript itself.
+import { statSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { declaredParams } from '../../src/sim/params.ts'
+import type { ParamSpecs } from '../../src/sim/component.ts'
 import type { ComponentDef, Port } from '../../src/sim/types.ts'
 import type { ComponentFile } from './scan.ts'
 
-/** A component's definition with default params, as far as the reference needs it. */
+/** What a component file says about itself, and its definition with default params, as far as the generated files need it. */
 export type ComponentRuntime = {
-    factory: (params?: any) => ComponentDef
+    summary: string
+    params: ParamSpecs
     inputs: Port[]
     outputs: Port[]
     /** It keeps state between cycles (has `initState`). */
     stateful: boolean
-    /** The params its signature destructures. */
-    params: readonly string[]
 }
 
-/** Imports a component file and builds it with default params. Throws if its default export isn't a factory. */
-export async function loadComponent(file: ComponentFile): Promise<ComponentRuntime> {
-    const mod = await import(pathToFileURL(file.abs).href)
+/**
+ * Imports a component file and builds it with default params. Throws if its default export isn't made with `component`.
+ * @param fresh read the file again if it was edited since it was last imported, which only the dev server needs
+ */
+export async function loadComponent(file: ComponentFile, fresh = false): Promise<ComponentRuntime> {
+    // Node keeps every module it has imported, by address, so an edited file needs a new one.
+    // Not always, because Vitest can't import an address with a query.
+    const edited = fresh ? `?edited=${statSync(file.abs).mtimeMs}` : ''
+    const mod = await import(/* @vite-ignore */ pathToFileURL(file.abs).href + edited)
     const factory = mod.default
-    if (typeof factory !== 'function')
-        throw new Error(`components/${file.path}: the default export must be the component's factory function`)
+    if (typeof factory !== 'function' || typeof factory.summary !== 'string' || typeof factory.params !== 'object')
+        throw new Error(`components/${file.path}: the default export must be made with component({ … })`)
     const def: ComponentDef = factory()
     return {
-        factory,
+        summary: factory.summary,
+        params: factory.params,
         inputs: def.inputs,
         outputs: def.outputs,
         stateful: def.initState !== undefined,
-        params: declaredParams(factory),
     }
 }

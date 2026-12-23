@@ -7,26 +7,22 @@ import { indexSource } from './indexSource.ts'
 import { loadComponent } from './load.ts'
 import { COMPONENTS_DIR } from './paths.ts'
 import { referenceSource } from './reference.ts'
-import { scanComponents, type ComponentFile } from './scan.ts'
+import { scanComponents } from './scan.ts'
 
-/** A component file with its documentation read. */
-const withDoc = (f: ComponentFile) => ({ ...f, doc: readComponentDoc(readFileSync(f.abs, 'utf8'), f.abs) })
-
-/**
- * The text of `src/sim/components/index.ts`, from the files and their doc comments.
- * Syntax only: nothing is imported, so it's safe to call from the dev server.
- * Throws if the folder breaks the naming rules (the message lists every problem).
- */
-export function generateIndex(dir = COMPONENTS_DIR): string {
+/** Every component file under `dir`, with what it says about itself. Throws if the folder breaks the naming rules (the message lists every problem). */
+async function loadAll(dir: string, fresh = false) {
     const { files, problems } = scanComponents(dir)
     if (problems.length) throw new Error(`The component folder breaks the naming rules:\n- ${problems.join('\n- ')}`)
-    return indexSource(files.map(withDoc))
+    return Promise.all(files.map(async f => ({ ...f, runtime: await loadComponent(f, fresh) })))
 }
 
-/** The text of the reference sheet. Imports every component file, to read its ports. */
+/** The text of `src/sim/components/index.ts`. Imports every component file, to read its summary and params; `fresh` is `loadComponent`'s. */
+export async function generateIndex(dir = COMPONENTS_DIR, fresh = false): Promise<string> {
+    return indexSource(await loadAll(dir, fresh))
+}
+
+/** The text of the reference sheet. Imports every component file, and reads its doc comment. */
 export async function generateReference(dir = COMPONENTS_DIR): Promise<string> {
-    const { files, problems } = scanComponents(dir)
-    if (problems.length) throw new Error(`The component folder breaks the naming rules:\n- ${problems.join('\n- ')}`)
-    const entries = await Promise.all(files.map(async f => ({ ...withDoc(f), runtime: await loadComponent(f) })))
-    return referenceSource(entries)
+    const entries = await loadAll(dir)
+    return referenceSource(entries.map(e => ({ ...e, doc: readComponentDoc(readFileSync(e.abs, 'utf8'), e.abs) })))
 }

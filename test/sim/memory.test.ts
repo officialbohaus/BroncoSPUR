@@ -186,7 +186,7 @@ describe('RegFile', () => {
     })
 
     test('rejects an init register outside 0–31', () => {
-        expect(() => regFile({ init: { 32: 1 } })).toThrow(/RegFile/)
+        expect(() => regFile({ init: { 32: 1 } })).toThrow('"init" has an entry for "32", but each must be for a whole number from 0 to 31.')
     })
 })
 
@@ -242,6 +242,6 @@ describe('DataMem', () => {
     })
 
     test('rejects a misaligned init address', () => {
-        expect(() => dataMem({ init: { 2: 1 } })).toThrow(/DataMem/)
+        expect(() => dataMem({ init: { 2: 1 } })).toThrow(/entry for "2".*in steps of 4/)
     })
 })
