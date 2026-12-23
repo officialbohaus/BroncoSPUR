@@ -36,7 +36,7 @@ Coverage uses Vitest's `v8` provider (`@vitest/coverage-v8`, pinned to the same 
 | `gates.test.ts` | Each gate across a full 32-bit word (never negative), inverting gates staying inside the width, mixed input widths, `Branch AND Zero` driving PCSrc |
 | `memory.test.ts` | `InstrMem` and programs (`start(words)`): reads before loading, misaligned addresses and bases, fetching as the PC advances, a base address, `reset()` keeping the program, reloading, unsigned words, and circuits with zero or two program-holding components |
 | `readOnly.test.ts` | Every stateful component in the library returns new state and never changes the state it's given |
-| `component.test.ts` | Param limits: values outside them are listed as problems, allowed ones aren't; defaults that follow another param; limits in words |
+| `component.test.ts` | Param limits: values outside them are listed as problems, allowed ones aren't; defaults that follow another param; a register's starting value cut to its width; limits in words |
 | `usedInputs.test.ts` | A component describes itself; a mux uses only its selected input, and a register file that isn't writing only `regWrite` (#139); a component with a clock must say which inputs it uses; for every component, changing an input it says it didn't use changes nothing; control outputs are real outputs |
 | `wiring.test.ts` | `Slice`: every field of `lw` and `add`, widths through `describe()`, bounds checks, inside a `Simulator` |
 | `library.test.ts` | `describe()` matches each definition (so ports are defined once), params apply, unknown types throw, it returns copies |
@@ -145,4 +145,5 @@ The React components (`ComponentNode`, `WireEdge`, `Canvas`, `Inspector`, `App`)
 - Use real MIPS instruction words where you can (`0x8D090004` is `lw $t1, 4($t0)`, `0x01095020` is `add $t2, $t0, $t1`), and note the decoded bits in a comment.
 - Check widths through `describe()`, not the factory, so the test matches what the UI sees.
 - For anything that loops (stepping to the end of a program, generating test data), add a cap that throws, so a bug fails the test instead of hanging it.
+- If a test writes a file and then imports it, put it in a `tempFolder` (`test/tempFolder.ts`), so its `#src` imports work and it's removed afterwards.
 - Keep fixtures next to their tests (`test/ui/canvas/routing/stub-geometry.json`).

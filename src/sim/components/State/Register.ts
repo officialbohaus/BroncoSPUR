@@ -1,3 +1,4 @@
+import { trunc } from "#src/sim/bits.ts"
 import { component, number, width } from "#src/sim/component.ts"
 import type { ComponentDef } from "#src/sim/types.ts"
 
@@ -21,7 +22,7 @@ export default component({
             { name: 'q', width, about: 'The stored value.' },
         ],
         combInputs: [],
-        initState: () => initial,
+        initState: () => trunc(initial, width),
         evaluate: (_in, state) => ({ q: state }),
         clock: ({ d }) => d,
         clockUses: () => ['d'],

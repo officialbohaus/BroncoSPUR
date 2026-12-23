@@ -126,7 +126,7 @@ Main control: decodes the instruction's opcode into P&H's control signals (Figur
 
 | Param | Default | Allowed | Description |
 |---|---|---|---|
-| `table` | `MIPS_CONTROL` | A table; its rows aren't checked. | The decode table: opcode → one value per signal, with `null` for a don't-care. The default is the MIPS table in `src/sim/shared/decodeTables.ts`. |
+| `table` | `MIPS_CONTROL` | A table; its rows aren't checked. | The decode table: opcode → one value per signal, with `null` for a don't-care. |
 
 **Ports** (widths with default params)
 
@@ -151,6 +151,7 @@ Main control: decodes the instruction's opcode into P&H's control signals (Figur
 
 **Notes**
 
+- The default table is `MIPS_CONTROL` in `src/sim/shared/decodeTables.ts`.
 - Don't-cares (`null`, P&H's X) simulate as 0, and the canvas shows them as X.
 - Decoders never throw: an opcode that isn't in the table gives all zeros, which
      writes nothing and doesn't branch. See AluControl for why.
@@ -457,7 +458,7 @@ Data memory: a sparse store of 32-bit words at byte addresses, which `lw` reads 
 
 | Param | Default | Allowed | Description |
 |---|---|---|---|
-| `init` | `{}` | An object. Each value is a whole number. Each entry is for a whole number from 0 to 4294967292, in steps of 4. | Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. Addresses must be word-aligned. |
+| `init` | `{}` | An object. Each value is a whole number. Each entry is for a whole number from 0 to 4294967292, in steps of 4. | Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. |
 
 **Ports** (widths with default params)
 

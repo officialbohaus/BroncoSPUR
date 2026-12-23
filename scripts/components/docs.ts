@@ -20,21 +20,21 @@ export type ComponentDoc = {
 type RawTag = { tag: string; text: string }
 
 /** Splits a `/** … *\/` block into the text before any tag, and its tags. */
-export function parseComment(block: string): { summary: string; tags: RawTag[] } {
+export function parseComment(block: string): { leadingText: string; tags: RawTag[] } {
     const lines = block
         .replace(/^\/\*\*/, '').replace(/\*\/$/, '')
         .split('\n')
         .map(l => l.replace(/^\s*\* ?/, '').replace(/\s+$/, ''))
-    const summary: string[] = []
+    const leadingText: string[] = []
     const tags: RawTag[] = []
     for (const line of lines) {
         const m = /^@(\w+)(?:\s(.*))?$/.exec(line.trimStart())
         if (m) tags.push({ tag: m[1], text: m[2] ?? '' })
         else if (tags.length) tags[tags.length - 1].text += '\n' + line
-        else summary.push(line)
+        else leadingText.push(line)
     }
     for (const t of tags) t.text = t.text.trim()
-    return { summary: summary.join('\n').trim(), tags }
+    return { leadingText: leadingText.join('\n').trim(), tags }
 }
 
 /** The default export: `export default <expr>` or `export default function …`. */
@@ -57,8 +57,8 @@ export function readComponentDoc(source: string, fileName = 'component.ts'): Com
     const comments = ts.getLeadingCommentRanges(source, exp.getFullStart()) ?? []
     const block = comments.map(r => source.slice(r.pos, r.end)).filter(c => c.startsWith('/**')).at(-1)
     if (!block) return doc
-    const { summary, tags } = parseComment(block)
-    doc.strayText = summary
+    const { leadingText, tags } = parseComment(block)
+    doc.strayText = leadingText
     // The tags a component's doc comment may use; anything else is a mistake, kept in unknownTags.
     for (const { tag, text } of tags) {
         switch (tag) {

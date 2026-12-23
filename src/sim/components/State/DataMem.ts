@@ -15,8 +15,7 @@ const hex = (n: number) => `0x${n.toString(16)}`
 export default component({
     summary: 'Data memory: a sparse store of 32-bit words at byte addresses, which `lw` reads and `sw` writes.',
     params: {
-        init: map<Record<number, number>>('Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. Addresses must be ' +
-            'word-aligned.', { default: {}, keys: { min: 0, max: 0xFFFF_FFFC, step: 4 } }),
+        init: map<Record<number, number>>('Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`.', { default: {}, keys: { min: 0, max: 0xFFFF_FFFC, step: 4 } }),
     },
     build: ({ init }): ComponentDef<Map<number, number>> => {
         const start = Object.entries(init).map(([a, w]) => [Number(a), trunc(w, 32)] as [number, number])

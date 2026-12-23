@@ -1,6 +1,7 @@
 // `npm run gen:components`: rewrites the component registry's generated files, the
 // index (src/sim/components/index.ts) and the reference sheet
-// (site/src/content/docs/Code/Component Reference.md), from the component files.
+// (site/src/content/docs/Code/Component Reference.md), from the component files. With
+// `--index-only`, as the dev server runs it, the reference sheet is left alone.
 // See site/src/content/docs/Code/Adding a Component.md.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
@@ -19,7 +20,7 @@ function write(file: string, text: string) {
 
 try {
     write(INDEX_FILE, await generateIndex())
-    write(REFERENCE_FILE, await generateReference())
+    if (!process.argv.includes('--index-only')) write(REFERENCE_FILE, await generateReference())
 } catch (e) {
     console.error(e instanceof Error ? e.message : e)
     process.exit(1)

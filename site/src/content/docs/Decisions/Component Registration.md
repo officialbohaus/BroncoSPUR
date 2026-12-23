@@ -30,6 +30,8 @@ Settled 2026-12-09, by grilling. Built on branch `component-registry`; the how-t
 
 The reference is **generated from doc comments written in the code**, not inferred from it. A JSDoc block above each factory, with these tags:
 
+*(Changed 2026-12-22, #139)* This table is the old rule. For what's required now, see [Adding a Component](../Code/Adding%20a%20Component.md#3-describe-it).
+
 | Tag | Required | Holds |
 |---|---|---|
 | Summary (first paragraph) | Always | What the component is, in a sentence or two |
@@ -69,15 +71,15 @@ Rejected:
 
 ## Typed circuit entries
 
-`CircuitFile` component entries are typed per type, built from the map's factory types: type names autocomplete, params are checked, and the factory's doc comment shows on hover. This is a type-level change to the [Datamodel](Datamodel.md) contract only; the JSON shape is unchanged.
+`CircuitFile` component entries are typed per type, built from the map's factory types: type names autocomplete, params are checked, and the factory's doc comment shows on hover. This is a type-level change to the [Datamodel](Datamodel.md) contract only; the JSON shape is unchanged. *(Changed 2026-12-22, #139)* The hover text comes from the component's `summary` and its params' descriptions, not a doc comment.
 
-*(Built 2026-12-09)* The typed form is a separate type, **`CircuitDesign`**, for circuits written by hand (the templates); `CircuitFile` stays as it was for code that reads circuits. Making `CircuitFile` itself strict would have broken every place the UI reads a component's params generically (`c.params?.init`), and a circuit loaded at runtime can't be typed anyway. A `CircuitDesign` is a `CircuitFile`, so it goes anywhere one is expected. `ComponentEntry` is written into the generated index, so each type and param carries its doc text for hover; a component built by a helper whose signature can't be read (the gates) is typed by its factory's real param type until its `@param` tags exist.
+*(Built 2026-12-09)* The typed form is a separate type, **`CircuitDesign`**, for circuits written by hand (the templates); `CircuitFile` stays as it was for code that reads circuits. Making `CircuitFile` itself strict would have broken every place the UI reads a component's params generically (`c.params?.init`), and a circuit loaded at runtime can't be typed anyway. A `CircuitDesign` is a `CircuitFile`, so it goes anywhere one is expected. `ComponentEntry` is written into the generated index, so each type and param carries its doc text for hover; a component built by a helper whose signature can't be read (the gates) is typed by its factory's real param type until its `@param` tags exist. *(Changed 2026-12-22, #139)* There are no `@param` tags: every type's params, the gates' included, are read from its `params`.
 
 ## The reference sheet
 
 `site/src/content/docs/Code/Component Reference.md`, generated and checked in, so it reads in VS Code, on GitHub and in the docs site.
 - **Grouping:** by category. Sections are alphabetical, parents before their children, Uncategorized last. Components are alphabetical within a section.
-- **Per component:** the summary, params with defaults (inferred ones marked), ports with widths and meanings, behavior, examples and notes.
+- **Per component:** the summary, params with defaults (inferred ones marked), ports with widths and meanings, behavior, examples and notes. *(Changed 2026-12-22, #139)* No default is inferred: each is written in `params`, and what a param allows is shown beside it.
 
 ## Scaffold
 

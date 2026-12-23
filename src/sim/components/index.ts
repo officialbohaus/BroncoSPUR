@@ -186,8 +186,7 @@ export type ComponentEntry =
         type: 'Control'
         params?: {
             /**
-             * The decode table: opcode → one value per signal, with `null` for a don't-care. The default is the
-             * MIPS table in `src/sim/shared/decodeTables.ts`.
+             * The decode table: opcode → one value per signal, with `null` for a don't-care.
              *
              * A table; its rows aren't checked. Default: `MIPS_CONTROL`
              */
@@ -203,7 +202,7 @@ export type ComponentEntry =
         type: 'DataMem'
         params?: {
             /**
-             * Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`. Addresses must be word-aligned.
+             * Starting contents by byte address, e.g. `{ 0x0: 8, 0x4: 3 }`.
              *
              * An object. Each value is a whole number. Each entry is for a whole number from 0 to 4294967292, in
              * steps of 4. Default: `{}`

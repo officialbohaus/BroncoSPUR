@@ -2,15 +2,15 @@
 // of each param and port, at least one @example that builds and starts, @behavior if it keeps
 // state, no unknown tags and no TODO left. The reference sheet and the hover text in circuit
 // files are generated from these, so a gap here is a gap there.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { readComponentDoc, type ComponentDoc } from '#root/scripts/components/docs.ts'
 import { loadComponent, type ComponentRuntime } from '#root/scripts/components/load.ts'
 import { COMPONENTS_DIR } from '#root/scripts/components/paths.ts'
 import { scanComponents } from '#root/scripts/components/scan.ts'
 import { template } from '#root/scripts/new-component.ts'
+import { tempFolder } from '#root/test/tempFolder.ts'
 import { component, paramProblem, width } from '#src/sim/component.ts'
 import { Simulator } from '#src/sim/simulator.ts'
 
@@ -21,10 +21,12 @@ export function docProblems(type: string, doc: ComponentDoc, runtime: ComponentR
     const params = Object.entries(runtime.params)
     if (!runtime.summary) out.push('the summary is empty')
     for (const p of ports) if (!p.about) out.push(`port "${p.name}" has no about`)
+    const defaults: Record<string, unknown> = {}
     for (const [name, p] of params) {
         if (!p.about) out.push(`param "${name}" has no description`)
-        const value = typeof p.default === 'function' ? undefined : p.default
-        const problem = value === undefined ? null : paramProblem(name, p, value)
+        // In order, as `component` does, because a worked-out default follows the params before it.
+        defaults[name] = typeof p.default === 'function' ? p.default(defaults) : p.default
+        const problem = paramProblem(name, p, defaults[name])
         if (problem) out.push(`the default isn't allowed: ${problem}`)
     }
     if (doc.strayText) out.push('text before the first tag: what the component is goes in summary')
@@ -57,10 +59,11 @@ describe('every component documents itself', () => {
 
 test('every gap is reported', () => {
     const doc = readComponentDoc('/**\n * Old summary.\n * @port in x\n */\nexport default 1')
-    const params = component({ summary: '', params: { width: width('', { default: 0 }) }, build: () => ({ inputs: [], outputs: [], combInputs: [], evaluate: () => ({}) }) }).params
+    const params = component({ summary: '', params: { width: width('', { default: 0 }), top: width('T', { default: p => p.width - 1, defaultText: 'width - 1' }) }, build: () => ({ inputs: [], outputs: [], combInputs: [], evaluate: () => ({}) }) }).params
     expect(docProblems('X', doc, { summary: '', params, inputs: [{ name: 'in', width: 1 }], outputs: [], stateful: true })).toEqual([
         'the summary is empty', 'port "in" has no about', 'param "width" has no description',
         `the default isn't allowed: "width" must be a whole number from 1 to 32, not 0.`,
+        `the default isn't allowed: "top" must be a whole number from 1 to 32, not -1.`,
         'text before the first tag: what the component is goes in summary',
         'unknown tag @port (allowed: @example, @behavior, @note)',
         'no @example', 'no @behavior, which is required for a component that keeps state',
@@ -68,19 +71,11 @@ test('every gap is reported', () => {
 })
 
 describe('the scaffold template', () => {
+    const abs = join(tempFolder('scaffold'), 'Shifter.ts')
     test('says everything it has to, and fails only on its TODOs until they are filled in', async () => {
-        // A temp folder inside the repo (node_modules is ignored), so the template's #src imports resolve.
-        const cache = fileURLToPath(new URL('../../../node_modules/.cache/scaffold/', import.meta.url))
-        mkdirSync(cache, { recursive: true })
-        const dir = mkdtempSync(cache)
-        try {
-            const abs = join(dir, 'Shifter.ts')
-            writeFileSync(abs, template('Shifter'))
-            const runtime = await loadComponent({ type: 'Shifter', category: 'Wiring', path: 'Wiring/Shifter.ts', abs })
-            // Its example names a type the library doesn't have yet, so only that and the TODO may fail.
-            expect(docProblems('Shifter', readComponentDoc(template('Shifter')), runtime).filter(p => !p.includes('unknown type'))).toEqual(['a TODO is left'])
-        } finally {
-            rmSync(dir, { recursive: true })
-        }
+        writeFileSync(abs, template('Shifter'))
+        const runtime = await loadComponent({ type: 'Shifter', category: 'Wiring', path: 'Wiring/Shifter.ts', abs })
+        // Its example names a type the library doesn't have yet, so only that and the TODO may fail.
+        expect(docProblems('Shifter', readComponentDoc(template('Shifter')), runtime).filter(p => !p.includes('unknown type'))).toEqual(['a TODO is left'])
     })
 })

@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { parseComment, readComponentDoc } from '#root/scripts/components/docs.ts'
 
 describe('parseComment', () => {
-    test('summary first, then tags, with continuation lines and newlines kept', () => {
-        const { summary, tags } = parseComment(`/**
+    test('the text before any tag, then the tags, with continuation lines and newlines kept', () => {
+        const { leadingText, tags } = parseComment(`/**
          * Line one.
          * Line two.
          *
@@ -12,11 +12,15 @@ describe('parseComment', () => {
          * @example { id: 'x',
          *   type: 'Adder' }
          */`)
-        expect(summary).toBe('Line one.\nLine two.')
+        expect(leadingText).toBe('Line one.\nLine two.')
         expect(tags).toEqual([
             { tag: 'port', text: 'a first\n  continued' },
             { tag: 'example', text: "{ id: 'x',\n  type: 'Adder' }" },
         ])
+    })
+
+    test('a comment that starts with a tag has no leading text', () => {
+        expect(parseComment('/** @note One. */')).toEqual({ leadingText: '', tags: [{ tag: 'note', text: 'One.' }] })
     })
 })
 

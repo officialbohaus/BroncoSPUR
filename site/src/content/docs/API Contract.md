@@ -15,7 +15,7 @@ The interface between the sim and the UI. Changes to it are made by pull request
 ## Data types (`#sim/types`)
 
 ```ts id="types"
-type Port = { name: string; width: number }
+type Port = { name: string; width: number; about?: string } // [!ref] `about`: what the port carries.
 
 type ComponentInstance = { id: string; type: string; name?: string; params?: Record<string, any> }
 // [!ref] `"id.port"` → `"id.port"`: an output to an input. The two ports' widths must match.
@@ -135,12 +135,22 @@ The UI needs every component's ports and widths to draw handles and choose value
 ```ts
 describe(type: string, params?: Record<string, any>): { inputs: Port[]; outputs: Port[] }
 describeType(type: string): { summary: string; params: Record<string, ParamSpec> }
+
+// The whole numbers allowed: any, unless there are limits. `step` allows only its multiples.
+type Limits = { min?: number; max?: number; step?: number }
+
+// `defaultText` is always there when the default is a function.
+type ParamSpec = { about: string; defaultText?: string } & (
+    | ({ kind: 'number'; default: number | ((params) => number) } & Limits)
+    | { kind: 'map'; default: object | ((params) => object); keys?: Limits; values?: Limits }
+    | { kind: 'table'; default: object | ((params) => object) }
+)
 ```
 
 | Function | Notes |
 |---|---|
 | `describe` | Calls the type's own library factory and returns copies of its ports (`name`, `width`, and `about`: what it carries), so ports are defined only once, in the component. Params apply (`describe("Constant", { width: 3 })` gives a 3-bit output). Hides `ComponentDef`'s internals (`evaluate`, `clock`, `combInputs`, `load`). Throws on an unknown type. |
-| `describeType` | What the type is: its summary, and each param's `kind` (`number`, `map` or `table`), `about`, `default` and limits (`min`, `max`, `step`; for a map, `keys` and `values`). A default that follows another param is a function of the params, with `defaultText` to show for it. Throws on an unknown type. |
+| `describeType` | What the type is: its summary, and each param's `kind` (`number`, `map` or `table`), `about`, `default` and limits (`min`, `max`, `step`; for a map, `keys` and `values`). A map with `keys` takes only keys written in plain decimal: `"8"`, not `"0x8"` or `"08"`. A default that follows another param is a function of the params, with `defaultText` to show for it. Throws on an unknown type. |
 | `libraryTypes` | Removed (#84). Only tests used it; they read `Object.keys(library)` instead. |
 
 ### Port names the UI can rely on
@@ -238,4 +248,4 @@ None. All three were decided on 2026-11-28 (see the change log).
 - 2026-12-22: `ComponentInstance` gets an optional `name` (#140). `parseCircuit` keeps it, trimmed, drops a blank one and throws on one that isn't text.
 - 2026-12-22: `checkCircuit` also lists a wire on a component that can't be read when its other end is missing or runs the wrong way (#140). Such a wire used to be skipped.
 - 2026-12-22: Components say which inputs they use (#139). `cycle.usedByOutput(port)` and `cycle.usedByClock(id)` are added, and `tryDescribe` also gives `controlOutputs`. Nothing that worked before changes.
-- 2026-12-22: Params have limits, and components describe themselves as data (#139). `describeType` is added, and ports have `about`. **A value outside its limits is now an error** (`bad-params`): a width must be a whole number from 1 to 32, and other values whole numbers. A gate's `widthA: 0` or `widthB: 0` used to mean "the same as `width`"; leave it out instead.
+- 2026-12-22: Params have limits, and components describe themselves as data (#139). `describeType` is added, and ports have `about`. **A value outside its limits is now an error** (`bad-params`): a width must be a whole number from 1 to 32, and other values whole numbers. A key of `RegFile`'s or `DataMem`'s `init` must be in plain decimal (`"8"`, not `"0x8"`). A gate's `widthA: 0` or `widthB: 0` used to mean "the same as `width`"; leave it out instead.

@@ -50,7 +50,7 @@ export default component({
 |---|---|---|
 | `width(about)` | A width in bits | 1 to 32. The default is 32; give another with `{ default: 16 }`. |
 | `number(about, { default })` | Any other whole number | `min`, `max` and `step`, if you give them |
-| `map(about, { default })` | Whole numbers by name or number, like a register file's `init` | `keys` and `values`, each with a `min`, `max` and `step` |
+| `map(about, { default })` | Whole numbers by name or number, like a register file's `init` | `keys` and `values`, each with a `min`, `max` and `step`. With `keys`, a key must be written in plain decimal: `"8"`, not `"0x8"`. |
 | `table(about, { default })` | A table of rows, like Control's | Only that it's an object |
 
 - **A default can follow an earlier param**, as `hi` does. It's then a function, and `defaultText` is what the reference shows for it.
@@ -110,7 +110,7 @@ The [API Contract](../API%20Contract.md) lists each type's ports for the UI; add
 | The library | `src/sim/library.ts` | Re-exports the index as `library`, and provides `describe()` and `describeType()`. Nothing else in the code changes when a type is added. |
 | The reference sheet | `site/src/content/docs/Code/Component Reference.md` | **Generated.** Every component by category, from what its file says and its ports with default params. |
 | The generator | `scripts/gen-components.ts`, `scripts/components/` | Writes both generated files. Runs as `npm run gen:components`, and before `npm run docs:build`. It runs in plain Node, which strips the types itself. |
-| The dev-server plugin | `scripts/components/vitePlugin.ts`, in `vite.config.ts` | While `npm run dev` (or watch-mode tests) runs, any change to a component file regenerates the index within a couple of seconds, so a new type works straight away. It runs the component files to read them, so a half-typed one leaves the index as it was. It writes only when the index's text changes. After changing a file in `src/sim/shared/`, restart it. It doesn't touch the reference sheet. |
+| The dev-server plugin | `scripts/components/vitePlugin.ts`, in `vite.config.ts` | While `npm run dev` (or watch-mode tests) runs, any change to a component file, to `src/sim/shared/` or to `src/sim/component.ts` regenerates the index within a couple of seconds, so a new type works straight away. Each time, it runs the generator as a new process, so it always reads the files as they are now. A half-typed file leaves the index as it was. It writes only when the index's text changes. It doesn't touch the reference sheet. |
 | The scaffold | `scripts/new-component.ts` | `npm run new:component`. |
 | Params and limits | `src/sim/component.ts` | `component`, the param kinds, and the check of each value against its limits, which `checkCircuit` reports as errors. |
 | Guard tests | `test/scripts/components/` | See below. |
@@ -167,6 +167,7 @@ export const myCircuit: CircuitDesign = {
 | `The params of "id" don't work. "width" must be a whole number from 1 to 32, not 0.` | A param's value is outside its limits | Use a value the message allows |
 | `X: controlOutputs lists "p", which isn't an output` | `controlOutputs` names a port the component doesn't have, or an input | Use the output's exact name |
 | `src/sim/components/<file>:` followed by a list, from `docTags.test.ts` | The component doesn't fully describe itself | Fix each listed item; the table in step 3 says what each needs |
+| `Nothing created. components/X.ts doesn't load: …` (scaffold) | Another component file, or one it imports, has a mistake. The index can't be generated until it loads. | Fix it, then run the command again |
 | `[components] index not regenerated: …` in the dev server's log | The plugin found a naming problem or a file that doesn't load, and kept the last good index | Fix what the rest of the message says |
 | `"x" isn't a valid type name` / `isn't a valid category` (scaffold) | The name or category isn't PascalCase | Use PascalCase, with hyphens only between nested categories |
 | A type error saying a value isn't assignable to `never`, in a circuit file | The param isn't one that type takes | Check the reference for the type's params |

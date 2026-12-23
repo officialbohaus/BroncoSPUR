@@ -30,6 +30,11 @@ describe('a value outside its limits is listed as a problem', () => {
         ['RegFile', { init: { 32: 1 } }, /has an entry for "32", but each must be for a whole number from 0 to 31/],
         ['RegFile', { init: { 8: 'five' } }, /gives "8" the value "five", which must be a whole number/],
         ['RegFile', { init: { '': 1 } }, /has an entry for ""/],
+        ['RegFile', { init: { ' ': 1 } }, /has an entry for " ", but each must be for/],
+        ['RegFile', { init: { '0x8': 5 } }, /"init" has an entry for "0x8"; write it as "8"\.$/],
+        ['RegFile', { init: { '08': 5 } }, /has an entry for "08"; write it as "8"\.$/],
+        ['RegFile', { init: { '0x20': 5 } }, /has an entry for "0x20", but each must be for/],
+        ['DataMem', { init: { '0x8': 5 } }, /has an entry for "0x8"; write it as "8"\.$/],
         ['DataMem', { init: { 6: 1 } }, /has an entry for "6".*in steps of 4/],
         ['DataMem', { init: { 0x1_0000_0000: 1 } }, /has an entry for "4294967296"/],
         ['DataMem', { init: [1] }, /must be an object/],
@@ -66,6 +71,11 @@ describe('defaults', () => {
     test('one worked out from a wrong value is not a second mistake', () => {
         expect(wrong('Slice', { width: 'abc' })).toEqual([expect.stringMatching(/"width" must be[^"]*"abc"\.$/)])
     })
+})
+
+test("a register's starting value drops the bits above its width", () => {
+    expect(library.Register({ width: 8, initial: 300 }).initState!()).toBe(44)
+    expect(library.Register({ initial: -4 }).initState!()).toBe(0xFFFF_FFFC)
 })
 
 test('what a param allows, in words', () => {

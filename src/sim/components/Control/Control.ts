@@ -24,6 +24,7 @@ const NO_OP = Object.fromEntries(CONTROL_SIGNALS.map(s => [s, 0]))
 
 /**
  * @example { id: 'control', type: 'Control' }
+ * @note The default table is `MIPS_CONTROL` in `src/sim/shared/decodeTables.ts`.
  * @note Don't-cares (`null`, P&H's X) simulate as 0, and the canvas shows them as X.
  * @note Decoders never throw: an opcode that isn't in the table gives all zeros, which
  *    writes nothing and doesn't branch. See AluControl for why.
@@ -32,8 +33,7 @@ export default component({
     summary: "Main control: decodes the instruction's opcode into P&H's control signals (Figure 4.18, plus " +
         '`addi`), from a decode table stored as data.',
     params: {
-        table: table<Record<number, ControlRow>>("The decode table: opcode → one value per signal, with `null` for a don't-care. The " +
-            'default is the MIPS table in `src/sim/shared/decodeTables.ts`.', {
+        table: table<Record<number, ControlRow>>("The decode table: opcode → one value per signal, with `null` for a don't-care.", {
             default: MIPS_CONTROL, defaultText: 'MIPS_CONTROL',
         }),
     },

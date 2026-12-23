@@ -14,7 +14,7 @@ export type Limits = { min?: number; max?: number; step?: number }
 type About = { about: string }
 
 export type NumberParam = { kind: 'number' } & About & Limits & Default<number>
-/** Whole numbers by name or number, e.g. `{ 8: 5 }`. `keys` limits number keys. */
+/** Whole numbers by name or number, e.g. `{ 8: 5 }`. `keys` limits number keys, which must be in plain decimal. */
 export type MapParam<T = any> = { kind: 'map'; keys?: Limits; values?: Limits } & About & Default<T>
 /** A table of rows, which aren't checked. */
 export type TableParam<T = any> = { kind: 'table' } & About & Default<T>
@@ -99,8 +99,12 @@ export function paramProblem(name: string, spec: ParamSpec, value: unknown): str
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return `"${name}" must be an object, not ${show(value)}.`
     if (spec.kind === 'table') return null
     for (const [key, v] of Object.entries(value)) {
-        // An empty key would count as 0.
-        if (spec.keys && (key === '' || !allows(spec.keys, Number(key)))) return `"${name}" has an entry for ${show(key)}, but each must be for ${limitsText(spec.keys)}.`
+        if (spec.keys) {
+            // An empty or blank key would count as 0.
+            if (key.trim() === '' || !allows(spec.keys, Number(key))) return `"${name}" has an entry for ${show(key)}, but each must be for ${limitsText(spec.keys)}.`
+            // A component looks an entry up by its number, as init[8] does, and that finds only the key "8".
+            if (String(Number(key)) !== key) return `"${name}" has an entry for ${show(key)}; write it as "${Number(key)}".`
+        }
         if (!allows(spec.values, v)) return `"${name}" gives ${show(key)} the value ${show(v)}, which must be ${limitsText(spec.values)}.`
     }
     return null

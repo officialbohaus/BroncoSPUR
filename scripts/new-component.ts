@@ -74,6 +74,13 @@ async function main() {
         }
     }
 
+    // Generating the index runs every component file, so one that doesn't load has to stop this before anything is written.
+    try {
+        await generateIndex()
+    } catch (e) {
+        fail(`Nothing created. ${e instanceof Error ? e.message : e}\nFix that, then run this again.`)
+    }
+
     const folder = join(COMPONENTS_DIR, categoryPath(category))
     mkdirSync(folder, { recursive: true })
     const file = join(folder, `${type}.ts`)
