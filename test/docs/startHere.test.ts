@@ -104,6 +104,7 @@ describe('Start here: a first-hour path for new contributors', () => {
         const node = literal(lineStarting(lines, `${component.id}:`, 'stub').replace(/^\s*\w+:\s*/, ''))
         expect(component.type).toBe('Increment')
         // A reader who did step 6 already has this Increment in the stub, so only another type clashes.
+        // Not the literal 'Increment': TypeScript rejects that comparison until a reader adds the type.
         expect(stub.components.filter((c) => c.id === component.id && c.type !== component.type)).toEqual([])
         const [fromId, fromPort] = wire.from.split('.')
         const source = stub.components.find((c) => c.id === fromId)
