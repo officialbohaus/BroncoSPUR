@@ -13,7 +13,7 @@ describe('toFlow', () => {
         expect(nodes.map(n => n.id).sort()).toEqual(stub.components.map(c => c.id).sort())
         const pc = nodes.find(n => n.id === 'pc')!
         expect(pc.position).toEqual({ x: stub.layout.nodes.pc.x, y: stub.layout.nodes.pc.y })
-        expect(pc.data.visual.title).toBe('Register')
+        expect(pc).toMatchObject({ data: { visual: { title: 'Register' } } })
     })
 
     test('one edge per wire, keyed by the destination port, with port-name handles', () => {

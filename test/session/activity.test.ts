@@ -9,22 +9,23 @@ import { loadProgram } from '#src/session/edits.ts'
 import { Session } from '#src/session/session.ts'
 import { activeInputs, activity } from '#src/session/activity.ts'
 import { traceFields } from '#src/session/fieldTrace.ts'
+import { currentCycle } from './currentCycle.ts'
 
 describe('activity', () => {
     test('is kept with its cycle: Back finds the same answer', () => {
         const s = new Session(documentOf(mips, demo))
-        const before = activity(s.view.cycle)
+        const before = activity(currentCycle(s.view))
         s.step()
-        expect(activity(s.view.cycle)).not.toBe(before)
+        expect(activity(currentCycle(s.view))).not.toBe(before)
         s.back()
-        expect(activity(s.view.cycle)).toBe(before)
+        expect(activity(currentCycle(s.view))).toBe(before)
     })
 
     test('two Sessions keep separate answers', () => {
         const a = new Session(documentOf(mips, demo)), b = new Session(documentOf(mips, sumLoop))
-        const ofA = activity(a.view.cycle), ofB = activity(b.view.cycle)
-        expect(activity(a.view.cycle)).toBe(ofA)
-        expect(activity(b.view.cycle)).toBe(ofB)
+        const ofA = activity(currentCycle(a.view)), ofB = activity(currentCycle(b.view))
+        expect(activity(currentCycle(a.view))).toBe(ofA)
+        expect(activity(currentCycle(b.view))).toBe(ofB)
     })
 
     test('follows the current instruction: addi uses the immediate, add uses the second register', () => {
@@ -48,13 +49,13 @@ describe('used wires and field traces after Reset, load and set', () => {
         const s = new Session(documentOf(circuit, demo))
         s.step()
         s.step()
-        const before = answers(s.view.cycle)
+        const before = answers(currentCycle(s.view))
         act(s)
         const expected = answers(fresh(new Simulator(circuit)))
         // each answer must have something to update, or a stale one would pass
         expect(expected.activity).not.toEqual(before.activity)
         expect(expected.traces).not.toEqual(before.traces)
-        expect(answers(s.view.cycle)).toEqual(expected)
+        expect(answers(currentCycle(s.view))).toEqual(expected)
     }
 
     test('Reset', () => {
